@@ -17,6 +17,7 @@ const pg = new EmbeddedPostgres({
   port,
   user,
   password,
+  authMethod: "scram-sha-256",
   persistent: true,
   // Recrea los enlaces simbólicos del binario en tiempo de ejecución, así no hace falta
   // permitir el postinstall de @embedded-postgres/* en onlyBuiltDependencies (D-019).
@@ -34,7 +35,12 @@ try {
   // ya existe
 }
 const url = `postgresql://${user}:${encodeURIComponent(password)}@127.0.0.1:${port}/${database}`;
-console.log(`PostgreSQL listo. Exporta:\n  DATABASE_URL=${url}`);
+// Solo se muestra la contraseña si es la de desarrollo por defecto; si viene de PGDEV_PASSWORD
+// se oculta para no dejarla en la terminal ni en logs.
+const shown = process.env.PGDEV_PASSWORD
+  ? url.replace(`:${encodeURIComponent(password)}@`, ":****@")
+  : url;
+console.log(`PostgreSQL listo. Exporta:\n  DATABASE_URL=${shown}`);
 
 const stop = async () => {
   await pg.stop();

@@ -31,6 +31,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     port,
     user: "test",
     password: "test",
+    authMethod: "scram-sha-256",
     persistent: false,
     autoRehydrateSymlinks: true,
     onLog: () => {},

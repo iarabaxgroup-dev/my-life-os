@@ -246,7 +246,7 @@ CREATE INDEX "FileObject_spaceId_kind_idx" ON "FileObject"("spaceId", "kind");
 CREATE INDEX "FileObject_spaceId_sha256_idx" ON "FileObject"("spaceId", "sha256");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Notification_dedupeKey_key" ON "Notification"("dedupeKey");
+CREATE UNIQUE INDEX "Notification_userId_dedupeKey_key" ON "Notification"("userId", "dedupeKey");
 
 -- CreateIndex
 CREATE INDEX "Notification_userId_readAt_createdAt_idx" ON "Notification"("userId", "readAt", "createdAt");

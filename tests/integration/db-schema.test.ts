@@ -183,6 +183,26 @@ describe("migración inicial (F1-01)", () => {
     expect(rows).toEqual([{ confdeltype: "r" }]);
   });
 
+  it("dedupeKey es único por usuario, no en toda la BD", async () => {
+    const a = await makeUser("dedupe-a@example.invalid");
+    const b = await makeUser("dedupe-b@example.invalid");
+    const sa = await prisma.space.create({ data: { name: "A", type: "personal", ownerId: a.id } });
+    const sb = await prisma.space.create({ data: { name: "B", type: "personal", ownerId: b.id } });
+    const n = (userId: string, spaceId: string) =>
+      prisma.notification.create({
+        data: { userId, spaceId, type: "t", title: "x", dedupeKey: "task-due:1" },
+      });
+    await n(a.id, sa.id);
+    await n(b.id, sb.id);
+    await expect(n(a.id, sa.id)).rejects.toSatisfy((e) => code(e) === "P2002");
+  });
+
+  it("PostgreSQL embebido guarda la contraseña con scram-sha-256", async () => {
+    const rows = await prisma.$queryRaw<{ scram: boolean }[]>`
+      SELECT rolpassword LIKE 'SCRAM-SHA-256$%' AS scram FROM pg_authid WHERE rolname = 'test'`;
+    expect(rows).toEqual([{ scram: true }]);
+  });
+
   it("FK: no se puede crear un FileObject en un Space inexistente", async () => {
     await expect(
       prisma.fileObject.create({

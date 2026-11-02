@@ -234,13 +234,14 @@ model Notification {
   entityId   String?   @db.Uuid
   dueAt      DateTime? @db.Timestamptz(3)
   readAt     DateTime? @db.Timestamptz(3)
-  dedupeKey  String    @unique
+  dedupeKey  String
   createdAt  DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, dedupeKey])
   @@index([userId, readAt, createdAt])
   @@index([spaceId, createdAt])
 }
