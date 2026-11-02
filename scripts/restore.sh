@@ -48,9 +48,15 @@ DB_NAME="${POSTGRES_DB:-mylifeos}"
 dc() { docker compose "$@"; }
 psqlq() { dc exec -T db psql -U "$DB_USER" -d "$1" -v ON_ERROR_STOP=1 -tAc "$2"; }
 
-# 1. Manifiesto y sumas
+# 1. Copia privada de los archivos CIFRADOS (nunca en claro) para que no puedan
+#    cambiar entre la comprobación de sumas y los descifrados posteriores.
+[ -f "$SRC/manifest.json" ] || { echo "Falta manifest.json en $SRC" >&2; exit 1; }
+WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
+for f in manifest.json db.dump.age uploads.tar.age; do
+  [ -f "$SRC/$f" ] && cp "$SRC/$f" "$WORK/"
+done
+SRC="$WORK"
 MAN="$SRC/manifest.json"
-[ -f "$MAN" ] || { echo "Falta manifest.json en $SRC" >&2; exit 1; }
 field() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$MAN" | head -1; }
 filesum() { sed -n "s/.*\"$1\": *{ *\"sha256\": *\"\([0-9a-f]\{64\}\)\".*/\1/p" "$MAN"; }
 SCHEMA_VERSION="$(field schemaVersion)"
