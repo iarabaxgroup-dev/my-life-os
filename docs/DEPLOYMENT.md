@@ -77,3 +77,5 @@ Misma imagen. Cambiar `APP_URL`, poner HTTPS delante y usar secretos del servido
 `[MY LIFE OS] SETUP_TOKEN (primer registro, un solo uso; se regenera al reiniciar): <código>`.
 Para verla: `docker compose logs web | grep SETUP_TOKEN`. Abre `/register` y pega el código en «Código de instalación». El código solo vive en memoria, sirve una sola vez y cambia cada vez que se reinicia el servidor. Cuando existe el primer usuario deja de generarse. **Regístrate antes de activar `LAN_ACCESS=true`**, y no compartas ni guardes ese log. Entra siempre por la URL exacta de `APP_URL`: `localhost` en lugar de `127.0.0.1` da 403 (comprobación de Origin).
 
+
+El código es por proceso: con varias réplicas de `web`, cada una genera el suyo y solo vale en la réplica que lo imprimió. MY LIFE OS está pensado para una sola réplica.
