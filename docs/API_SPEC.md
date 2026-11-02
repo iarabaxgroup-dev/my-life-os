@@ -9,7 +9,7 @@ Regla de autorización: recurso de otro Space o usuario → **404** (no revela e
 |---|---|---|
 | POST | /auth/register | Primer usuario (owner) o con `invitationToken`. |
 
-`POST /auth/register` (F1-03, D-031). Recibe `{email, password, displayName}`; cualquier campo desconocido da 400.
+`POST /auth/register` (F1-03, D-031). Recibe `{email, password, displayName, invitationToken?}`; cualquier campo desconocido da 400.
 - **201:** `{user:{id,email,displayName}}`. La sesión y la cookie llegarán en F1-04.
 - **403:** `{error:{code:"FORBIDDEN",message:"El registro está cerrado. Necesitas una invitación"}}`. Es la misma respuesta para cualquier rechazo: ya existe un usuario (aunque esté borrado con soft-delete), carrera con otro registro o `invitationToken` antes de F1-09.
 - **400:** validación. Nunca devuelve la contraseña.
