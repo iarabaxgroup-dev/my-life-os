@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1.7
+# MY LIFE OS — imagen multi-stage: deps → build → runner (Next.js standalone).
+ARG NODE_VERSION=22
+
+FROM node:${NODE_VERSION}-alpine AS base
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+COPY package.json pnpm-lock.yaml ./
+# pnpm en la versión exacta fijada en package.json (packageManager).
+RUN npm install -g "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")" \
+ && npm cache clean --force
+
+FROM base AS deps
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
+
+FROM base AS build
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN pnpm build
+
+FROM node:${NODE_VERSION}-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    HOSTNAME=0.0.0.0 \
+    PORT=3000 \
+    DATA_DIR=/app/data
+# Usuario sin privilegios; datos de la app fuera de public/ (uploads, copias).
+RUN addgroup -S -g 1001 app && adduser -S -u 1001 -G app app \
+ && mkdir -p /app/data && chown app:app /app/data
+COPY --from=build --chown=app:app /app/public ./public
+COPY --from=build --chown=app:app /app/.next/standalone ./
+COPY --from=build --chown=app:app /app/.next/static ./.next/static
+USER app
+EXPOSE 3000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+  CMD wget -q --spider http://127.0.0.1:3000/ || exit 1
+CMD ["node", "server.js"]
