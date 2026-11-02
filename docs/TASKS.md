@@ -13,7 +13,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | P0-05 | Estrategia y plan de pruebas (borrador en TEST_STRATEGY.md) | QA | REVIEW | P0-01 | Casos derivados de §20 del encargo, por fase, con niveles unit/integración/e2e y dispositivos. |
 | P0-06 | Subir docs al repo vía PR `docs/initial-plan` | PM | COMPLETED | P0-02, P0-04, P0-05 | PR fusionado; docs en `main`. |
 | P0-07 | Esqueleto: Node 22 + Next.js 15 + TS estricto + Prisma 6 + embedded-postgres para dev/tests + Tailwind 4 + ESLint/Prettier + pnpm + Vitest + Playwright, estructura de carpetas de ARCHITECTURE §4 | DEV | COMPLETED | P0-02 | `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` (1 prueba humo) pasan. |
-| P0-08 | Docker Compose (`db`, `web`, `worker`), Dockerfile multi-stage, `.env.example` | OPS | REVIEW | P0-07, P0-03 | `docker compose up -d` levanta la app y la BD; datos persisten tras `down`/`up`. PR #19 (sustituye al #13); falta servicio `migrate` y `prisma/` tras el #17. |
+| P0-08 | Docker Compose (`db`, `web`, `worker`), Dockerfile multi-stage, `.env.example` | OPS | COMPLETED | P0-07, P0-03 | `docker compose up -d` levanta la app y la BD; datos persisten tras `down`/`up`. PR #19 (sustituye al #13); fusionado con servicio `migrate`. |
 | P0-09 | CI GitHub Actions (lint, typecheck, unit, integración con Postgres, build, e2e, gitleaks, audit) | OPS | COMPLETED | P0-07 | Workflow verde en un PR real; falla si se mete un secreto falso o un test roto. PR #5 fusionado; VALIDADO por QA con secreto falso (PR #15) y test roto (PR #16). |
 | P0-10 | Decisión sobre protección de `main` (D-016) | Nacho | COMPLETED | — | Nacho elige opción; OPS la aplica. Mientras tanto, regla de convención. |
 
@@ -21,7 +21,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | ID | Tarea | Resp. | Estado | Depende de | Criterios de aceptación |
 |---|---|---|---|---|---|
 | F1-01 | Prisma + migración inicial (User, Session, RecoveryCode, Invitation, Space, SpaceMember, UserPreference, AuditLog, RateLimit, FileObject, Notification, NotificationPreference) | DEV | COMPLETED | P0-08 | `prisma migrate deploy` limpio en BD vacía; seed idempotente. |
-| F1-02 | `core/env` (validación Zod de variables), `core/errors`, `core/logger` | DEV | REVIEW | P0-07 | Arranque falla con mensaje claro si falta una variable obligatoria. PR #8. |
+| F1-02 | `core/env` (validación Zod de variables), `core/errors`, `core/logger` | DEV | COMPLETED | P0-07 | Arranque falla con mensaje claro si falta una variable obligatoria. PR #8. |
 | F1-03 | Registro del primer usuario (owner + Space personal + preferencias) y bloqueo del registro abierto después | DEV | PENDING | F1-01 | Segundo registro sin invitación → 403. Test de integración. |
 | F1-04 | Login/logout con sesiones en BD, Argon2id, cookie segura, rate limiting | DEV | PENDING | F1-03 | 5 fallos → bloqueo temporal (IP según D-023); mensajes genéricos (D-028); cookie HttpOnly/SameSite; token solo hasheado en BD; cabeceras de seguridad en `next.config.ts` (CSP, `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`) verificadas en test (hallazgo MEDIO de CR en PR #3). |
 | F1-05 | Middleware de protección de rutas + `requireSpaceAccess` + tests de aislamiento entre usuarios | DEV | PENDING | F1-04 | Usuario B no puede leer/escribir nada de A (404) en ningún endpoint existente; existe `assertSameSpace` y se usa para todo id recibido (D-022). |
@@ -35,7 +35,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | F1-13 | Subida de archivos segura (`core/files`) | DEV | PENDING | F1-05 | Tipo verificado por magic bytes, límite de tamaño, `sharp` con `limitInputPixels` (D-028), fuera de `public/`, descarga solo con permiso. |
 | F1-14 | Centro de notificaciones (bandeja, leído, preferencias) + worker con cron vacío | DEV | PENDING | F1-01 | Notificación de prueba creada por el worker aparece en la UI. |
 | F1-16 | AuditLog solo inserción: rol de BD de la app sin UPDATE/DELETE sobre `AuditLog` | DEV | PENDING | F1-01 | Intento de UPDATE/DELETE desde la app falla (test de integración) (D-028). |
-| F1-15 | Copia y restauración (`scripts/backup.sh`, `restore.sh`) | OPS | PENDING | P0-08 | Copia cifrada con age (D-027); restaurar exige reautenticación (D-025) y en instancia limpia recupera usuarios, datos y archivos (verificado por QA). |
+| F1-15 | Copia y restauración (`scripts/backup.sh`, `restore.sh`) | OPS | IN_PROGRESS | P0-08 | Copia cifrada con age (D-027); restaurar exige reautenticación (D-025) y en instancia limpia recupera usuarios, datos y archivos (verificado por QA). |
 
 ## FASE 2 — Escritorios y widgets (prioritaria)
 | ID | Tarea | Resp. | Estado | Depende de | Criterios de aceptación |
