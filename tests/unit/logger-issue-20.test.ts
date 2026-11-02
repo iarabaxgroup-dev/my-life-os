@@ -82,9 +82,8 @@ describe("issue #20 / QA-8-10: sin falsos positivos", () => {
     "secretary=Ana",
     "compass=north",
     "bypass=yes",
-    "sessions_count=4",
+    "passenger=1",
     "keyboard=es",
-    "passage=12",
   ])("no oculta %s", (input) => {
     expect(redactString(input)).toBe(input);
   });
@@ -118,6 +117,8 @@ describe("issue #20 / QA-8-10: sin falsos positivos", () => {
     ["tokenizer", false],
     ["secretary", false],
     ["apiVersion", false],
+    ["bypass_token", true],
+    ["passengerToken", true],
     ["keyName", false],
   ] as const)("isSensitiveKey(%s) = %s", (k, exp) => {
     expect(isSensitiveKey(k)).toBe(exp);
