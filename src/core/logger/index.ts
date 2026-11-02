@@ -16,27 +16,65 @@ const SENSITIVE_KEY = new RegExp(SENSITIVE_WORDS, "i");
 const REDACTED = "[REDACTED]";
 const MAX_DEPTH = 6;
 
-// Greedy within the authority (stops at whitespace or `/`) so it cuts at the LAST `@`:
-// covers passwords with an unencoded `@` (e.g. `u:p@ss@db`) and URLs without user (`://:p@db`).
-const URL_CREDENTIALS = /(\w+:\/\/[^:/\s@]*:)[^\s/]+@/g;
-const AUTH_SCHEME = /\b(Bearer|Basic|Digest)\s+[^\s"',;]+/gi;
-// Clave (con prefijos/sufijos `_ - .` o camelCase), comilla opcional de cierre de clave JSON,
-// separador `=`/`:` y valor sin comillas, entre comillas dobles o simples.
-const KEY_VALUE = new RegExp(
-  `([\\w.-]*(?:${SENSITIVE_WORDS})[\\w.-]*)(["']?\\s*[=:]\\s*(?:(?:Bearer|Basic|Digest)\\s+)?)("(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*'|[^\\s"',;&}]+)`,
-  "gi",
+/** Longitud máxima de una cadena antes de redactarla; el resto se trunca (anti-DoS). */
+export const MAX_STRING_LENGTH = 8192;
+const TRUNCATED = "…[truncated]";
+const MAX_KEY_LENGTH = 64;
+const MAX_VALUE_LENGTH = 4096;
+
+// Todas las expresiones tienen cuantificadores acotados y clases disjuntas: coste lineal
+// (como mucho constante × longitud), sin backtracking polinómico (ReDoS, QA-8-9).
+// Esquema acotado + autoridad; greedy hasta el ÚLTIMO `@` de la autoridad (contraseñas con `@`).
+const URL_CREDENTIALS = /\b([A-Za-z][\w+.-]{0,31}:\/\/[^:/\s@]{0,256}:)[^\s/]{1,2048}@/g;
+const AUTH_SCHEME = /\b(Bearer|Basic|Digest)\s{1,16}[^\s"',;]+/gi;
+// Separa `clave` + separador (`=`, `:`, `":`, `':`); la clave se comprueba después en código.
+const KEY_SEP = /([A-Za-z0-9_.-]{1,64})(["']?[ \t]{0,16}[=:][ \t]{0,16})/g;
+// Valor (anclado con /y en la posición tras el separador): esquema opcional y
+// cadena entre comillas o tramo sin delimitadores, todo acotado.
+const VALUE = new RegExp(
+  `((?:Bearer|Basic|Digest)[ \\t]{1,16})?("(?:[^"\\\\]|\\\\.){0,${MAX_VALUE_LENGTH}}"?|'(?:[^'\\\\]|\\\\.){0,${MAX_VALUE_LENGTH}}'?|[^\\s"',;&}]+)`,
+  "iy",
 );
 
+function redactKeyValues(value: string): string {
+  let out = "";
+  let last = 0;
+  KEY_SEP.lastIndex = 0;
+  for (let m = KEY_SEP.exec(value); m !== null; m = KEY_SEP.exec(value)) {
+    const key = m[1] ?? "";
+    if (key.length > MAX_KEY_LENGTH || !SENSITIVE_KEY.test(key)) continue;
+    const valStart = m.index + m[0].length;
+    VALUE.lastIndex = valStart;
+    const v = VALUE.exec(value);
+    if (v === null) continue;
+    const scheme = v[1] ?? "";
+    const val = v[2] ?? "";
+    let end = VALUE.lastIndex;
+    const q = val[0] === '"' || val[0] === "'" ? val[0] : "";
+    if (q && (val.length < 2 || !val.endsWith(q))) {
+      // Comillas sin cerrar dentro del límite: oculta hasta la comilla de cierre o el final.
+      const close = value.indexOf(q, end);
+      end = close === -1 ? value.length : close + 1;
+    }
+    KEY_SEP.lastIndex = end;
+    if (val === REDACTED || val === "[REDACTED") continue;
+    out += value.slice(last, valStart) + scheme + q + REDACTED + q;
+    last = end;
+  }
+  return last === 0 ? value : out + value.slice(last);
+}
+
+/** Redacción sin límite de longitud (exportada para probar la linealidad de las regex). */
+export function redactUnbounded(value: string): string {
+  return redactKeyValues(
+    value.replace(URL_CREDENTIALS, `$1${REDACTED}@`).replace(AUTH_SCHEME, `$1 ${REDACTED}`),
+  );
+}
+
 /** Oculta credenciales en texto libre (URLs con usuario:clave, Bearer/Basic y clave=valor). */
-export function redactString(value: string): string {
-  return value
-    .replace(URL_CREDENTIALS, `$1${REDACTED}@`)
-    .replace(AUTH_SCHEME, `$1 ${REDACTED}`)
-    .replace(KEY_VALUE, (_m, key: string, sep: string, val: string) => {
-      if (val === REDACTED || val === "[REDACTED") return `${key}${sep}${val}`;
-      const q = val[0] === '"' || val[0] === "'" ? val[0] : "";
-      return `${key}${sep}${q}${REDACTED}${q}`;
-    });
+export function redactString(value: string, maxLength = MAX_STRING_LENGTH): string {
+  if (value.length <= maxLength) return redactUnbounded(value);
+  return redactUnbounded(value.slice(0, maxLength)) + TRUNCATED;
 }
 
 function readProp(obj: object, key: string): unknown {
