@@ -35,7 +35,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | F1-13 | Subida de archivos segura (`core/files`) | DEV | PENDING | F1-05 | Tipo verificado por magic bytes, límite de tamaño, `sharp` con `limitInputPixels` (D-028), fuera de `public/`, descarga solo con permiso. |
 | F1-14 | Centro de notificaciones (bandeja, leído, preferencias) + worker con cron vacío | DEV | PENDING | F1-01 | Notificación de prueba creada por el worker aparece en la UI. |
 | F1-16 | AuditLog solo inserción: rol de BD de la app sin UPDATE/DELETE sobre `AuditLog` | DEV | PENDING | F1-01 | Intento de UPDATE/DELETE desde la app falla (test de integración) (D-028). |
-| F1-15 | Copia y restauración (`scripts/backup.sh`, `restore.sh`) | OPS | IN_PROGRESS | P0-08 | Copia cifrada con age (D-027); restaurar exige reautenticación (D-025) y en instancia limpia recupera usuarios, datos y archivos (verificado por QA). |
+| F1-15 | Copia y restauración (`scripts/backup.sh`, `restore.sh`) | OPS | IN_PROGRESS | P0-08 | Copia cifrada con age (D-027); restaurar por script exige clave privada `age` y confirmar escribiendo el nombre de la copia (D-030) y en instancia limpia recupera usuarios, datos y archivos (verificado por QA). |
 
 ## FASE 2 — Escritorios y widgets (prioritaria)
 | ID | Tarea | Resp. | Estado | Depende de | Criterios de aceptación |
