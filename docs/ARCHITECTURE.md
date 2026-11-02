@@ -17,7 +17,7 @@ Monolito modular en **Next.js (App Router)** que sirve UI y API, más un **worke
 ```mermaid
 flowchart LR
   B[Navegador: ordenador / tablet / móvil en la LAN] -->|HTTPS opcional vía Caddy / HTTP LAN| W[web: Next.js]
-  W -->|Prisma| DB[(PostgreSQL 16)]
+  W -->|Prisma| DB[(PostgreSQL 18)]
   W --> FS[[Volumen ./data/uploads]]
   K[worker: Node + cron] -->|Prisma| DB
   K --> FS
