@@ -1,0 +1,259 @@
+// MY LIFE OS — esquema Prisma (F1-01). Fuente: docs/DATABASE_SCHEMA.md §1 y §8.
+// Convenciones: ids uuid v7, createdAt/updatedAt, deletedAt en entidades de usuario,
+// todo dato de dominio cuelga de un Space (D-005) con ON DELETE CASCADE.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [citext, pg_trgm, unaccent]
+}
+
+enum InstanceRole {
+  admin
+  user
+}
+
+enum UserStatus {
+  active
+  disabled
+}
+
+enum SpaceType {
+  personal
+  shared
+}
+
+enum SpaceRole {
+  owner
+  editor
+  viewer
+}
+
+enum Theme {
+  dark
+  light
+  system
+}
+
+enum FileKind {
+  background
+  attachment
+  document
+  image
+}
+
+model User {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  email         String       @unique @db.Citext
+  passwordHash  String
+  displayName   String
+  avatarFileId  String?      @db.Uuid
+  instanceRole  InstanceRole @default(user)
+  status        UserStatus   @default(active)
+  lastLoginAt   DateTime?    @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt     DateTime?    @db.Timestamptz(3)
+
+  avatarFile              FileObject?              @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+  sessions                Session[]
+  recoveryCodes           RecoveryCode[]
+  invitationsSent         Invitation[]
+  ownedSpaces             Space[]                  @relation("SpaceOwner")
+  memberships             SpaceMember[]
+  preference              UserPreference?
+  auditLogs               AuditLog[]
+  uploadedFiles           FileObject[]             @relation("FileUploader")
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
+}
+
+model Session {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @db.Uuid
+  tokenHash  String   @unique
+  expiresAt  DateTime @db.Timestamptz(3)
+  ip         String?
+  userAgent  String?
+  lastSeenAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  codeHash  String
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+}
+
+model Invitation {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  email       String       @db.Citext
+  tokenHash   String       @unique
+  invitedById String       @db.Uuid
+  role        InstanceRole @default(user)
+  expiresAt   DateTime     @db.Timestamptz(3)
+  acceptedAt  DateTime?    @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @db.Timestamptz(3)
+
+  invitedBy User @relation(fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@index([email])
+}
+
+model Space {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  name      String
+  type      SpaceType
+  ownerId   String    @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  owner         User           @relation("SpaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members       SpaceMember[]
+  files         FileObject[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+
+  // "Un personal por usuario": índice único parcial creado en SQL de la migración
+  // (Space_one_personal_per_owner), no expresable en Prisma.
+  @@index([ownerId])
+}
+
+model SpaceMember {
+  spaceId   String    @db.Uuid
+  userId    String    @db.Uuid
+  role      SpaceRole
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([spaceId, userId])
+  @@index([userId])
+}
+
+model UserPreference {
+  userId               String   @id @db.Uuid
+  theme                Theme    @default(system)
+  accentColor          String   @default("#4f46e5")
+  locale               String   @default("es-ES")
+  timezone             String   @default("Europe/Madrid")
+  // FK a Desktop cuando exista (Fase 2).
+  startDesktopId       String?  @db.Uuid
+  // CHECK (maxDesktops BETWEEN 1 AND 10) añadido en SQL de la migración.
+  maxDesktops          Int      @default(3)
+  reducedMotion        Boolean  @default(false)
+  notificationSettings Json     @default("{}")
+  createdAt            DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Solo inserción (D-028). El REVOKE UPDATE/DELETE al rol de la app es F1-16.
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String?  @db.Uuid
+  spaceId    String?  @db.Uuid
+  action     String
+  entityType String?
+  entityId   String?  @db.Uuid
+  ip         String?
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  user  User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  space Space? @relation(fields: [spaceId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([spaceId, createdAt])
+}
+
+model RateLimit {
+  key         String
+  windowStart DateTime @db.Timestamptz(3)
+  count       Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
+
+model FileObject {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  spaceId      String    @db.Uuid
+  uploaderId   String?   @db.Uuid
+  storageKey   String    @unique
+  originalName String
+  mimeType     String
+  sizeBytes    BigInt
+  sha256       String    @db.Char(64)
+  kind         FileKind
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  space       Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  uploader    User? @relation("FileUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
+  avatarUsers User[] @relation("UserAvatar")
+
+  @@index([spaceId, kind])
+  @@index([spaceId, sha256])
+}
+
+model Notification {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @db.Uuid
+  spaceId    String    @db.Uuid
+  type       String
+  title      String
+  body       String    @default("")
+  entityType String?
+  entityId   String?   @db.Uuid
+  dueAt      DateTime? @db.Timestamptz(3)
+  readAt     DateTime? @db.Timestamptz(3)
+  dedupeKey  String    @unique
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([spaceId, createdAt])
+}
+
+model NotificationPreference {
+  userId    String   @db.Uuid
+  type      String
+  enabled   Boolean  @default(true)
+  leadDays  Int?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, type])
+}
