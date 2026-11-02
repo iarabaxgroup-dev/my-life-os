@@ -12,9 +12,9 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | P0-04 | Revisión de seguridad de la arquitectura (base: SECURITY_BASELINE) | CR | IN_PROGRESS | P0-01 | Hallazgos con gravedad añadidos a SECURITY_REPORT.md; críticos/altos resueltos en los docs. |
 | P0-05 | Estrategia y plan de pruebas (borrador en TEST_STRATEGY.md) | QA | REVIEW | P0-01 | Casos derivados de §20 del encargo, por fase, con niveles unit/integración/e2e y dispositivos. |
 | P0-06 | Subir docs al repo vía PR `docs/initial-plan` | PM | PENDING | P0-02, P0-04, P0-05 | PR fusionado; docs en `main`. |
-| P0-07 | Esqueleto: Node 22 + Next.js 15 + TS estricto + Prisma 6 + embedded-postgres para dev/tests + Tailwind 4 + ESLint/Prettier + pnpm + Vitest + Playwright, estructura de carpetas de ARCHITECTURE §4 | DEV | REVIEW | P0-02 | `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` (1 prueba humo) pasan. |
-| P0-08 | Docker Compose (`db`, `web`, `worker`), Dockerfile multi-stage, `.env.example` | OPS | IN_PROGRESS | P0-07, P0-03 | `docker compose up -d` levanta la app y la BD; datos persisten tras `down`/`up`. |
-| P0-09 | CI GitHub Actions (lint, typecheck, unit, integración con Postgres, build, e2e, gitleaks, audit) | OPS | REVIEW | P0-07 | Workflow verde en un PR real; falla si se mete un secreto falso o un test roto. PR #5 fusionado; QA verifica los casos negativos (secreto falso, test roto). |
+| P0-07 | Esqueleto: Node 22 + Next.js 15 + TS estricto + Prisma 6 + embedded-postgres para dev/tests + Tailwind 4 + ESLint/Prettier + pnpm + Vitest + Playwright, estructura de carpetas de ARCHITECTURE §4 | DEV | COMPLETED | P0-02 | `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` (1 prueba humo) pasan. |
+| P0-08 | Docker Compose (`db`, `web`, `worker`), Dockerfile multi-stage, `.env.example` | OPS | IN_PROGRESS | P0-07, P0-03 | `docker compose up -d` levanta la app y la BD; datos persisten tras `down`/`up`. PR #13. |
+| P0-09 | CI GitHub Actions (lint, typecheck, unit, integración con Postgres, build, e2e, gitleaks, audit) | OPS | COMPLETED | P0-07 | Workflow verde en un PR real; falla si se mete un secreto falso o un test roto. PR #5 fusionado; VALIDADO por QA con secreto falso (PR #15) y test roto (PR #16). |
 | P0-10 | Decisión sobre protección de `main` (D-016) | Nacho | COMPLETED | — | Nacho elige opción; OPS la aplica. Mientras tanto, regla de convención. |
 
 ## FASE 1 — Fundamentos
