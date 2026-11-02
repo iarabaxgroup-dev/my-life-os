@@ -12,7 +12,7 @@ Convenciones: ids `uuid` (v7, ordenables) · `createdAt`, `updatedAt` en todas �
 | Invitation | id, email, tokenHash, invitedById, role, expiresAt, acceptedAt? | Registro tras el primer owner. |
 | Space | id, name, type (`personal`/`shared`), ownerId | Un personal por usuario. |
 | SpaceMember | spaceId, userId, role (`owner`/`editor`/`viewer`) | PK compuesta. |
-| UserPreference | userId (PK), theme (`dark`/`light`/`system`), accentColor, locale, timezone, startDesktopId?, maxDesktops (3..10, def 3), reducedMotion, notificationSettings JSON | CHECK maxDesktops BETWEEN 1 AND 10. |
+| UserPreference | userId (PK), theme (`dark`/`light`/`system`), accentColor, locale, timezone, startDesktopId?, maxDesktops (1..10, def 3; no puede fijarse por debajo del número de escritorios actuales, DSK-3), reducedMotion, notificationSettings JSON | CHECK maxDesktops BETWEEN 1 AND 10. |
 | AuditLog | id, userId?, spaceId?, action, entityType?, entityId?, ip, metadata JSON, createdAt | Solo inserción. |
 | RateLimit | key, windowStart, count | O caché en memoria con respaldo BD. |
 | FileObject | id, spaceId, uploaderId, storageKey, originalName, mimeType, sizeBytes, sha256, kind (`background`/`attachment`/`document`/`image`) | Archivo fuera de public. |
