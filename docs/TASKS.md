@@ -6,7 +6,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 ## FASE 0 — Preparación
 | ID | Tarea | Resp. | Estado | Depende de | Criterios de aceptación |
 |---|---|---|---|---|---|
-| P0-01 | Plan técnico: SPEC, ARCHITECTURE, DB, API, TASKS, DECISIONS | PM | REVIEW | — | Documentos en `docs/`; revisados por CR (seguridad) y QA (testabilidad). |
+| P0-01 | Plan técnico: SPEC, ARCHITECTURE, DB, API, TASKS, DECISIONS (corregido hallazgo ALTO de CR con D-022..D-027) | PM | REVIEW | — | Documentos en `docs/`; revisados por CR (seguridad) y QA (testabilidad). |
 | P0-02 | Crear repo privado `iarabaxgroup-dev/my-life-os` con README y .gitignore Node | OPS | COMPLETED | — | URL compartida; `git clone` y push de rama de prueba funcionan desde el ordenador compartido. |
 | P0-03 | Instalar Docker y build-essential con apt en el ordenador compartido (mientras, embedded-postgres 18) | OPS | PENDING | — | `docker compose version` o `psql --version` y conexión a una BD de prueba demostradas. |
 | P0-04 | Revisión de seguridad de la arquitectura (base: SECURITY_BASELINE) | CR | IN_PROGRESS | P0-01 | Hallazgos con gravedad añadidos a SECURITY_REPORT.md; críticos/altos resueltos en los docs. |
@@ -23,8 +23,8 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | F1-01 | Prisma + migración inicial (User, Session, RecoveryCode, Invitation, Space, SpaceMember, UserPreference, AuditLog, RateLimit, FileObject, Notification, NotificationPreference) | DEV | PENDING | P0-08 | `prisma migrate deploy` limpio en BD vacía; seed idempotente. |
 | F1-02 | `core/env` (validación Zod de variables), `core/errors`, `core/logger` | DEV | PENDING | P0-07 | Arranque falla con mensaje claro si falta una variable obligatoria. |
 | F1-03 | Registro del primer usuario (owner + Space personal + preferencias) y bloqueo del registro abierto después | DEV | PENDING | F1-01 | Segundo registro sin invitación → 403. Test de integración. |
-| F1-04 | Login/logout con sesiones en BD, Argon2id, cookie segura, rate limiting | DEV | PENDING | F1-03 | 5 fallos → bloqueo temporal; cookie HttpOnly/SameSite; token solo hasheado en BD. |
-| F1-05 | Middleware de protección de rutas + `requireSpaceAccess` + tests de aislamiento entre usuarios | DEV | PENDING | F1-04 | Usuario B no puede leer/escribir nada de A (404) en ningún endpoint existente. |
+| F1-04 | Login/logout con sesiones en BD, Argon2id, cookie segura, rate limiting | DEV | PENDING | F1-03 | 5 fallos → bloqueo temporal (IP según D-023); cookie HttpOnly/SameSite; token solo hasheado en BD. |
+| F1-05 | Middleware de protección de rutas + `requireSpaceAccess` + tests de aislamiento entre usuarios | DEV | PENDING | F1-04 | Usuario B no puede leer/escribir nada de A (404) en ningún endpoint existente; existe `assertSameSpace` y se usa para todo id recibido (D-022). |
 | F1-06 | CSRF para route handlers, cabeceras de seguridad y CSP con nonce | DEV | PENDING | F1-04 | Petición mutante con Origin ajeno → 403; cabeceras presentes. |
 | F1-07 | Recuperación: códigos de un uso + `scripts/reset-password.ts` | DEV | PENDING | F1-04 | Código usado no vuelve a valer; reset invalida sesiones. |
 | F1-08 | Perfil, cambio de contraseña, sesiones activas (cerrar una / todas) | DEV | PENDING | F1-04 | Funciona y queda en AuditLog. |
@@ -34,7 +34,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | F1-12 | Preferencias de usuario (tema, acento, zona horaria, idioma, límite de escritorios 1-10, movimiento reducido) | DEV | PENDING | F1-10 | Límite fuera de rango rechazado en servidor. |
 | F1-13 | Subida de archivos segura (`core/files`) | DEV | PENDING | F1-05 | Tipo verificado por magic bytes, límite de tamaño, fuera de `public/`, descarga solo con permiso. |
 | F1-14 | Centro de notificaciones (bandeja, leído, preferencias) + worker con cron vacío | DEV | PENDING | F1-01 | Notificación de prueba creada por el worker aparece en la UI. |
-| F1-15 | Copia y restauración (`scripts/backup.sh`, `restore.sh`) | OPS | PENDING | P0-08 | Restaurar en instancia limpia recupera usuarios, datos y archivos (verificado por QA). |
+| F1-15 | Copia y restauración (`scripts/backup.sh`, `restore.sh`) | OPS | PENDING | P0-08 | Copia cifrada con age (D-027); restaurar exige reautenticación (D-025) y en instancia limpia recupera usuarios, datos y archivos (verificado por QA). |
 
 ## FASE 2 — Escritorios y widgets (prioritaria)
 | ID | Tarea | Resp. | Estado | Depende de | Criterios de aceptación |
@@ -44,7 +44,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | F2-03 | Registro de widgets (`widgets/registry.ts`) y `WidgetFrame` (tamaños S/M/L/XL, config Zod, ocultar, apariencia, restaurar) | DEV | PENDING | F2-01 | Widget de tipo desconocido o config inválida → 400. |
 | F2-04 | Cuadrícula + modo edición (límites, mover, redimensionar, eliminar, configurar, salir) | DEV | PENDING | F2-03 | Fuera de modo edición no se mueve nada; en edición todo funciona en los 3 tamaños de pantalla. |
 | F2-05 | Guardado automático con debounce y `layoutVersion` | DEV | PENDING | F2-04 | Tras recargar o entrar desde otro "dispositivo" (otro contexto de navegador) el diseño es idéntico. |
-| F2-06 | Fondos por escritorio (incluidos, imagen, color, gradiente, oscurecimiento, encuadre) | DEV | PENDING | F2-02, F1-13 | Cada escritorio conserva su fondo; imagen subida servida con permisos. |
+| F2-06 | Fondos por escritorio (incluidos, imagen, color, gradiente, oscurecimiento, encuadre) | DEV | PENDING | F2-02, F1-13 | Cada escritorio conserva su fondo; imagen subida servida con permisos; usar un `fileId` de otro usuario → 404 (D-022). |
 | F2-07 | Navegación entre escritorios (barra, indicador activo, deslizar en móvil, atajos de teclado) | DEV | PENDING | F2-02 | e2e en escritorio y móvil. |
 | F2-08 | Catálogo "Añadir widget" con búsqueda y vista previa | DEV | PENDING | F2-03 | Añadir cualquier widget del registro a cualquier escritorio. |
 | F2-09 | Instantáneas e historial (restaurar configuración anterior) | DEV | PENDING | F2-05 | Restaurar devuelve exactamente el estado guardado; se conservan 20. |

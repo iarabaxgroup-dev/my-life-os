@@ -105,6 +105,10 @@ README.md en la raíz.
 ## 6. Seguridad
 - **Autenticación**: Argon2id (m=19 MiB, t=2, p=1 según OWASP), sesiones en BD con token opaco (solo su hash en BD), expiración 30 días deslizante, invalidación al cambiar contraseña, lista de sesiones activas.
 - **Autorización**: `requireSpaceAccess(ctx, spaceId, permission)` en cada servicio; roles de Space `owner | editor | viewer`; rol de instancia `admin | user`. Tests de integración que intentan leer datos de otro usuario (deben dar 404).
+- **Ids anidados (D-022)**: tablas hijas siempre a través del padre; todo id recibido (`fileId`, `categoryId`, `entityId`…) se valida como del mismo Space antes de escribir; tipos polimórficos en lista cerrada. Ayudante único `assertSameSpace(ctx, refs)`.
+- **IP de cliente (D-023)**: `X-Forwarded-For` solo desde `TRUSTED_PROXY`.
+- **URLs (D-024)**: solo `http(s)`. **SSRF (D-026)**: el servidor no descarga URLs en v1.
+- **Reautenticación (D-025)** para exportar, copias, permisos y códigos.
 - **CSRF**: Server Actions ya validan `Origin`; los Route Handlers mutantes exigen `Origin`/`Host` coincidentes + cabecera `X-Requested-With` con `SameSite=Lax`. Sin GET mutantes.
 - **XSS**: React escapa por defecto; contenido enriquecido (Tiptap JSON → HTML) y Markdown sanitizados con DOMPurify; CSP estricta con nonce; SVG subido no se sirve inline.
 - **Inyección**: solo Prisma parametrizado; `$queryRaw` solo con plantillas etiquetadas (búsqueda full-text) revisadas.
@@ -132,7 +136,7 @@ El worker evalúa cada 5 minutos reglas por tipo (eventos/tareas/recordatorios c
 Columna `searchVector tsvector` generada (config `spanish` + `unaccent`) en notas, documentos (nombre + texto extraído de TXT/MD), enlaces, proyectos, recetas, tareas; índices GIN + `pg_trgm` para coincidencias parciales. Endpoint único que hace UNION filtrado por `spaceId` y tipo.
 
 ## 10. Copias de seguridad
-`scripts/backup.sh`: `pg_dump -Fc` + tar de `data/uploads` + manifiesto JSON (versión de esquema, fecha, sumas SHA-256) en `data/backups/AAAAMMDD-HHMM/`. `scripts/restore.sh` pide confirmación, restaura en BD vacía y verifica sumas. Programable desde el worker (diaria, retención 14). Exportaciones por módulo desde la UI.
+`scripts/backup.sh`: `pg_dump -Fc` + tar de `data/uploads` + manifiesto JSON, todo cifrado con `age` (D-027), (versión de esquema, fecha, sumas SHA-256) en `data/backups/AAAAMMDD-HHMM/`. `scripts/restore.sh` pide confirmación, restaura en BD vacía y verifica sumas. Programable desde el worker (diaria, retención 14). Exportaciones por módulo desde la UI.
 
 ## 11. Despliegue
 v1: local con `docker compose up -d`. Futuro servidor: misma imagen; cambiar `DATABASE_URL`, `APP_URL`, almacenamiento (la capa `core/files` admite otro backend) y poner HTTPS delante. Detalle en DEPLOYMENT.md (DevOps).
