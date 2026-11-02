@@ -1,0 +1,23 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { validateAppearance } from "@/server/preferences/appearance";
+import { ACCENT_COOKIE, THEME_COOKIE, type Appearance } from "@/ui/appearance";
+
+const ONE_YEAR = 60 * 60 * 24 * 365;
+
+/**
+ * Guarda la apariencia en cookies para pintarla en servidor sin parpadeo.
+ * Valores no válidos → ValidationError (400).
+ * TODO(F1-12): guardar también en BD con saveAppearance(prisma, { userId: session.userId }, …)
+ * (userId siempre de la sesión, nunca del input) y, al iniciar sesión, copiar la preferencia
+ * de BD a las cookies. La cookie se queda como caché.
+ */
+export async function setAppearance(input: unknown): Promise<Appearance> {
+  const a = validateAppearance(input);
+  const jar = await cookies();
+  const opts = { path: "/", maxAge: ONE_YEAR, sameSite: "lax" as const, httpOnly: true };
+  jar.set(THEME_COOKIE, a.theme, opts);
+  jar.set(ACCENT_COOKIE, a.accent, opts);
+  return a;
+}
