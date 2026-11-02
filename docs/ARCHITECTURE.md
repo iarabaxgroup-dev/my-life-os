@@ -16,7 +16,7 @@ Monolito modular en **Next.js (App Router)** que sirve UI y API, más un **worke
 
 ```mermaid
 flowchart LR
-  B[Navegador: ordenador / tablet / móvil en la LAN] -->|HTTPS opcional vía Caddy / HTTP LAN| W[web: Next.js]
+  B[Navegador: ordenador / tablet / móvil en la LAN] -->|localhost, o HTTPS LAN vía Caddy (D-015)| W[web: Next.js]
   W -->|Prisma| DB[(PostgreSQL 18)]
   W --> FS[[Volumen ./data/uploads]]
   K[worker: Node + cron] -->|Prisma| DB
@@ -109,6 +109,7 @@ README.md en la raíz.
 - **IP de cliente (D-023)**: `X-Forwarded-For` solo desde `TRUSTED_PROXY`.
 - **URLs (D-024)**: solo `http(s)`. **SSRF (D-026)**: el servidor no descarga URLs en v1.
 - **Reautenticación (D-025)** para exportar, copias, permisos y códigos.
+- **Endurecimiento (D-028)**: anti-inyección de fórmulas en exportaciones, `pdfjs-dist` ≥ 4.2.67, `sharp` con `limitInputPixels`, mensajes de auth genéricos, AuditLog solo inserción.
 - **CSRF**: Server Actions ya validan `Origin`; los Route Handlers mutantes exigen `Origin`/`Host` coincidentes + cabecera `X-Requested-With` con `SameSite=Lax`. Sin GET mutantes.
 - **XSS**: React escapa por defecto; contenido enriquecido (Tiptap JSON → HTML) y Markdown sanitizados con DOMPurify; CSP estricta con nonce; SVG subido no se sirve inline.
 - **Inyección**: solo Prisma parametrizado; `$queryRaw` solo con plantillas etiquetadas (búsqueda full-text) revisadas.
