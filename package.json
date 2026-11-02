@@ -16,7 +16,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:dev": "tsx scripts/db-dev.mts",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -27,10 +33,12 @@
       "@node-rs/argon2"
     ],
     "overrides": {
-      "postcss": "^8.5.23"
+      "postcss": "^8.5.23",
+      "deepmerge-ts": "^8.0.0"
     }
   },
   "dependencies": {
+    "@prisma/client": "6.19.3",
     "next": "^15.5.28",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -42,12 +50,18 @@
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "embedded-postgres": "18.6.0-beta.19",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.28",
     "eslint-plugin-security": "^4.2.1",
     "prettier": "^3.9.10",
+    "prisma": "6.19.3",
     "tailwindcss": "^4.3.3",
+    "tsx": "4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.0.5"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   }
 }
