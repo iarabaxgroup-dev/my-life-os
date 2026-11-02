@@ -130,6 +130,52 @@ jobs:
           docker compose up -d --wait --wait-timeout 120
           test "$(docker compose exec -T db psql -U mylifeos -d mylifeos -tAc 'SELECT v FROM ci_persist')" = "ok"
           echo "Datos conservados tras down/up"
+      - name: Encrypted backup and restore on a clean instance (F1-15)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null
+          age-keygen -o "$RUNNER_TEMP/key.txt" 2>/dev/null
+          export BACKUP_AGE_PUBLIC_KEY="$(age-keygen -y "$RUNNER_TEMP/key.txt")"
+          q() { docker compose exec -T db psql -U mylifeos -d mylifeos -v ON_ERROR_STOP=1 -tAc "$1"; }
+          # Datos de prueba: un usuario y un archivo subido
+          q "INSERT INTO \"User\"(id,email,\"passwordHash\",\"displayName\",\"updatedAt\") VALUES (gen_random_uuid(),'ci-backup@example.com','x','CI',now())"
+          docker compose exec -T web sh -c 'mkdir -p /app/data/uploads/s1 && echo contenido-ci > /app/data/uploads/s1/f1'
+          scripts/backup.sh --keep 2
+          B="$(ls -d data/backups/*/ | tail -1)"; B="${B%/}"; N="$(basename "$B")"
+          # Nada en claro en la copia
+          if grep -rq "ci-backup@example.com\|contenido-ci" "$B"; then echo "datos en claro en la copia"; exit 1; fi
+          # Se niega en una instancia con usuarios
+          if RESTORE_CONFIRM="$N" scripts/restore.sh "$B" -i "$RUNNER_TEMP/key.txt"; then echo "restauró sobre datos existentes"; exit 1; fi
+          # Se niega con una copia alterada
+          cp -r "$B" "$RUNNER_TEMP/tampered"; printf x >> "$RUNNER_TEMP/tampered/db.dump.age"
+          if RESTORE_CONFIRM=tampered scripts/restore.sh "$RUNNER_TEMP/tampered" -i "$RUNNER_TEMP/key.txt"; then echo "aceptó copia alterada"; exit 1; fi
+          # --keep 0 no se acepta
+          if scripts/backup.sh --keep 0; then echo "aceptó --keep 0"; exit 1; fi
+          # Se niega con un tar con rutas peligrosas (copia bien cifrada y con sumas correctas)
+          E="$RUNNER_TEMP/evil"; mkdir -p "$E/w/uploads"; echo x > "$E/w/evil"
+          tar -C "$E/w" -cf "$E/u.tar" uploads ../w/evil 2>/dev/null || tar -C "$E/w/uploads" -cf "$E/u.tar" ../evil
+          age -r "$BACKUP_AGE_PUBLIC_KEY" -o "$E/uploads.tar.age" "$E/u.tar"
+          cp "$B/db.dump.age" "$E/"
+          sed -e "s/$(sha256sum "$B/uploads.tar.age" | cut -d' ' -f1)/$(sha256sum "$E/uploads.tar.age" | cut -d' ' -f1)/" "$B/manifest.json" > "$E/manifest.json"
+          out="$(RESTORE_CONFIRM=evil scripts/restore.sh "$E" -i "$RUNNER_TEMP/key.txt" 2>&1 || true)"
+          echo "$out" | grep -q "rutas no permitidas" || { echo "$out"; echo "aceptó rutas peligrosas"; exit 1; }
+          # Y con un enlace simbólico
+          rm -rf "$E/w" && mkdir -p "$E/w/uploads" && ln -s /etc/passwd "$E/w/uploads/link"
+          tar -C "$E/w" -cf "$E/u.tar" uploads && rm "$E/uploads.tar.age"
+          age -r "$BACKUP_AGE_PUBLIC_KEY" -o "$E/uploads.tar.age" "$E/u.tar"
+          sed -e "s/$(sha256sum "$B/uploads.tar.age" | cut -d' ' -f1)/$(sha256sum "$E/uploads.tar.age" | cut -d' ' -f1)/" "$B/manifest.json" > "$E/manifest.json"
+          out="$(RESTORE_CONFIRM=evil scripts/restore.sh "$E" -i "$RUNNER_TEMP/key.txt" 2>&1 || true)"
+          echo "$out" | grep -q "rutas no permitidas" || { echo "$out"; echo "aceptó un symlink"; exit 1; }
+          # Instancia limpia (volúmenes nuevos)
+          docker compose down -v
+          docker compose up -d --wait --wait-timeout 120
+          test "$(q 'SELECT count(*) FROM "User"')" = "0"
+          # Sin confirmación correcta no hace nada
+          if RESTORE_CONFIRM=otra scripts/restore.sh "$B" -i "$RUNNER_TEMP/key.txt"; then echo "restauró sin confirmación"; exit 1; fi
+          RESTORE_CONFIRM="$N" scripts/restore.sh "$B" -i "$RUNNER_TEMP/key.txt"
+          test "$(q "SELECT count(*) FROM \"User\" WHERE email='ci-backup@example.com'")" = "1"
+          test "$(docker compose exec -T web cat /app/data/uploads/s1/f1)" = "contenido-ci"
+          curl -fsS -o /dev/null http://127.0.0.1:3000/
+          echo "Copia cifrada y restauración verificadas"
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 200
