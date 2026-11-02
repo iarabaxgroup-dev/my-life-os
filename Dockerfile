@@ -30,9 +30,11 @@ ENV NODE_ENV=production \
 # Usuario sin privilegios; datos de la app fuera de public/ (uploads, copias).
 RUN addgroup -S -g 1001 app && adduser -S -u 1001 -G app app \
  && mkdir -p /app/data && chown app:app /app/data
-COPY --from=build --chown=app:app /app/public ./public
-COPY --from=build --chown=app:app /app/.next/standalone ./
-COPY --from=build --chown=app:app /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+# El código es de root y solo lectura para la app; solo data/ y la caché de Next son escribibles.
+RUN mkdir -p .next/cache && chown app:app .next/cache
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \

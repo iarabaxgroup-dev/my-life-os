@@ -104,7 +104,16 @@ jobs:
           if [ -n "$pub" ]; then echo "db publica puerto: $pub"; exit 1; fi
           echo "db sin puertos publicados"
       - name: Containers run as expected users
-        run: test "$(docker compose exec -T web id -u)" = "1001"
+        run: |
+          test "$(docker compose exec -T web id -u)" = "1001"
+          # El código no es modificable por la app
+          if docker compose exec -T web sh -c 'touch /app/server.js' 2>/dev/null; then echo "server.js escribible por la app"; exit 1; fi
+          docker compose exec -T web sh -c 'touch /app/data/.w && rm /app/data/.w'
+      - name: Network isolation (web reaches db, db has no Internet)
+        run: |
+          docker compose exec -T web node -e "require('net').connect(5432,'db').on('connect',()=>process.exit(0)).on('error',e=>{console.error(e.message);process.exit(1)})"
+          if docker compose exec -T db sh -c 'wget -q -T 5 -O /dev/null http://1.1.1.1/' 2>/dev/null; then echo "db tiene salida a Internet"; exit 1; fi
+          echo "web->db OK; db sin salida a Internet"
       - name: Data persists across down/up
         run: |
           docker compose exec -T db psql -U mylifeos -d mylifeos -v ON_ERROR_STOP=1 -c "CREATE TABLE ci_persist(v text); INSERT INTO ci_persist VALUES ('ok');"
