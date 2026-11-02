@@ -13,9 +13,9 @@ Guía de instalación y operación local (v1, coste cero). Responsable: DevOps.
 ```bash
 git clone https://github.com/iarabaxgroup-dev/my-life-os.git
 cd my-life-os
-# Crea .env con una contraseña propia (solo letras y números: va sin codificar dentro de `DATABASE_URL`).
-# Cuando F1-02 (PR #8) esté en main, bastará con: cp .env.example .env
-echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+cp .env.example .env
+# Cambia POSTGRES_PASSWORD por una propia (solo letras y números: va sin codificar
+# dentro de DATABASE_URL). Por ejemplo: openssl rand -hex 24
 docker compose up -d
 ```
 
