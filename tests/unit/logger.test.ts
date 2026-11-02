@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLogger, redact } from "@/core/logger";
+import { createLogger, redact, redactString } from "@/core/logger";
 
 function capture(level: "debug" | "info" = "info") {
   const lines: Record<string, unknown>[] = [];
@@ -116,5 +116,52 @@ describe("redact URL userinfo con @ sin codificar", () => {
     expect(out).not.toContain("p@ss");
     expect(out).not.toContain("w0rd");
     expect(out).toContain("postgresql://u:[REDACTED]@db/x");
+  });
+});
+
+describe("logger: claves compuestas, JSON y robustez", () => {
+  const S = "SuperSecreto";
+  it.each([
+    `password='${S}'`,
+    `"token": "${S}"`,
+    `refreshToken=${S}`,
+    `apiKey: ${S}`,
+    `x-api-key: ${S}`,
+    `private_key=${S}`,
+    `{"user":"a","client_secret":"${S}","n":1}`,
+  ])("oculta %s", (input) => {
+    expect(redactString(input)).not.toContain(S);
+  });
+  it("mantiene JSON válido al ocultar", () => {
+    const out = JSON.parse(redactString(`{"password":"${S}","a":1}`));
+    expect(out).toEqual({ password: "[REDACTED]", a: 1 });
+  });
+  it("no lanza con símbolos, funciones, toJSON que falla ni proxies hostiles", () => {
+    const lines: string[] = [];
+    const l = createLogger({ sink: (s) => lines.push(s) });
+    const hostile = new Proxy(
+      {},
+      {
+        ownKeys: () => {
+          throw new Error("boom");
+        },
+      },
+    );
+    const ctx = {
+      s: Symbol("x"),
+      f: () => 1,
+      j: {
+        toJSON: () => {
+          throw new Error("boom");
+        },
+      },
+      hostile,
+      n: 10n,
+    };
+    expect(() => l.error("real", ctx)).not.toThrow();
+    const j = JSON.parse(lines[0] ?? "{}");
+    expect(j.level).toBe("error");
+    expect(j.msg).toBe("real");
+    expect(j.n).toBe("10n");
   });
 });
