@@ -10,7 +10,7 @@ Borrador de Product Manager para revisión interna · 2 nov 2026
 7. **Dependencias y riesgos**:
    - Cadena crítica: repo (P0-02) → esqueleto (P0-07) → Compose/BD (P0-08) → auth (F1-04) → aislamiento (F1-05) → escritorios (F2-02) → spike grid (F2-01) → resto de F2 → widgets de módulos.
    - Riesgos: alcance (alto), rejilla táctil multi-breakpoint (alto), Docker ausente en el entorno (medio, P0-03), protección de `main` (medio, D-016), deriva de dependencias (bajo, CI con audit), rendimiento de búsqueda (bajo).
-8. **Herramientas necesarias**: Docker + Compose (pendiente de instalar, OPS), PostgreSQL 16 (vía Docker), Node 20 LTS ✔, pnpm 10 ✔, git ✔, gh autenticado ✔, Playwright + Chromium ✔ (QA), Vitest ✔, ESLint 9 ✔, gitleaks ✔ (CR), `npm/pnpm audit` ✔. Firefox/WebKit para Playwright: a instalar en CI.
+8. **Herramientas necesarias**: Docker + Compose (pendiente de instalar, OPS), PostgreSQL 18 (Docker en Compose/CI, embedded-postgres en local, D-018), Node 22 LTS (D-017; el entorno tiene Node 20, a actualizar por OPS), pnpm 10 ✔, git ✔, gh autenticado ✔, Playwright + Chromium ✔ (QA), Vitest ✔, ESLint 9 ✔, gitleaks ✔ (CR), `npm/pnpm audit` ✔. Firefox/WebKit para Playwright: a instalar en CI.
 9. **Plan de pruebas**: lo prepara QA (P0-05) en TEST_REPORT.md. Base acordada: unit (servicios y utilidades, ≥80 % en `modules/*/service.ts`), integración con PostgreSQL real (API + autorización entre usuarios), e2e Playwright en 1440×900, 820×1180 y 390×844, regresión al cierre de cada fase, prueba de instalación desde cero y de copia/restauración.
 10. **Estrategia de GitHub**: ARCHITECTURE §12.
 

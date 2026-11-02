@@ -10,7 +10,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | P0-02 | Crear repo privado `iarabaxgroup-dev/my-life-os` con README y .gitignore Node | OPS | COMPLETED | — | URL compartida; `git clone` y push de rama de prueba funcionan desde el ordenador compartido. |
 | P0-03 | Instalar Docker y build-essential con apt en el ordenador compartido (mientras, embedded-postgres 18) | OPS | PENDING | — | `docker compose version` o `psql --version` y conexión a una BD de prueba demostradas. |
 | P0-04 | Revisión de seguridad de la arquitectura (base: SECURITY_BASELINE) | CR | IN_PROGRESS | P0-01 | Hallazgos con gravedad añadidos a SECURITY_REPORT.md; críticos/altos resueltos en los docs. |
-| P0-05 | Estrategia y plan de pruebas (borrador en TEST_STRATEGY.md) | QA | IN_PROGRESS | P0-01 | Casos derivados de §20 del encargo, por fase, con niveles unit/integración/e2e y dispositivos. |
+| P0-05 | Estrategia y plan de pruebas (borrador en TEST_STRATEGY.md) | QA | REVIEW | P0-01 | Casos derivados de §20 del encargo, por fase, con niveles unit/integración/e2e y dispositivos. |
 | P0-06 | Subir docs al repo vía PR `docs/initial-plan` | PM | PENDING | P0-02, P0-04, P0-05 | PR fusionado; docs en `main`. |
 | P0-07 | Esqueleto: Node 22 + Next.js 15 + TS estricto + Prisma 6 + embedded-postgres para dev/tests + Tailwind 4 + ESLint/Prettier + pnpm + Vitest + Playwright, estructura de carpetas de ARCHITECTURE §4 | DEV | IN_PROGRESS | P0-02 | `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` (1 prueba humo) pasan. |
 | P0-08 | Docker Compose (`db`, `web`, `worker`), Dockerfile multi-stage, `.env.example` | OPS | PENDING | P0-07, P0-03 | `docker compose up -d` levanta la app y la BD; datos persisten tras `down`/`up`. |
