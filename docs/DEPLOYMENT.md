@@ -70,3 +70,10 @@ GitHub Actions (`.github/workflows/ci.yml`) en cada PR y push a `main`:
 ## Futuro servidor
 
 Misma imagen. Cambiar `APP_URL`, poner HTTPS delante y usar secretos del servidor (nunca en Git). Requiere aprobación de Nacho antes de cualquier despliegue público.
+
+## Primer arranque
+
+**Primer arranque y registro del administrador (D-032).** Con la base de datos vacía, el servidor imprime al arrancar una sola línea:
+`[MY LIFE OS] SETUP_TOKEN (primer registro, un solo uso; se regenera al reiniciar): <código>`.
+Para verla: `docker compose logs web | grep SETUP_TOKEN`. Abre `/register` y pega el código en «Código de instalación». El código solo vive en memoria, sirve una sola vez y cambia cada vez que se reinicia el servidor. Cuando existe el primer usuario deja de generarse. **Regístrate antes de activar `LAN_ACCESS=true`**, y no compartas ni guardes ese log. Entra siempre por la URL exacta de `APP_URL`: `localhost` en lugar de `127.0.0.1` da 403 (comprobación de Origin).
+

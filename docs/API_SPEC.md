@@ -13,6 +13,9 @@ Regla de autorización: recurso de otro Space o usuario → **404** (no revela e
 - **201:** `{user:{id,email,displayName}}`. La sesión y la cookie llegarán en F1-04.
 - **403:** `{error:{code:"FORBIDDEN",message:"El registro está cerrado. Necesitas una invitación"}}`. Es la misma respuesta para cualquier rechazo: ya existe un usuario (aunque esté borrado con soft-delete), carrera con otro registro, `setupToken` ausente o incorrecto, o `invitationToken` antes de F1-09.
 - **400:** validación. Nunca devuelve la contraseña.
+- **413:** `PAYLOAD_TOO_LARGE` si el cuerpo pasa de 16 KB, comprobando tanto `Content-Length` como los bytes que llegan.
+- Los emails con dominio internacional (IDN) se aceptan en punycode (`xn--…`), no en Unicode.
+- Que el `Content-Type` no sea JSON (415) se comprobará en el middleware común de F1-06 para todas las mutaciones.
 | POST | /auth/login | email + contraseña → cookie. Rate limit. |
 | POST | /auth/logout | Cierra la sesión actual. |
 | POST | /auth/recover | email + código de recuperación + nueva contraseña. |
