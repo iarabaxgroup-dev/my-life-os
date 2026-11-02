@@ -1,5 +1,5 @@
 # MY LIFE OS — DATABASE_SCHEMA.md
-Versión 0.1 (diseño inicial) · PostgreSQL 16 + Prisma · Product Manager
+Versión 0.1 (diseño inicial) · PostgreSQL 18 + Prisma · Product Manager
 
 Convenciones: ids `uuid` (v7, ordenables) · `createdAt`, `updatedAt` en todas · `deletedAt` (borrado lógico) en entidades de usuario · todo dato de dominio lleva `spaceId` (FK a Space, `ON DELETE CASCADE`) e índice compuesto `(spaceId, …)` · importes en `Decimal(14,2)` + `currency` (ISO, por defecto EUR) · fechas en UTC, zona del usuario en preferencias.
 

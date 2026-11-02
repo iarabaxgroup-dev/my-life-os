@@ -5,7 +5,8 @@ Versión 0.1 · 2 nov 2026 · Product Manager & Software Architect
 **Viable con coste cero.** Todo el stack es software libre y corre en local con Docker Compose. Riesgos principales:
 1. **Alcance muy grande** (7 módulos + núcleo). Mitigación: fases cerradas, cada una utilizable por sí sola; el núcleo de escritorios se termina y prueba antes de crear widgets de módulos.
 2. **Grid de widgets con drag & resize por breakpoint** es lo más complejo de UI. Mitigación: librería probada (react-grid-layout) + spike técnico en Fase 2 antes de construir encima.
-3. **Entorno del ordenador compartido sin Docker ni PostgreSQL** (comprobado hoy). Mitigación: DevOps instala Docker o PostgreSQL local; CI usa servicio PostgreSQL de GitHub Actions.
+3. **Entorno del ordenador compartido sin Docker ni PostgreSQL** (comprobado hoy). Mitigación: `embedded-postgres` 18 para desarrollo y tests ya (verificado por QA); DevOps instala Docker con apt (hay sudo); CI usa servicio PostgreSQL 18.
+7. **Memoria libre limitada** (~2 GB libres de 15 GB con varios agentes). Mitigación: builds de Next.js de uno en uno, `NODE_OPTIONS=--max-old-space-size=2048`, e2e pesados en CI.
 4. **Sin compiladores para módulos nativos** (comprobado por QA). Mitigación: solo dependencias con binarios precompilados o JS puro (p. ej. `@node-rs/argon2` precompilado; `sharp` precompilado).
 5. **GitHub gratuito no protege `main` en repos privados** y con una sola cuenta no hay aprobaciones formales. Mitigación: CI obligatorio por convención + decisión pendiente de Nacho (ver DECISIONS D-016).
 6. **Bitwarden**: no existe API oficial para que una web lea o rellene credenciales; solo la extensión. Diseño limitado a abrir URLs y enlazar la bóveda (es lo que pide el encargo).
@@ -25,11 +26,12 @@ flowchart LR
   B -. abre URL de la cuenta .-> X[Web del servicio + extensión Bitwarden]
 ```
 
-Servicios Compose: `db` (postgres:16-alpine, volumen persistente), `web` (Next.js standalone), `worker` (mismo código, entrypoint distinto: notificaciones, recordatorios, recurrencias, limpieza de sesiones, copias programadas), `backup` (perfil opcional, script pg_dump + archivos). `caddy` opcional (perfil `lan-https`) para HTTPS en la LAN con certificado local.
+Servicios Compose: `db` (postgres:18-alpine, volumen persistente), `web` (Next.js standalone), `worker` (mismo código, entrypoint distinto: notificaciones, recordatorios, recurrencias, limpieza de sesiones, copias programadas), `backup` (perfil opcional, script pg_dump + archivos). `caddy` opcional (perfil `lan-https`) para HTTPS en la LAN con certificado local.
 
 ## 3. Stack definitivo
 | Capa | Elección | Motivo |
 |---|---|---|
+| Runtime | Node 22 LTS (D-017) | Con soporte de seguridad. |
 | Lenguaje | TypeScript estricto | Un solo lenguaje front/back; stack de Nacho (React/Node). |
 | Framework | Next.js 15 (App Router, Server Components, Route Handlers, Server Actions) | Pedido en el encargo; UI + API en un despliegue. |
 | UI | React 19, Tailwind CSS 4, componentes propios basados en Radix UI primitives (accesibles), Lucide Icons, Framer Motion (animaciones discretas) | Estética premium sin librería de pago. |
@@ -40,7 +42,7 @@ Servicios Compose: `db` (postgres:16-alpine, volumen persistente), `web` (Next.j
 | Editor de notas | Tiptap (núcleo MIT) guardado como JSON + texto plano para búsqueda | Editor moderno, extensible. |
 | Estado cliente | TanStack Query (cache/optimistic updates) + Zustand (estado UI del modo edición) | Sincroniza widgets y módulos sobre la misma fuente. |
 | Validación | Zod compartido cliente/servidor | Pedido. |
-| ORM / BD | Prisma + PostgreSQL 16; extensiones `pg_trgm` y `unaccent`; búsqueda full-text config `spanish` | Integridad, migraciones, búsqueda sin servicios externos. |
+| ORM / BD | Prisma 6 + PostgreSQL 18; extensiones `pg_trgm` y `unaccent`; búsqueda full-text config `spanish` | Integridad, migraciones, búsqueda sin servicios externos. |
 | Auth | Propia, basada en sesiones en BD (patrón Lucia/Copenhagen): Argon2id (`@node-rs/argon2`), cookie `HttpOnly; SameSite=Lax; Secure` cuando hay HTTPS, token aleatorio de 256 bits, hash SHA-256 del token en BD, rotación y expiración | Control total, sin JWT revocables a medias, sin dependencias externas. |
 | Importación | `papaparse` (CSV), `exceljs` (XLSX) | `exceljs` evita la versión npm de SheetJS con vulnerabilidades conocidas. |
 | Exportación | JSON nativo, CSV (papaparse), XLSX (exceljs), PDF (`pdfkit`) | JS puro. |
@@ -111,7 +113,7 @@ README.md en la raíz.
 - **Secretos**: solo en `.env` (gitignored); `.env.example` sin valores reales; gitleaks en CI.
 - **Bitwarden**: la app guarda URL, usuario/correo (no secreto) y, opcionalmente, el nombre del elemento en Bitwarden. Los enlaces se abren con `target=_blank rel="noopener noreferrer"`. Sin acceso a contraseñas desde JS.
 - **Auditoría**: tabla `AuditLog` (login, fallos, cambios de contraseña, sesiones, exportaciones, restauraciones, cambios de permisos, borrados masivos, importaciones).
-- **Red**: Compose publica `web` en `0.0.0.0:3000` solo si `LAN_ACCESS=true` (por defecto `127.0.0.1`); HTTPS en LAN con perfil Caddy. Nada se expone a Internet.
+- **Red**: Compose publica `web` solo en `127.0.0.1:3000`; con `LAN_ACCESS=true` el acceso LAN pasa obligatoriamente por Caddy con HTTPS local y cookies `Secure` (D-015). `db` no publica puertos. Nada se expone a Internet.
 - **Cabeceras**: HSTS (si HTTPS), X-Content-Type-Options, Referrer-Policy, frame-ancestors 'none'.
 
 ## 7. Escritorios y widgets (diseño técnico)
