@@ -57,7 +57,34 @@ Desactivado por defecto (D-015). Se habilitará con `LAN_ACCESS=true` y el perfi
 
 ## Copias de seguridad y restauración
 
-Pendiente de F1-15: `scripts/backup.sh` y `scripts/restore.sh`, cifradas con `age` (D-027).
+Copias cifradas con [age](https://age-encryption.org) (D-027). Hace falta `age` instalado en el host.
+
+**Preparar las claves (una vez):**
+
+```bash
+age-keygen -o mylifeos-backup.key   # clave PRIVADA: guárdala en Bitwarden y bórrala de esta máquina
+age-keygen -y mylifeos-backup.key   # clave pública (age1...): ponla en BACKUP_AGE_PUBLIC_KEY del .env
+```
+
+**Hacer una copia:** `scripts/backup.sh` (conserva las 14 más recientes; `--keep N` para cambiarlo).
+Crea `data/backups/AAAAMMDD-HHMMSS/` con `db.dump.age`, `uploads.tar.age` y `manifest.json`
+(fecha, versión de esquema y sumas SHA-256). Nada se escribe en claro. Copia esa carpeta fuera
+de esta máquina (disco externo o nube): si se pierde el disco, se pierden también las copias.
+
+**Restaurar:** solo en una instancia limpia (sin usuarios), por ejemplo una instalación nueva:
+
+```bash
+docker compose up -d --wait
+scripts/restore.sh data/backups/AAAAMMDD-HHMMSS -i /ruta/a/mylifeos-backup.key
+```
+
+Antes de tocar la base de datos verifica las sumas y descifra la copia (age detecta cualquier
+alteración). Exige la clave privada y que escribas el nombre de la copia (reautenticación, D-025).
+Si la instancia ya tiene usuarios, o la copia es de un esquema más nuevo que el código, se niega.
+Al terminar, borra la clave privada de la máquina.
+
+El CI comprueba en cada PR: copia sin datos en claro, rechazo de copias alteradas, rechazo sobre una
+instancia con datos y restauración completa (usuario y archivo) en una instancia nueva.
 
 ## CI
 
