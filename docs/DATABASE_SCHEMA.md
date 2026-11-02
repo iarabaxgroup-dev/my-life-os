@@ -1,0 +1,97 @@
+# MY LIFE OS — DATABASE_SCHEMA.md
+Versión 0.1 (diseño inicial) · PostgreSQL 16 + Prisma · Product Manager
+
+Convenciones: ids `uuid` (v7, ordenables) · `createdAt`, `updatedAt` en todas · `deletedAt` (borrado lógico) en entidades de usuario · todo dato de dominio lleva `spaceId` (FK a Space, `ON DELETE CASCADE`) e índice compuesto `(spaceId, …)` · importes en `Decimal(14,2)` + `currency` (ISO, por defecto EUR) · fechas en UTC, zona del usuario en preferencias.
+
+## 1. Identidad, espacios y seguridad (Fase 1)
+| Tabla | Campos clave | Notas |
+|---|---|---|
+| User | id, email (único, citext), passwordHash, displayName, avatarFileId?, instanceRole (`admin`/`user`), status, lastLoginAt | Hash Argon2id. |
+| Session | id, userId, tokenHash (único), expiresAt, ip, userAgent, lastSeenAt | Token nunca en claro. |
+| RecoveryCode | id, userId, codeHash, usedAt? | 10 códigos de un uso. |
+| Invitation | id, email, tokenHash, invitedById, role, expiresAt, acceptedAt? | Registro tras el primer owner. |
+| Space | id, name, type (`personal`/`shared`), ownerId | Un personal por usuario. |
+| SpaceMember | spaceId, userId, role (`owner`/`editor`/`viewer`) | PK compuesta. |
+| UserPreference | userId (PK), theme (`dark`/`light`/`system`), accentColor, locale, timezone, startDesktopId?, maxDesktops (3..10, def 3), reducedMotion, notificationSettings JSON | CHECK maxDesktops BETWEEN 1 AND 10. |
+| AuditLog | id, userId?, spaceId?, action, entityType?, entityId?, ip, metadata JSON, createdAt | Solo inserción. |
+| RateLimit | key, windowStart, count | O caché en memoria con respaldo BD. |
+| FileObject | id, spaceId, uploaderId, storageKey, originalName, mimeType, sizeBytes, sha256, kind (`background`/`attachment`/`document`/`image`) | Archivo fuera de public. |
+
+## 2. Escritorios y widgets (Fase 2)
+| Tabla | Campos clave | Notas |
+|---|---|---|
+| Desktop | id, userId, spaceId, name, position, isStart, background JSON `{kind: preset|image|color|gradient, value, fileId?, dim 0-100, focalX, focalY, fit}`, layoutVersion int | UNIQUE(userId, position). Límite comprobado en servicio dentro de transacción `SERIALIZABLE`. |
+| WidgetInstance | id, desktopId, type, config JSON, appearance JSON, layouts JSON `{lg,md,sm}`, hidden bool | `type` validado contra el registro en código. |
+| DesktopSnapshot | id, desktopId, data JSON (desktop + widgets), reason, createdAt | Últimas 20. |
+| DesktopTemplate | id, ownerId? (null = sistema), name, description, data JSON | Seed: "General", "Organización", "Personal", "Finanzas", "Cocina". |
+| Favorite | id, userId, entityType, entityId, position | Favoritos de la barra de navegación. |
+
+## 3. Organización (Fase 3)
+| Tabla | Campos clave |
+|---|---|
+| Category | id, spaceId, module (`task`/`event`/`habit`/`goal`/`note`/`link`/`recipe`/`finance`/`pantry`/`account`…), name, color, icon |
+| Tag | id, spaceId, name (UNIQUE spaceId+name) + tablas puente `TaskTag`, `NoteTag`, `LinkTag`, `RecipeTag`, `DocumentTag` |
+| Project | id, spaceId, name, description, status, color, dueDate? |
+| Task | id, spaceId, projectId?, parentId? (subtareas), title, description, status (`pending`/`in_progress`/`completed`/`cancelled`), priority (1-4), dueAt?, startAt?, completedAt?, categoryId?, position, searchVector |
+| Reminder | id, spaceId, entityType, entityId, remindAt, sentAt? | Genérico para tareas, eventos, suscripciones… |
+| CalendarEvent | id, spaceId, title, description, startAt, endAt, allDay, rrule?, exdates[], timezone, categoryId?, color?, taskId? |
+| Habit | id, spaceId, name, frequency JSON (diaria / X días por semana / días concretos), targetPerPeriod, startDate, archivedAt? |
+| HabitLog | id, habitId, date, value | UNIQUE(habitId, date). Rachas calculadas. |
+| Goal | id, spaceId, name, description, dueDate?, priority, categoryId?, progressMode (`manual`/`tasks`), progress 0-100 |
+| GoalLink | goalId, entityType (`task`/`project`), entityId |
+
+## 4. Segundo cerebro (Fase 4)
+| Tabla | Campos clave |
+|---|---|
+| Note | id, spaceId, title, contentJson (Tiptap), contentText, isFavorite, isIdea, categoryId?, searchVector |
+| Document | id, spaceId, fileId, title, description, categoryId?, extractedText?, searchVector |
+| Link | id, spaceId, url, title, description, coverFileId?, categoryId?, isFavorite, searchVector |
+| Attachment | id, spaceId, fileId, entityType, entityId |
+| Relation | id, spaceId, fromType, fromId, toType, toId, kind? | UNIQUE(from,to). Relaciones genéricas entre cualquier entidad (KNW-4); integridad comprobada en servicio + limpieza al borrar. |
+
+## 5. Alimentación (Fase 5)
+| Tabla | Campos clave |
+|---|---|
+| Ingredient | id, spaceId, name (normalizado), defaultUnit, category, pricePerUnit?, priceUnit? |
+| Unit | code (`g`,`kg`,`ml`,`l`,`ud`,`cda`,`cdta`…), dimension (`mass`/`volume`/`count`), factorToBase | Conversión para combinar listas. |
+| Recipe | id, spaceId, name, photoFileId?, description, servings, prepMinutes, cookMinutes, difficulty, notes, isFavorite, manualCost?, categoryId?, searchVector |
+| RecipeIngredient | id, recipeId, ingredientId, quantity, unit, note, position |
+| RecipeStep | id, recipeId, position, text |
+| MealPlanEntry | id, spaceId, date, slot (`breakfast`/`lunch`/`dinner`/`other`), recipeId?, customText?, servings |
+| ShoppingList | id, spaceId, name, status (`active`/`archived`), sourceWeek? |
+| ShoppingItem | id, listId, ingredientId?, name, quantity, unit, group, checked, sourceRecipeId? |
+| PantryItem | id, spaceId, ingredientId?, name, quantity, unit, minQuantity?, categoryId?, location, expiresOn?, notes |
+
+## 6. Finanzas (Fase 6)
+| Tabla | Campos clave |
+|---|---|
+| FinanceAccount | id, spaceId, name, type (`bank`/`cash`/`savings`/`credit`/`other`), currency, openingBalance, archivedAt? |
+| Transaction | id, spaceId, accountId, type (`income`/`expense`/`transfer`), date, amount (>0), categoryId?, description, notes, transferAccountId?, importBatchId?, importFingerprint?, externalRef? | Índices (spaceId, date), (accountId, date), (spaceId, importFingerprint). |
+| Budget | id, spaceId, categoryId?, period (`monthly`/`yearly`), amount, startMonth |
+| SavingsGoal | id, spaceId, name, targetAmount, currentAmount, dueDate?, accountId? |
+| Subscription | id, spaceId, serviceName, amount, currency, periodicity (`weekly`/`monthly`/`quarterly`/`yearly`), nextPaymentOn, categoryId?, status (`active`/`paused`/`cancelled`), notes, digitalServiceId? |
+| ImportProfile | id, spaceId, name, columnMapping JSON, dateFormat, decimalSeparator, matchRules JSON `{dateToleranceDays, amountExact, descriptionSimilarity 0-1, sameAccount}` |
+| ImportBatch | id, spaceId, fileId, profileId?, status (`parsed`/`reviewing`/`committed`/`discarded`), stats JSON |
+| ImportRow | id, batchId, rowNumber, raw JSON, parsed JSON, status (`new`/`duplicate_candidate`/`conflict`/`accepted`/`skipped`), matchedTransactionId?, matchReason JSON, resolution (`ignore`/`keep_existing`/`replace`/`both_distinct`)? | Nada se escribe en Transaction hasta la confirmación. |
+
+## 7. Identidad digital (Fase 7)
+| Tabla | Campos clave |
+|---|---|
+| DigitalService | id, spaceId, service, name, url, loginIdentifier (usuario/correo), categoryId?, description, registeredOn?, notes, isFavorite, bitwardenItemName? | Sin contraseñas. |
+| DigitalAsset | id, spaceId, kind (`license`/`product_key`/`wifi`/`domain`/`server`/`hosting`/`other`), name, provider?, renewalOn?, expiresOn?, metadata JSON (no secreto: SSID, IP, versión…), bitwardenItemName?, serviceId? | Valores secretos solo en Bitwarden. |
+| LauncherItem | id, userId, desktopWidgetId?, label, url, icon (lucide name o fileId), categoryId?, isFavorite, position |
+
+## 8. Notificaciones (Fase 1 base, se alimenta en cada fase)
+| Tabla | Campos clave |
+|---|---|
+| Notification | id, userId, spaceId, type, title, body, entityType?, entityId?, dueAt?, readAt?, dedupeKey (UNIQUE) |
+| NotificationPreference | userId, type, enabled, leadDays? |
+
+## 9. Hogar y Viajes (Fase 8, esbozo)
+Home: `Appliance`, `Warranty`, `Invoice` (FileObject), `Repair`, `MaintenanceTask` (reutiliza Task/Reminder), gastos vía Transaction con categoría.
+Trips: `Trip`, `Destination`, `ItineraryItem`, `Booking`, `Accommodation`, `TransportLeg`, `PackingList` (reutiliza ShoppingList genérica), fotos vía FileObject, presupuesto vía Budget.
+
+## 10. Integridad y migraciones
+- FKs con `ON DELETE CASCADE` desde Space; `SET NULL` para categorías.
+- Migraciones Prisma versionadas; ninguna migración destructiva sin copia previa y aprobación (regla del equipo).
+- Seeds idempotentes.
