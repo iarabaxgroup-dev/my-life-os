@@ -1,0 +1,71 @@
+# MY LIFE OS — entorno local. Arranque: `docker compose up -d` (ver DEPLOYMENT.md).
+# D-015: la web solo escucha en 127.0.0.1 del host; Postgres no publica puertos
+# y vive en una red interna sin salida a Internet.
+name: my-life-os
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mylifeos}
+      POSTGRES_USER: ${POSTGRES_USER:-mylifeos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+    volumes:
+      # PostgreSQL 18 guarda los datos en /var/lib/postgresql/18/docker
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [backend]
+
+  web:
+    build:
+      context: .
+      target: runner
+    image: my-life-os:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mylifeos}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-mylifeos}
+      APP_URL: ${APP_URL:-http://127.0.0.1:3000}
+      LAN_ACCESS: ${LAN_ACCESS:-false}
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      BACKUP_AGE_PUBLIC_KEY: ${BACKUP_AGE_PUBLIC_KEY:-}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    volumes:
+      - app-data:/app/data
+    networks: [backend, frontend]
+
+  # Worker de tareas programadas (D-001/D-011). Se activa en F1-14, cuando exista
+  # su punto de entrada; hasta entonces va en un perfil para no arrancar por defecto.
+  worker:
+    image: my-life-os:local
+    profiles: [worker]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["node", "worker.js"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mylifeos}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-mylifeos}
+      APP_URL: ${APP_URL:-http://127.0.0.1:3000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - app-data:/app/data
+    networks: [backend]
+
+volumes:
+  db-data:
+  app-data:
+
+networks:
+  backend:
+    internal: true
+  frontend:
