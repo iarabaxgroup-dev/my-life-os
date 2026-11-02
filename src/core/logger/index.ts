@@ -7,28 +7,48 @@ const LEVELS = new Map<LogLevel, number>([
 ]);
 const rank = (l: LogLevel): number => LEVELS.get(l) ?? 20;
 
-// Palabras sensibles compartidas por la redacción de claves de objeto y de texto libre.
-// Se buscan como subcadena, así que cubren claves compuestas con prefijos/sufijos
-// (`access_token`, `client_secret`, `DB_PASSWORD`, `refreshToken`, `x-api-key`...).
-const SENSITIVE_WORDS =
-  "pass(?:word|wd)?|pwd|secret|token|cookie|authorization|api[-_]?key|session|credential|private[-_]?key|private|database_url|recovery|otp";
-const SENSITIVE_KEY = new RegExp(SENSITIVE_WORDS, "i");
+// Claves sensibles (issue #20, QA-8-10 y ALTO del CR en el PR #27). Falla del lado de
+// ocultar: se buscan FRAGMENTOS como subcadena (igual que en `main`, ampliado), de modo que
+// `sessionid`, `dbpass`, `PGPASS`, `totp` o `passwordhash` se siguen ocultando. Para los
+// falsos positivos conocidos se quitan antes de la clave unas pocas palabras inofensivas
+// exactas (ALLOWLIST); si queda otro fragmento sensible (`bypass_token`), se oculta igual.
+// Fragmentos: pass, pwd, secret, token, cookie, auth, session, sessid, credential/credencial,
+// otp, jwt, api-key, private, privkey, access/signing/encryption-key, database-url, recovery,
+// contraseña/contrasena, clave(s), secreto(s), credenciales; `sid` y `pin` solo como palabra.
+const SENSITIVE_FRAGMENTS =
+  /pass|pwd|secret|token|cookie|auth|session|sessid|credential|credencial|otp|jwt|api[-_.]?key|private|privkey|(?:access|signing|encryption)[-_.]?key|database[-_.]?url|recovery|contraseña|contrasena|clave|secreto|(?:^|[^\p{L}\p{N}])(?:sid|pin)(?:$|[^\p{L}\p{N}])/iu;
+const ALLOWLIST = /passengers?|bypass|compass|tokenizer|secretary|keyboard/giu;
 const REDACTED = "[REDACTED]";
 const MAX_DEPTH = 6;
+
+/** ¿Es sensible esta clave? Exportada para tests. Coste lineal en la longitud de la clave. */
+export function isSensitiveKey(rawKey: string): boolean {
+  // Solo cuenta el final de una clave enorme (la clave real va pegada al separador).
+  const key = rawKey.length > MAX_KEY_LENGTH ? rawKey.slice(-MAX_KEY_LENGTH) : rawKey;
+  // Las palabras permitidas se sustituyen por un separador: no pueden unir dos trozos.
+  return SENSITIVE_FRAGMENTS.test(key.replace(ALLOWLIST, " "));
+}
 
 /** Longitud máxima de una cadena antes de redactarla; el resto se trunca (anti-DoS). */
 export const MAX_STRING_LENGTH = 8192;
 const TRUNCATED = "…[truncated]";
 const MAX_KEY_LENGTH = 64;
 const MAX_VALUE_LENGTH = 4096;
+// Margen que se redacta más allá del corte para que ningún secreto quede partido (issue #20):
+// cubre la autoridad de URL más larga (32 + 256 + 2048) y un valor entrecomillado completo.
+const REDACT_LOOKAHEAD = 2 * MAX_VALUE_LENGTH;
 
-// Todas las expresiones tienen cuantificadores acotados y clases disjuntas: coste lineal
+// Todas las expresiones tienen cuantificadores acotados o clases disjuntas: coste lineal
 // (como mucho constante × longitud), sin backtracking polinómico (ReDoS, QA-8-9).
+// Sin `\b` inicial: un esquema pegado a texto previo (`xpostgresql://`) también se detecta.
 // Esquema acotado + autoridad; greedy hasta el ÚLTIMO `@` de la autoridad (contraseñas con `@`).
-const URL_CREDENTIALS = /\b([A-Za-z][\w+.-]{0,31}:\/\/[^:/\s@]{0,256}:)[^\s/]{1,2048}@/g;
+const URL_CREDENTIALS = /([A-Za-z][\w+.-]{0,31}:\/\/[^:/\s@]{0,256}:)[^\s/]{1,2048}@/g;
 const AUTH_SCHEME = /\b(Bearer|Basic|Digest)\s{1,16}[^\s"',;]+/gi;
-// Separa `clave` + separador (`=`, `:`, `":`, `':`); la clave se comprueba después en código.
-const KEY_SEP = /([A-Za-z0-9_.-]{1,64})(["']?[ \t]{0,16}[=:][ \t]{0,16})/g;
+// Clave candidata (letras Unicode, p. ej. `contraseña`). Sin cota superior pero sin
+// solapamiento: cada carácter se visita una vez; el separador se analiza en código.
+const KEY = /[\p{L}\p{N}_.-]+/gu;
+// Separador anclado tras la clave: `=`, `:` o su forma codificada en URL (`%3D`, `%3A`).
+const SEP = /(?:[=:]|%3[DdAa])/y;
 // Valor (anclado con /y en la posición tras el separador): esquema opcional y
 // cadena entre comillas o tramo sin delimitadores, todo acotado.
 const VALUE = new RegExp(
@@ -36,14 +56,31 @@ const VALUE = new RegExp(
   "iy",
 );
 
+const isBlank = (c: string) => c === " " || c === "\t";
+const isSpace = (c: string) => isBlank(c) || c === "\n" || c === "\r";
+
 function redactKeyValues(value: string): string {
   let out = "";
   let last = 0;
-  KEY_SEP.lastIndex = 0;
-  for (let m = KEY_SEP.exec(value); m !== null; m = KEY_SEP.exec(value)) {
-    const key = m[1] ?? "";
-    if (key.length > MAX_KEY_LENGTH || !SENSITIVE_KEY.test(key)) continue;
-    const valStart = m.index + m[0].length;
+  KEY.lastIndex = 0;
+  for (let m = KEY.exec(value); m !== null; m = KEY.exec(value)) {
+    let i = m.index + m[0].length;
+    const quote = value.charAt(i);
+    if (quote === '"' || quote === "'") i++;
+    // Espacios entre clave y separador, sin límite fijo (issue #20).
+    while (isBlank(value.charAt(i))) i++;
+    SEP.lastIndex = i;
+    const sep = SEP.exec(value);
+    if (sep === null) {
+      KEY.lastIndex = Math.max(KEY.lastIndex, i);
+      continue;
+    }
+    i += sep[0].length;
+    // Tras el separador se admite el valor en la línea siguiente (YAML, .env multilínea).
+    while (isSpace(value.charAt(i))) i++;
+    KEY.lastIndex = i;
+    if (!isSensitiveKey(m[0])) continue;
+    const valStart = i;
     VALUE.lastIndex = valStart;
     const v = VALUE.exec(value);
     if (v === null) continue;
@@ -56,7 +93,7 @@ function redactKeyValues(value: string): string {
       const close = value.indexOf(q, end);
       end = close === -1 ? value.length : close + 1;
     }
-    KEY_SEP.lastIndex = end;
+    KEY.lastIndex = end;
     if (val === REDACTED || val === "[REDACTED") continue;
     out += value.slice(last, valStart) + scheme + q + REDACTED + q;
     last = end;
@@ -64,17 +101,71 @@ function redactKeyValues(value: string): string {
   return last === 0 ? value : out + value.slice(last);
 }
 
+// Bloques PEM de clave privada: se oculta el cuerpo entre BEGIN y END (o hasta el final).
+function redactPemBlocks(value: string): string {
+  let out = "";
+  let last = 0;
+  let from = 0;
+  for (;;) {
+    const begin = value.indexOf("-----BEGIN ", from);
+    if (begin === -1) break;
+    const headEnd = value.indexOf("-----", begin + 11);
+    if (headEnd === -1 || headEnd - begin > 64) {
+      from = begin + 11;
+      continue;
+    }
+    const label = value.slice(begin + 11, headEnd);
+    const bodyStart = headEnd + 5;
+    if (!label.includes("PRIVATE KEY")) {
+      from = bodyStart;
+      continue;
+    }
+    const end = value.indexOf("-----END", bodyStart);
+    const bodyEnd = end === -1 ? value.length : end;
+    out += value.slice(last, bodyStart) + REDACTED;
+    last = bodyEnd;
+    from = end === -1 ? value.length : end + 8;
+  }
+  return last === 0 ? value : out + value.slice(last);
+}
+
 /** Redacción sin límite de longitud (exportada para probar la linealidad de las regex). */
 export function redactUnbounded(value: string): string {
   return redactKeyValues(
-    value.replace(URL_CREDENTIALS, `$1${REDACTED}@`).replace(AUTH_SCHEME, `$1 ${REDACTED}`),
+    redactPemBlocks(value)
+      .replace(URL_CREDENTIALS, `$1${REDACTED}@`)
+      .replace(AUTH_SCHEME, `$1 ${REDACTED}`),
   );
 }
 
-/** Oculta credenciales en texto libre (URLs con usuario:clave, Bearer/Basic y clave=valor). */
+const URL_BREAK = /[\s/@]/;
+
+/**
+ * Cierre a prueba de fallos del corte (QA-27-2): si la ventana termina dentro de una URL
+ * con `esquema://usuario:` cuya `@` quedó fuera, se oculta desde los `:` hasta el final.
+ */
+function redactDanglingUrlCredentials(value: string): string {
+  const p = value.lastIndexOf("://");
+  if (p === -1) return value;
+  const tail = value.slice(p + 3);
+  const colon = tail.indexOf(":");
+  if (colon === -1 || URL_BREAK.test(tail)) return value;
+  return value.slice(0, p + 3 + colon + 1) + REDACTED;
+}
+
+/**
+ * Oculta credenciales en texto libre (URLs con usuario:clave, Bearer/Basic y clave=valor).
+ * Primero redacta (con un margen tras el corte) y después trunca, para que un secreto
+ * partido por el límite no deje ver su principio (issue #20). Si el margen termina dentro
+ * de una URL con credenciales sin cerrar, también se oculta (QA-27-2).
+ */
 export function redactString(value: string, maxLength = MAX_STRING_LENGTH): string {
   if (value.length <= maxLength) return redactUnbounded(value);
-  return redactUnbounded(value.slice(0, maxLength)) + TRUNCATED;
+  const redacted = redactDanglingUrlCredentials(
+    redactUnbounded(value.slice(0, maxLength + REDACT_LOOKAHEAD)),
+  );
+  if (redacted.length <= maxLength) return redacted + TRUNCATED;
+  return redacted.slice(0, maxLength) + TRUNCATED;
 }
 
 function readProp(obj: object, key: string): unknown {
@@ -93,11 +184,7 @@ function redactEntries(
 ): Record<string, unknown> {
   for (const k of Object.keys(obj)) {
     if (Object.hasOwn(out, k)) continue;
-    Reflect.set(
-      out,
-      k,
-      SENSITIVE_KEY.test(k) ? REDACTED : redact(readProp(obj, k), depth + 1, seen),
-    );
+    Reflect.set(out, k, isSensitiveKey(k) ? REDACTED : redact(readProp(obj, k), depth + 1, seen));
   }
   return out;
 }
