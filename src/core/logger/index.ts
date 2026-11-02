@@ -12,7 +12,9 @@ const SENSITIVE_KEY =
 const REDACTED = "[REDACTED]";
 const MAX_DEPTH = 6;
 
-const URL_CREDENTIALS = /(\w+:\/\/[^:/\s]+:)[^@\s]+@/g;
+// Greedy within the authority (stops at whitespace or `/`) so it cuts at the LAST `@`:
+// covers passwords with an unencoded `@` (e.g. `u:p@ss@db`).
+const URL_CREDENTIALS = /(\w+:\/\/[^:/\s]+:)[^\s/]+@/g;
 const BEARER = /\b(Bearer)\s+[^\s"',;]+/gi;
 const KEY_VALUE = /\b(pass(?:word)?|secret|token|api[-_]?key)(\s*[=:]\s*)[^\s"',;&]+/gi;
 

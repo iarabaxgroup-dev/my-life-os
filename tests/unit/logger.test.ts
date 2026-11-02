@@ -94,3 +94,27 @@ describe("logger: tokens Bearer (hallazgo BAJO PR #8)", () => {
     expect(raw).not.toContain("tok123");
   });
 });
+
+describe("redact URL userinfo con @ sin codificar", () => {
+  it.each([
+    ["postgresql://u:pa@ss@db/x", "postgresql://u:[REDACTED]@db/x"],
+    ["postgresql://u:p@ss@w0rd@db:5432/x", "postgresql://u:[REDACTED]@db:5432/x"],
+    [
+      "fallo en postgresql://admin:s3cr3t@db:5432/x",
+      "fallo en postgresql://admin:[REDACTED]@db:5432/x",
+    ],
+    [
+      "a postgres://a:zz@h y b mysql://b:q@r@h2/d",
+      "a postgres://a:[REDACTED]@h y b mysql://b:[REDACTED]@h2/d",
+    ],
+    ["https://h/path?e=x@y.com", "https://h/path?e=x@y.com"],
+  ])("%s", (input, expected) => {
+    expect(redact(input)).toBe(expected);
+  });
+  it("no filtra partes de la contraseña", () => {
+    const out = JSON.stringify(redact(new Error("c postgresql://u:p@ss@w0rd@db/x")));
+    expect(out).not.toContain("p@ss");
+    expect(out).not.toContain("w0rd");
+    expect(out).toContain("postgresql://u:[REDACTED]@db/x");
+  });
+});
