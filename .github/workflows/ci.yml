@@ -114,6 +114,15 @@ jobs:
           docker compose exec -T web node -e "require('net').connect(5432,'db').on('connect',()=>process.exit(0)).on('error',e=>{console.error(e.message);process.exit(1)})"
           if docker compose exec -T db sh -c 'wget -q -T 5 -O /dev/null http://1.1.1.1/' 2>/dev/null; then echo "db tiene salida a Internet"; exit 1; fi
           echo "web->db OK; db sin salida a Internet"
+      - name: Migrations applied by the migrate service
+        run: |
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq migrate)")" = "0"
+          n="$(docker compose exec -T db psql -U mylifeos -d mylifeos -tAc "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL")"
+          test "$n" -ge 1
+          for t in User Space Session AuditLog; do
+            test "$(docker compose exec -T db psql -U mylifeos -d mylifeos -tAc "SELECT to_regclass('public.\"$t\"') IS NOT NULL")" = "t"
+          done
+          echo "migraciones aplicadas: $n"
       - name: Data persists across down/up
         run: |
           docker compose exec -T db psql -U mylifeos -d mylifeos -v ON_ERROR_STOP=1 -c "CREATE TABLE ci_persist(v text); INSERT INTO ci_persist VALUES ('ok');"

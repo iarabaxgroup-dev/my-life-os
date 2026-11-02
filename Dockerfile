@@ -3,7 +3,7 @@
 ARG NODE_VERSION=22
 
 FROM node:${NODE_VERSION}-alpine AS base
-RUN apk add --no-cache libc6-compat
+RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 # pnpm en la versión exacta fijada en package.json (packageManager).
@@ -11,6 +11,8 @@ RUN npm install -g "pnpm@$(node -p "require('./package.json').packageManager.spl
  && npm cache clean --force
 
 FROM base AS deps
+# prisma/ hace falta en la instalación: el postinstall ejecuta `prisma generate`.
+COPY prisma ./prisma
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 
@@ -20,7 +22,15 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm build
 
+# Imagen de un solo uso para aplicar migraciones (`prisma migrate deploy`).
+FROM deps AS migrate
+ENV NODE_ENV=production
+RUN addgroup -S -g 1001 app && adduser -S -u 1001 -G app app
+USER app
+CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
+
 FROM node:${NODE_VERSION}-alpine AS runner
+RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
