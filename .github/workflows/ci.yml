@@ -2,9 +2,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main]
   push:
-    branches: [main, develop]
+    branches: [main]
 
 permissions:
   contents: read
@@ -18,12 +18,16 @@ jobs:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Install gitleaks
         run: |
-          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz | tar -xz gitleaks
+          GITLEAKS_VERSION=8.30.1
+          GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
           ./gitleaks version
       - name: Scan full history
         run: ./gitleaks git --redact --no-banner -v .
@@ -32,31 +36,49 @@ jobs:
     name: Install, lint, typecheck, test, build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Detect Node project
         id: detect
         run: |
           if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "No package.json yet: Node steps skipped."; fi
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4 (version from packageManager)
+        if: steps.detect.outputs.present == 'true'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: steps.detect.outputs.present == 'true'
         with:
-          node-version: 20
-          cache: npm
+          node-version-file: .nvmrc
+          cache: pnpm
       - name: Install
         if: steps.detect.outputs.present == 'true'
-        run: npm ci
-      - name: Lint
-        if: steps.detect.outputs.present == 'true'
-        run: npm run lint --if-present
-      - name: Typecheck
-        if: steps.detect.outputs.present == 'true'
-        run: npm run typecheck --if-present
-      - name: Unit and integration tests
-        if: steps.detect.outputs.present == 'true'
-        run: npm test --if-present
-      - name: Build
-        if: steps.detect.outputs.present == 'true'
-        run: npm run build --if-present
+        run: pnpm install --frozen-lockfile
       - name: Dependency audit
         if: steps.detect.outputs.present == 'true'
-        run: npm audit --audit-level=high
+        run: pnpm audit --audit-level=high
+      - name: Format check
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present format:check
+      - name: Lint
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present lint
+      - name: Typecheck
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present typecheck
+      - name: Unit and integration tests
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present test
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present build
+      - name: Install Playwright Chromium
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: End-to-end tests
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present test:e2e
+      - name: Upload Playwright report
+        if: failure() && steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
