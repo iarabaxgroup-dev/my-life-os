@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/ui/components";
 
-type FieldErrors = Partial<Record<"email" | "password" | "displayName", string>>;
+type FieldErrors = Partial<Record<"email" | "password" | "displayName" | "setupToken", string>>;
 type State =
   | { kind: "idle" }
   | { kind: "sending" }
@@ -25,6 +25,7 @@ export function RegisterForm() {
           email: form.get("email"),
           password: form.get("password"),
           displayName: form.get("displayName"),
+          setupToken: form.get("setupToken"),
         }),
       });
       const json = (await res.json()) as {
@@ -41,6 +42,7 @@ export function RegisterForm() {
         if (k === "email" && !fields.email) fields.email = d.message;
         else if (k === "password" && !fields.password) fields.password = d.message;
         else if (k === "displayName" && !fields.displayName) fields.displayName = d.message;
+        else if (k === "setupToken" && !fields.setupToken) fields.setupToken = d.message;
       }
       setState({ kind: "error", message: json.error?.message ?? "Error", fields });
     } catch {
@@ -94,6 +96,16 @@ export function RegisterForm() {
           maxLength={128}
           hint="Mínimo 12 caracteres"
           error={fields.password}
+        />
+        <Input
+          label="Código de instalación"
+          name="setupToken"
+          autoComplete="off"
+          spellCheck={false}
+          required
+          maxLength={256}
+          hint="Aparece en el log del servidor al arrancar (docker compose logs web)"
+          error={fields.setupToken}
         />
         {state.kind === "error" && (
           <p role="alert" className="text-sm text-danger">

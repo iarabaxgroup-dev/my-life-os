@@ -12,4 +12,10 @@ export async function register() {
     }
     throw err;
   }
+
+  // D-032. El `if` con NEXT_RUNTIME literal permite a Next quitar este import del bundle edge.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { initSetupToken } = await import("./instrumentation-node");
+    await initSetupToken();
+  }
 }

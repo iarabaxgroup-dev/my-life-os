@@ -4,6 +4,7 @@ export type ErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "PAYLOAD_TOO_LARGE"
   | "RATE_LIMITED"
   | "INTERNAL_ERROR";
 
@@ -110,4 +111,12 @@ export function toHttpError(err: unknown): {
     return { status: err.status, body, headers };
   }
   return { status: 500, body: { error: { code: "INTERNAL_ERROR", message: INTERNAL_MESSAGE } } };
+}
+
+export class PayloadTooLargeError extends AppError {
+  readonly status = 413;
+  readonly code = "PAYLOAD_TOO_LARGE" as const;
+  constructor(message = "El cuerpo de la petición es demasiado grande") {
+    super(message);
+  }
 }

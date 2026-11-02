@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { toHttpError, ValidationError } from "@/core/errors";
+import { toHttpError } from "@/core/errors";
 import { getEnv } from "@/core/env";
 import { logger } from "@/core/logger";
 import { registerFirstUser } from "@/server/auth/register";
 import { prisma } from "@/server/db";
+import { readJsonBody } from "@/server/http/read-json";
 import { assertSameOrigin } from "@/server/http/same-origin";
 
 export const runtime = "nodejs";
@@ -12,12 +13,7 @@ export const runtime = "nodejs";
 export async function POST(req: Request): Promise<NextResponse> {
   try {
     assertSameOrigin(req.headers, getEnv().APP_URL);
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      throw new ValidationError("El cuerpo debe ser JSON");
-    }
+    const body = await readJsonBody(req);
     const user = await registerFirstUser(prisma, body);
     // TODO(F1-04): crear la sesión y devolver la cookie aquí.
     return NextResponse.json(

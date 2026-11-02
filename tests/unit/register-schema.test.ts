@@ -23,6 +23,14 @@ describe("validación del registro (F1-03)", () => {
     [{ email: "a@b.test", password: PW, displayName: "   " }, "displayName"],
     [{ email: "a@b.test", password: 123, displayName: "N" }, "password"],
     [{ email: "a@b.test", password: PW, displayName: "N", instanceRole: "admin" }, ""],
+    [{ email: "a@b.test", password: PW, displayName: "a\u0000b" }, "displayName"],
+    [{ email: "a@b.test", password: PW, displayName: "a\u007fb" }, "displayName"],
+    [{ email: "a@b.test", password: PW, displayName: "a\u0085b" }, "displayName"],
+    [{ email: "a@b.test", password: PW, displayName: "\u200b" }, "displayName"],
+    [{ email: "a@b.test", password: PW, displayName: "\u202eevil" }, "displayName"],
+    [{ email: "a\u0000@b.test", password: PW, displayName: "N" }, "email"],
+    [{ email: "a@b.test\u0007", password: PW, displayName: "N" }, "email"],
+    [{ email: "a@b.test", password: `${PW}\u0000`, displayName: "N" }, "password"],
   ])("rechaza %j con 400 sin devolver la contraseña", (input, field) => {
     let err: unknown;
     try {
@@ -68,5 +76,52 @@ describe("assertSameOrigin", () => {
     expect(() => assertSameOrigin(new Headers(h as Record<string, string>), APP)).toThrow(
       ForbiddenError,
     );
+  });
+});
+
+describe("readJsonBody", () => {
+  it("413 por Content-Length, 413 por bytes reales y 400 con JSON roto", async () => {
+    const { readJsonBody } = await import("@/server/http/read-json");
+    const { PayloadTooLargeError } = await import("@/core/errors");
+    const mk = (body: string, h: Record<string, string> = {}) =>
+      new Request("http://x.test/", { method: "POST", body, headers: h });
+    await expect(readJsonBody(mk("{}", { "content-length": "20" }), 10)).rejects.toBeInstanceOf(
+      PayloadTooLargeError,
+    );
+    await expect(readJsonBody(mk("{}", { "content-length": "abc" }), 10)).rejects.toBeInstanceOf(
+      PayloadTooLargeError,
+    );
+    const s = new ReadableStream({ start: (c) => (c.enqueue(new Uint8Array(11)), c.close()) });
+    await expect(
+      readJsonBody(
+        new Request("http://x.test/", { method: "POST", body: s, duplex: "half" } as RequestInit),
+        10,
+      ),
+    ).rejects.toBeInstanceOf(PayloadTooLargeError);
+    await expect(readJsonBody(mk("{no"), 10)).rejects.toBeInstanceOf(ValidationError);
+    expect(await readJsonBody(mk('{"a":1}'), 10)).toEqual({ a: 1 });
+  });
+});
+
+describe("SetupTokenStore", () => {
+  it("compara en tiempo constante y no acepta vacío ni otros tipos", async () => {
+    const { SetupTokenStore } = await import("@/server/auth/setup-token");
+    const lines: string[] = [];
+    const st = new SetupTokenStore((l) => lines.push(l));
+    expect(st.matches("")).toBe(false); // sin token generado
+    st.ensure();
+    const t = lines[0]!.split(": ").at(-1)!;
+    expect(Buffer.from(t, "base64url")).toHaveLength(32);
+    expect(st.matches(t)).toBe(true);
+    for (const bad of ["", t + "x", t.slice(1), 123, null, undefined])
+      expect(st.matches(bad)).toBe(false);
+    st.consume();
+    expect(st.matches(t)).toBe(false);
+    st.ensure();
+    expect(lines).toHaveLength(1);
+    // un proceso nuevo (reinicio) genera otro distinto
+    const st2 = new SetupTokenStore((l) => lines.push(l));
+    st2.ensure();
+    expect(lines[1]).not.toBe(lines[0]);
   });
 });
