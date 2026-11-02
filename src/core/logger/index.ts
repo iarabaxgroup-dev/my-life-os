@@ -7,28 +7,103 @@ const LEVELS = new Map<LogLevel, number>([
 ]);
 const rank = (l: LogLevel): number => LEVELS.get(l) ?? 20;
 
-// Palabras sensibles compartidas por la redacción de claves de objeto y de texto libre.
-// Se buscan como subcadena, así que cubren claves compuestas con prefijos/sufijos
-// (`access_token`, `client_secret`, `DB_PASSWORD`, `refreshToken`, `x-api-key`...).
-const SENSITIVE_WORDS =
-  "pass(?:word|wd)?|pwd|secret|token|cookie|authorization|api[-_]?key|session|credential|private[-_]?key|private|database_url|recovery|otp";
-const SENSITIVE_KEY = new RegExp(SENSITIVE_WORDS, "i");
+// Claves sensibles (issue #20 / QA-8-10). Ya no se buscan como subcadena (`passengers`,
+// `tokenizer` o `secretary` daban falsos positivos): la clave se parte en palabras
+// (`_`, `-`, `.`, camelCase) y es sensible si una palabra, o dos palabras seguidas unidas
+// (`api`+`key`), están en la lista, o si la clave entera termina en una palabra larga
+// conocida (`dbpassword`, `csrftoken`). Incluye claves en español con y sin acento.
+const SENSITIVE_WORDS = new Set([
+  "pass",
+  "password",
+  "passwords",
+  "passwd",
+  "passphrase",
+  "pwd",
+  "secret",
+  "secrets",
+  "token",
+  "tokens",
+  "cookie",
+  "cookies",
+  "authorization",
+  "auth",
+  "apikey",
+  "session",
+  "credential",
+  "credentials",
+  "privatekey",
+  "private",
+  "databaseurl",
+  "recovery",
+  "otp",
+  "contraseña",
+  "contrasena",
+  "contraseñas",
+  "contrasenas",
+  "clave",
+  "secreto",
+  "credencial",
+  "credenciales",
+]);
+// Sufijos para claves sin separadores (`DBPASSWORD`, `csrftoken`, `mycontraseña`).
+const SENSITIVE_SUFFIXES = [
+  "password",
+  "passwd",
+  "passphrase",
+  "secret",
+  "token",
+  "cookie",
+  "apikey",
+  "privatekey",
+  "credential",
+  "credentials",
+  "authorization",
+  "contraseña",
+  "contrasena",
+];
+const KEY_WORD = /\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+|\p{N}+/gu;
 const REDACTED = "[REDACTED]";
 const MAX_DEPTH = 6;
+
+/** ¿Es sensible esta clave? Exportada para tests. Coste lineal en la longitud de la clave. */
+export function isSensitiveKey(rawKey: string): boolean {
+  let key = rawKey;
+  if (key.length > MAX_KEY_LENGTH) {
+    // Solo cuentan las últimas palabras completas (la clave real va pegada al separador).
+    key = key.slice(-MAX_KEY_LENGTH);
+    const cut = key.search(/[_.\-\s]/);
+    key = cut === -1 ? key : key.slice(cut + 1);
+  }
+  const words = (key.match(KEY_WORD) ?? []).map((w) => w.toLowerCase());
+  let prev = "";
+  for (const w of words) {
+    if (SENSITIVE_WORDS.has(w) || (prev && SENSITIVE_WORDS.has(prev + w))) return true;
+    prev = w;
+  }
+  const joined = words.join("");
+  return SENSITIVE_SUFFIXES.some((s) => joined.endsWith(s));
+}
 
 /** Longitud máxima de una cadena antes de redactarla; el resto se trunca (anti-DoS). */
 export const MAX_STRING_LENGTH = 8192;
 const TRUNCATED = "…[truncated]";
 const MAX_KEY_LENGTH = 64;
 const MAX_VALUE_LENGTH = 4096;
+// Margen que se redacta más allá del corte para que ningún secreto quede partido (issue #20):
+// cubre la autoridad de URL más larga (32 + 256 + 2048) y un valor entrecomillado completo.
+const REDACT_LOOKAHEAD = 2 * MAX_VALUE_LENGTH;
 
-// Todas las expresiones tienen cuantificadores acotados y clases disjuntas: coste lineal
+// Todas las expresiones tienen cuantificadores acotados o clases disjuntas: coste lineal
 // (como mucho constante × longitud), sin backtracking polinómico (ReDoS, QA-8-9).
+// Sin `\b` inicial: un esquema pegado a texto previo (`xpostgresql://`) también se detecta.
 // Esquema acotado + autoridad; greedy hasta el ÚLTIMO `@` de la autoridad (contraseñas con `@`).
-const URL_CREDENTIALS = /\b([A-Za-z][\w+.-]{0,31}:\/\/[^:/\s@]{0,256}:)[^\s/]{1,2048}@/g;
+const URL_CREDENTIALS = /([A-Za-z][\w+.-]{0,31}:\/\/[^:/\s@]{0,256}:)[^\s/]{1,2048}@/g;
 const AUTH_SCHEME = /\b(Bearer|Basic|Digest)\s{1,16}[^\s"',;]+/gi;
-// Separa `clave` + separador (`=`, `:`, `":`, `':`); la clave se comprueba después en código.
-const KEY_SEP = /([A-Za-z0-9_.-]{1,64})(["']?[ \t]{0,16}[=:][ \t]{0,16})/g;
+// Clave candidata (letras Unicode, p. ej. `contraseña`). Sin cota superior pero sin
+// solapamiento: cada carácter se visita una vez; el separador se analiza en código.
+const KEY = /[\p{L}\p{N}_.-]+/gu;
+// Separador anclado tras la clave: `=`, `:` o su forma codificada en URL (`%3D`, `%3A`).
+const SEP = /(?:[=:]|%3[DdAa])/y;
 // Valor (anclado con /y en la posición tras el separador): esquema opcional y
 // cadena entre comillas o tramo sin delimitadores, todo acotado.
 const VALUE = new RegExp(
@@ -36,14 +111,31 @@ const VALUE = new RegExp(
   "iy",
 );
 
+const isBlank = (c: string) => c === " " || c === "\t";
+const isSpace = (c: string) => isBlank(c) || c === "\n" || c === "\r";
+
 function redactKeyValues(value: string): string {
   let out = "";
   let last = 0;
-  KEY_SEP.lastIndex = 0;
-  for (let m = KEY_SEP.exec(value); m !== null; m = KEY_SEP.exec(value)) {
-    const key = m[1] ?? "";
-    if (key.length > MAX_KEY_LENGTH || !SENSITIVE_KEY.test(key)) continue;
-    const valStart = m.index + m[0].length;
+  KEY.lastIndex = 0;
+  for (let m = KEY.exec(value); m !== null; m = KEY.exec(value)) {
+    let i = m.index + m[0].length;
+    const quote = value.charAt(i);
+    if (quote === '"' || quote === "'") i++;
+    // Espacios entre clave y separador, sin límite fijo (issue #20).
+    while (isBlank(value.charAt(i))) i++;
+    SEP.lastIndex = i;
+    const sep = SEP.exec(value);
+    if (sep === null) {
+      KEY.lastIndex = Math.max(KEY.lastIndex, i);
+      continue;
+    }
+    i += sep[0].length;
+    // Tras el separador se admite el valor en la línea siguiente (YAML, .env multilínea).
+    while (isSpace(value.charAt(i))) i++;
+    KEY.lastIndex = i;
+    if (!isSensitiveKey(m[0])) continue;
+    const valStart = i;
     VALUE.lastIndex = valStart;
     const v = VALUE.exec(value);
     if (v === null) continue;
@@ -56,7 +148,7 @@ function redactKeyValues(value: string): string {
       const close = value.indexOf(q, end);
       end = close === -1 ? value.length : close + 1;
     }
-    KEY_SEP.lastIndex = end;
+    KEY.lastIndex = end;
     if (val === REDACTED || val === "[REDACTED") continue;
     out += value.slice(last, valStart) + scheme + q + REDACTED + q;
     last = end;
@@ -71,10 +163,16 @@ export function redactUnbounded(value: string): string {
   );
 }
 
-/** Oculta credenciales en texto libre (URLs con usuario:clave, Bearer/Basic y clave=valor). */
+/**
+ * Oculta credenciales en texto libre (URLs con usuario:clave, Bearer/Basic y clave=valor).
+ * Primero redacta (con un margen tras el corte) y después trunca, para que un secreto
+ * partido por el límite no deje ver su principio (issue #20).
+ */
 export function redactString(value: string, maxLength = MAX_STRING_LENGTH): string {
   if (value.length <= maxLength) return redactUnbounded(value);
-  return redactUnbounded(value.slice(0, maxLength)) + TRUNCATED;
+  const redacted = redactUnbounded(value.slice(0, maxLength + REDACT_LOOKAHEAD));
+  if (redacted.length <= maxLength) return redacted + TRUNCATED;
+  return redacted.slice(0, maxLength) + TRUNCATED;
 }
 
 function readProp(obj: object, key: string): unknown {
@@ -93,11 +191,7 @@ function redactEntries(
 ): Record<string, unknown> {
   for (const k of Object.keys(obj)) {
     if (Object.hasOwn(out, k)) continue;
-    Reflect.set(
-      out,
-      k,
-      SENSITIVE_KEY.test(k) ? REDACTED : redact(readProp(obj, k), depth + 1, seen),
-    );
+    Reflect.set(out, k, isSensitiveKey(k) ? REDACTED : redact(readProp(obj, k), depth + 1, seen));
   }
   return out;
 }
