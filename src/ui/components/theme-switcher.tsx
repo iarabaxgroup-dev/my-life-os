@@ -19,16 +19,22 @@ export function ThemeSwitcher(props: { theme: ThemePreference; accent: AccentNam
   const { toast } = useToast();
   const [pending, start] = useTransition();
 
+  function paint(a: { theme: ThemePreference; accent: AccentName }) {
+    setLocal(a);
+    document.documentElement.dataset.theme = a.theme;
+    document.documentElement.dataset.accent = a.accent;
+  }
+
   function apply(next: { theme: ThemePreference; accent: AccentName }) {
+    const prev = { theme, accent };
     // Cambio inmediato en el cliente; la cookie hace que el siguiente render en servidor coincida.
-    setLocal(next);
-    document.documentElement.dataset.theme = next.theme;
-    document.documentElement.dataset.accent = next.accent;
+    paint(next);
     start(async () => {
       try {
         await setAppearance(next);
         router.refresh();
       } catch {
+        paint(prev); // no se guardó: revertir para no mostrar un tema que no persiste
         toast("No se pudo guardar la apariencia", "error");
       }
     });

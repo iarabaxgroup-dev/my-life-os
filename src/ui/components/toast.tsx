@@ -31,35 +31,62 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {/* Región viva siempre montada para que los lectores de pantalla anuncien los avisos. */}
-      <div
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none fixed right-4 bottom-4 z-50 flex flex-col gap-2"
-      >
-        {items.map((t) => (
-          <div
-            key={t.id}
-            className={cn(
-              "pointer-events-auto flex items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-sm text-fg shadow-lg",
-              t.tone === "error"
-                ? "border-danger"
-                : t.tone === "success"
-                  ? "border-success"
-                  : "border-border",
-            )}
-          >
-            <span>{t.message}</span>
-            <button
-              type="button"
-              aria-label="Cerrar aviso"
-              onClick={() => dismiss(t.id)}
-              className="rounded px-1 text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              ×
-            </button>
-          </div>
-        ))}
+      {/* Regiones vivas siempre montadas: errores en role=alert (assertive), el resto en status. */}
+      <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex flex-col gap-2">
+        <div role="alert" aria-live="assertive" className="flex flex-col gap-2">
+          {items
+            .filter((t) => t.tone === "error")
+            .map((t) => (
+              <div
+                key={t.id}
+                className={cn(
+                  "pointer-events-auto flex items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-sm text-fg shadow-lg",
+                  t.tone === "error"
+                    ? "border-danger"
+                    : t.tone === "success"
+                      ? "border-success"
+                      : "border-border",
+                )}
+              >
+                <span>{t.message}</span>
+                <button
+                  type="button"
+                  aria-label="Cerrar aviso"
+                  onClick={() => dismiss(t.id)}
+                  className="rounded px-1 text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+        </div>
+        <div role="status" aria-live="polite" className="flex flex-col gap-2">
+          {items
+            .filter((t) => t.tone !== "error")
+            .map((t) => (
+              <div
+                key={t.id}
+                className={cn(
+                  "pointer-events-auto flex items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-sm text-fg shadow-lg",
+                  t.tone === "error"
+                    ? "border-danger"
+                    : t.tone === "success"
+                      ? "border-success"
+                      : "border-border",
+                )}
+              >
+                <span>{t.message}</span>
+                <button
+                  type="button"
+                  aria-label="Cerrar aviso"
+                  onClick={() => dismiss(t.id)}
+                  className="rounded px-1 text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+        </div>
       </div>
     </ToastContext.Provider>
   );
