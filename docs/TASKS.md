@@ -11,21 +11,21 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | P0-03 | Instalar Docker y build-essential con apt en el ordenador compartido (mientras, embedded-postgres 18) | OPS | PENDING | — | `docker compose version` o `psql --version` y conexión a una BD de prueba demostradas. |
 | P0-04 | Revisión de seguridad de la arquitectura (base: SECURITY_BASELINE) | CR | IN_PROGRESS | P0-01 | Hallazgos con gravedad añadidos a SECURITY_REPORT.md; críticos/altos resueltos en los docs. |
 | P0-05 | Estrategia y plan de pruebas (borrador en TEST_STRATEGY.md) | QA | REVIEW | P0-01 | Casos derivados de §20 del encargo, por fase, con niveles unit/integración/e2e y dispositivos. |
-| P0-06 | Subir docs al repo vía PR `docs/initial-plan` | PM | PENDING | P0-02, P0-04, P0-05 | PR fusionado; docs en `main`. |
-| P0-07 | Esqueleto: Node 22 + Next.js 15 + TS estricto + Prisma 6 + embedded-postgres para dev/tests + Tailwind 4 + ESLint/Prettier + pnpm + Vitest + Playwright, estructura de carpetas de ARCHITECTURE §4 | DEV | REVIEW | P0-02 | `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` (1 prueba humo) pasan. |
-| P0-08 | Docker Compose (`db`, `web`, `worker`), Dockerfile multi-stage, `.env.example` | OPS | PENDING | P0-07, P0-03 | `docker compose up -d` levanta la app y la BD; datos persisten tras `down`/`up`. |
-| P0-09 | CI GitHub Actions (lint, typecheck, unit, integración con Postgres, build, e2e, gitleaks, audit) | OPS | PENDING | P0-07 | Workflow verde en un PR real; falla si se mete un secreto falso o un test roto. |
-| P0-10 | Decisión sobre protección de `main` (D-016) | Nacho | BLOCKED | — | Nacho elige opción; OPS la aplica. Mientras tanto, regla de convención. |
+| P0-06 | Subir docs al repo vía PR `docs/initial-plan` | PM | COMPLETED | P0-02, P0-04, P0-05 | PR fusionado; docs en `main`. |
+| P0-07 | Esqueleto: Node 22 + Next.js 15 + TS estricto + Prisma 6 + embedded-postgres para dev/tests + Tailwind 4 + ESLint/Prettier + pnpm + Vitest + Playwright, estructura de carpetas de ARCHITECTURE §4 | DEV | COMPLETED | P0-02 | `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` (1 prueba humo) pasan. |
+| P0-08 | Docker Compose (`db`, `web`, `worker`), Dockerfile multi-stage, `.env.example` | OPS | IN_PROGRESS | P0-07, P0-03 | `docker compose up -d` levanta la app y la BD; datos persisten tras `down`/`up`. PR #13. |
+| P0-09 | CI GitHub Actions (lint, typecheck, unit, integración con Postgres, build, e2e, gitleaks, audit) | OPS | COMPLETED | P0-07 | Workflow verde en un PR real; falla si se mete un secreto falso o un test roto. PR #5 fusionado; VALIDADO por QA con secreto falso (PR #15) y test roto (PR #16). |
+| P0-10 | Decisión sobre protección de `main` (D-016) | Nacho | COMPLETED | — | Nacho elige opción; OPS la aplica. Mientras tanto, regla de convención. |
 
 ## FASE 1 — Fundamentos
 | ID | Tarea | Resp. | Estado | Depende de | Criterios de aceptación |
 |---|---|---|---|---|---|
-| F1-01 | Prisma + migración inicial (User, Session, RecoveryCode, Invitation, Space, SpaceMember, UserPreference, AuditLog, RateLimit, FileObject, Notification, NotificationPreference) | DEV | PENDING | P0-08 | `prisma migrate deploy` limpio en BD vacía; seed idempotente. |
-| F1-02 | `core/env` (validación Zod de variables), `core/errors`, `core/logger` | DEV | PENDING | P0-07 | Arranque falla con mensaje claro si falta una variable obligatoria. |
+| F1-01 | Prisma + migración inicial (User, Session, RecoveryCode, Invitation, Space, SpaceMember, UserPreference, AuditLog, RateLimit, FileObject, Notification, NotificationPreference) | DEV | IN_PROGRESS | P0-08 | `prisma migrate deploy` limpio en BD vacía; seed idempotente. |
+| F1-02 | `core/env` (validación Zod de variables), `core/errors`, `core/logger` | DEV | REVIEW | P0-07 | Arranque falla con mensaje claro si falta una variable obligatoria. PR #8. |
 | F1-03 | Registro del primer usuario (owner + Space personal + preferencias) y bloqueo del registro abierto después | DEV | PENDING | F1-01 | Segundo registro sin invitación → 403. Test de integración. |
-| F1-04 | Login/logout con sesiones en BD, Argon2id, cookie segura, rate limiting | DEV | PENDING | F1-03 | 5 fallos → bloqueo temporal (IP según D-023); mensajes genéricos (D-028); cookie HttpOnly/SameSite; token solo hasheado en BD. |
+| F1-04 | Login/logout con sesiones en BD, Argon2id, cookie segura, rate limiting | DEV | PENDING | F1-03 | 5 fallos → bloqueo temporal (IP según D-023); mensajes genéricos (D-028); cookie HttpOnly/SameSite; token solo hasheado en BD; cabeceras de seguridad en `next.config.ts` (CSP, `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`) verificadas en test (hallazgo MEDIO de CR en PR #3). |
 | F1-05 | Middleware de protección de rutas + `requireSpaceAccess` + tests de aislamiento entre usuarios | DEV | PENDING | F1-04 | Usuario B no puede leer/escribir nada de A (404) en ningún endpoint existente; existe `assertSameSpace` y se usa para todo id recibido (D-022). |
-| F1-06 | CSRF para route handlers, cabeceras de seguridad y CSP con nonce | DEV | PENDING | F1-04 | Petición mutante con Origin ajeno → 403; cabeceras presentes. |
+| F1-06 | CSRF para route handlers, cabeceras de seguridad y CSP con nonce | DEV | PENDING | F1-04 | Petición mutante con Origin ajeno → 403; cabeceras presentes; `script-src` sin `unsafe-inline` (nonce), el TODO del PR #3 queda cerrado. Condición de CR: fusionada antes de cualquier PR que muestre contenido de usuarios. |
 | F1-07 | Recuperación: códigos de un uso + `scripts/reset-password.ts` | DEV | PENDING | F1-04 | Código usado no vuelve a valer; reset invalida sesiones. |
 | F1-08 | Perfil, cambio de contraseña, sesiones activas (cerrar una / todas) | DEV | PENDING | F1-04 | Funciona y queda en AuditLog. |
 | F1-09 | Invitaciones y roles (admin invita usuarios) | DEV | PENDING | F1-05 | Invitación caducada o usada → rechazada. |
