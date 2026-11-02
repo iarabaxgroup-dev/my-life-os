@@ -48,7 +48,11 @@ BACKUP_DIR="${BACKUP_DIR:-./data/backups}"
 STAMP="$(date -u +%Y%m%d-%H%M%S)"
 OUT="$BACKUP_DIR/$STAMP"
 TMP="$OUT.partial"
-mkdir -p "$TMP"
+mkdir -p "$BACKUP_DIR"
+# mkdir sin -p: si ya existe (dos copias en el mismo segundo) se aborta en vez de mezclarlas.
+if [ -e "$OUT" ] || ! mkdir "$TMP" 2>/dev/null; then
+  echo "Ya existe una copia $STAMP (o se está creando). Espera un segundo y repite." >&2; exit 1
+fi
 trap 'rm -rf "$TMP"' EXIT
 
 dc() { docker compose "$@"; }
@@ -77,6 +81,7 @@ cat > "$TMP/manifest.json" <<JSON
   }
 }
 JSON
+if [ -e "$OUT" ]; then echo "Ya existe $OUT; la copia queda en $TMP." >&2; exit 1; fi
 mv "$TMP" "$OUT"
 trap - EXIT
 echo "Copia creada: $OUT"

@@ -73,8 +73,10 @@ dec() { age -d -i "$IDENTITY" "$SRC/$1"; }
 dec db.dump.age > /dev/null
 BAD="$(dec uploads.tar.age | tar -tf - | grep -Ev '^uploads(/|$)' | head -1 || true)"
 BAD2="$(dec uploads.tar.age | tar -tf - | grep -E '(^|/)\.\.(/|$)' | head -1 || true)"
-if [ -n "$BAD" ] || [ -n "$BAD2" ]; then
-  echo "La copia contiene rutas no permitidas (${BAD:-$BAD2}). No se ha tocado nada." >&2; exit 1
+# Solo archivos normales y carpetas: nada de enlaces simbólicos, enlaces duros ni dispositivos.
+BAD3="$(dec uploads.tar.age | tar -tvf - | grep -Ev '^[-d]' | head -1 || true)"
+if [ -n "$BAD" ] || [ -n "$BAD2" ] || [ -n "$BAD3" ]; then
+  echo "La copia contiene rutas no permitidas (${BAD:-${BAD2:-$BAD3}}). No se ha tocado nada." >&2; exit 1
 fi
 echo "Copia descifrada y verificada."
 

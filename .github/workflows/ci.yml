@@ -158,6 +158,13 @@ jobs:
           sed -e "s/$(sha256sum "$B/uploads.tar.age" | cut -d' ' -f1)/$(sha256sum "$E/uploads.tar.age" | cut -d' ' -f1)/" "$B/manifest.json" > "$E/manifest.json"
           out="$(RESTORE_CONFIRM=evil scripts/restore.sh "$E" -i "$RUNNER_TEMP/key.txt" 2>&1 || true)"
           echo "$out" | grep -q "rutas no permitidas" || { echo "$out"; echo "aceptó rutas peligrosas"; exit 1; }
+          # Y con un enlace simbólico
+          rm -rf "$E/w" && mkdir -p "$E/w/uploads" && ln -s /etc/passwd "$E/w/uploads/link"
+          tar -C "$E/w" -cf "$E/u.tar" uploads && rm "$E/uploads.tar.age"
+          age -r "$BACKUP_AGE_PUBLIC_KEY" -o "$E/uploads.tar.age" "$E/u.tar"
+          sed -e "s/$(sha256sum "$B/uploads.tar.age" | cut -d' ' -f1)/$(sha256sum "$E/uploads.tar.age" | cut -d' ' -f1)/" "$B/manifest.json" > "$E/manifest.json"
+          out="$(RESTORE_CONFIRM=evil scripts/restore.sh "$E" -i "$RUNNER_TEMP/key.txt" 2>&1 || true)"
+          echo "$out" | grep -q "rutas no permitidas" || { echo "$out"; echo "aceptó un symlink"; exit 1; }
           # Instancia limpia (volúmenes nuevos)
           docker compose down -v
           docker compose up -d --wait --wait-timeout 120
