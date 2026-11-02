@@ -152,9 +152,6 @@ vite.config.ts.timestamp-*
 .turbo
 
 # --- MY LIFE OS ---
-.next/
-out/
-coverage/
 playwright-report/
 test-results/
 blob-report/
@@ -163,12 +160,9 @@ blob-report/
 /backups/
 *.dump
 *.sql.gz
-.env*
-!.env.example
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
 .idea/
-
 /data/
 .playwright/
