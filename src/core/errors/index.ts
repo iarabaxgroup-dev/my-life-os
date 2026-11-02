@@ -30,6 +30,24 @@ export class ValidationError extends AppError {
   constructor(message = "Datos no válidos", options?: { details?: unknown; cause?: unknown }) {
     super(message, options);
   }
+
+  /**
+   * Crea un ValidationError a partir de issues de Zod. `details` se envía al
+   * cliente, así que solo se copian `path`, `code` y `message`: nunca `input`
+   * (en Zod 4 solo existe con `reportInput: true`) ni otros campos con valores
+   * enviados por el usuario.
+   */
+  static fromZod(
+    issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; code: string; message: string }>,
+    message?: string,
+  ): ValidationError {
+    const details = issues.map((i) => ({
+      path: i.path.map((p) => (typeof p === "symbol" ? String(p) : p)),
+      code: i.code,
+      message: i.message,
+    }));
+    return new ValidationError(message, { details });
+  }
 }
 export class UnauthenticatedError extends AppError {
   readonly status = 401;

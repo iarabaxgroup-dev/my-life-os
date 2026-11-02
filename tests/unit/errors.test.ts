@@ -41,3 +41,21 @@ describe("toHttpError", () => {
     expect(toHttpError("string lanzado").status).toBe(500);
   });
 });
+
+describe("ValidationError.fromZod (hallazgo BAJO PR #8)", () => {
+  it("solo expone path, code y message, nunca el input", async () => {
+    const { z } = await import("zod");
+    const { ValidationError, toHttpError } = await import("@/core/errors");
+    const r = z
+      .object({ email: z.email() })
+      .safeParse({ email: "no-es-email-SECRETO" }, { reportInput: true });
+    expect(r.success).toBe(false);
+    if (r.success) return;
+    const err = ValidationError.fromZod(r.error.issues);
+    const raw = JSON.stringify(toHttpError(err));
+    expect(raw).not.toContain("SECRETO");
+    expect(err.details).toEqual([
+      { path: ["email"], code: expect.any(String), message: expect.any(String) },
+    ]);
+  });
+});

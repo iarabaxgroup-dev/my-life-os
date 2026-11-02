@@ -12,24 +12,53 @@ const SENSITIVE_KEY =
 const REDACTED = "[REDACTED]";
 const MAX_DEPTH = 6;
 
-/** Sustituye valores de claves sensibles y credenciales embebidas en URLs. */
-export function redact(value: unknown, depth = 0): unknown {
+const URL_CREDENTIALS = /(\w+:\/\/[^:/\s]+:)[^@\s]+@/g;
+const BEARER = /\b(Bearer)\s+[^\s"',;]+/gi;
+const KEY_VALUE = /\b(pass(?:word)?|secret|token|api[-_]?key)(\s*[=:]\s*)[^\s"',;&]+/gi;
+
+/** Oculta credenciales en texto libre (URLs con usuario:clave, Bearer y clave=valor). */
+export function redactString(value: string): string {
+  return value
+    .replace(URL_CREDENTIALS, `$1${REDACTED}@`)
+    .replace(BEARER, `$1 ${REDACTED}`)
+    .replace(KEY_VALUE, `$1$2${REDACTED}`);
+}
+
+/**
+ * Sustituye valores de claves sensibles y credenciales embebidas en texto.
+ * Los Error se serializan con message, stack y cause también ocultados
+ * (el stack repite el mensaje). Soporta ciclos y limita la profundidad.
+ */
+export function redact(value: unknown, depth = 0, seen: WeakSet<object> = new WeakSet()): unknown {
+  if (typeof value === "string") return redactString(value);
+  if (value === null || typeof value !== "object") return value;
   if (depth > MAX_DEPTH) return "[MaxDepth]";
-  if (typeof value === "string")
-    return value.replace(/(\w+:\/\/[^:/\s]+:)[^@\s]+@/g, `$1${REDACTED}@`);
-  if (value instanceof Error) {
-    return { name: value.name, message: redact(value.message, depth + 1), stack: value.stack };
-  }
-  if (Array.isArray(value)) return value.map((v) => redact(v, depth + 1));
-  if (value && typeof value === "object") {
+  if (seen.has(value)) return "[Circular]";
+  seen.add(value);
+  try {
+    if (value instanceof Error) {
+      const out: Record<string, unknown> = {
+        name: value.name,
+        message: redactString(value.message),
+      };
+      if (typeof value.stack === "string") out.stack = redactString(value.stack);
+      if (value.cause !== undefined) out.cause = redact(value.cause, depth + 1, seen);
+      const extra = Object.entries(value)
+        .filter(([k]) => !Object.hasOwn(out, k))
+        .map(([k, v]) => [k, SENSITIVE_KEY.test(k) ? REDACTED : redact(v, depth + 1, seen)]);
+      Object.assign(out, Object.fromEntries(extra));
+      return out;
+    }
+    if (Array.isArray(value)) return value.map((v) => redact(v, depth + 1, seen));
     return Object.fromEntries(
       Object.entries(value).map(([k, v]) => [
         k,
-        SENSITIVE_KEY.test(k) ? REDACTED : redact(v, depth + 1),
+        SENSITIVE_KEY.test(k) ? REDACTED : redact(v, depth + 1, seen),
       ]),
     );
+  } finally {
+    seen.delete(value);
   }
-  return value;
 }
 
 export interface Logger {

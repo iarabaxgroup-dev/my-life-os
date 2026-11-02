@@ -43,3 +43,54 @@ describe("logger", () => {
     expect(e.message).not.toContain("zz");
   });
 });
+
+describe("logger: secretos en errores (hallazgo ALTO PR #8)", () => {
+  const SECRET = "SuperSecreto";
+  const msg = `connect failed postgresql://u:${SECRET}@db/x`;
+
+  it("redact() oculta la contraseña en message y stack", () => {
+    const out = redact(new Error(msg)) as Record<string, string>;
+    expect(JSON.stringify(out)).not.toContain(SECRET);
+    expect(out.stack).toContain("[REDACTED]");
+    expect(out.message).toContain("postgresql://u:[REDACTED]@db/x");
+  });
+
+  it("oculta secretos en cause anidadas y en el contexto del log", () => {
+    const inner = new Error(msg);
+    const mid = new Error("prisma init", { cause: inner });
+    const outer = new Error("arranque", { cause: mid });
+    const { log, lines } = capture();
+    log.error(msg, { err: outer, nested: { deep: [{ e: inner }] } });
+    const raw = JSON.stringify(lines);
+    expect(raw).not.toContain(SECRET);
+    const err = lines[0]?.err as { cause: { cause: { stack: string } } };
+    expect(err.cause.cause.stack).toContain("[REDACTED]");
+  });
+
+  it("soporta ciclos en cause sin colgarse", () => {
+    const a = new Error(msg) as Error & { cause?: unknown };
+    a.cause = a;
+    const raw = JSON.stringify(redact(a));
+    expect(raw).toContain("[Circular]");
+    expect(raw).not.toContain(SECRET);
+  });
+
+  it("limita la profundidad", () => {
+    let e: Error = new Error(msg);
+    for (let i = 0; i < 20; i++) e = new Error(`n${i}`, { cause: e });
+    const raw = JSON.stringify(redact(e));
+    expect(raw).toContain("[MaxDepth]");
+    expect(raw).not.toContain(SECRET);
+  });
+});
+
+describe("logger: tokens Bearer (hallazgo BAJO PR #8)", () => {
+  it("oculta Bearer en cadenas", () => {
+    expect(redact("Authorization: Bearer abc.def")).toBe("Authorization: Bearer [REDACTED]");
+    const { log, lines } = capture();
+    log.info("llamada con Bearer eyJhbGci.x.y", { header: "bearer tok123" });
+    const raw = JSON.stringify(lines);
+    expect(raw).not.toContain("eyJhbGci");
+    expect(raw).not.toContain("tok123");
+  });
+});
