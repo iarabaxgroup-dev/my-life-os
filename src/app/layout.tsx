@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { ACCENT_COOKIE, THEME_COOKIE, parseAppearance } from "@/ui/appearance";
+import { ToastProvider } from "@/ui/components/toast";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,10 +10,21 @@ export const metadata: Metadata = {
   description: "Tu vida, en un solo lugar.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+/**
+ * El tema y el acento se pintan en servidor desde cookies (sin script inline → compatible
+ * con la CSP y sin parpadeo). "system" lo resuelve CSS con `prefers-color-scheme`.
+ */
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const jar = await cookies();
+  const { theme, accent } = parseAppearance(
+    jar.get(THEME_COOKIE)?.value,
+    jar.get(ACCENT_COOKIE)?.value,
+  );
   return (
-    <html lang="es">
-      <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">{children}</body>
+    <html lang="es" data-theme={theme} data-accent={accent}>
+      <body className="min-h-screen bg-bg text-fg antialiased">
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }
