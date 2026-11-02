@@ -1,8 +1,9 @@
+import { z } from "zod";
 import {
+  ACCENT_KEYS,
   DEFAULT_ACCENT,
   DEFAULT_THEME,
-  isAccent,
-  isTheme,
+  THEMES,
   type AccentName,
   type ThemePreference,
 } from "./tokens";
@@ -15,10 +16,18 @@ export interface Appearance {
   accent: AccentName;
 }
 
-/** Lee cookies no confiables y cae a los valores por defecto si no son válidas. */
+/** Tema: solo light | dark | system. */
+export const themeSchema = z.enum(THEMES);
+/** Acento: solo las claves de `ACCENTS` (nunca un hex libre). */
+export const accentSchema = z.enum(ACCENT_KEYS);
+export const appearanceSchema = z.object({ theme: themeSchema, accent: accentSchema }).strict();
+
+/** Lee cookies (o valores de BD) no confiables y cae a los valores por defecto si no son válidas. */
 export function parseAppearance(theme: unknown, accent: unknown): Appearance {
+  const t = themeSchema.safeParse(theme);
+  const a = accentSchema.safeParse(accent);
   return {
-    theme: isTheme(theme) ? theme : DEFAULT_THEME,
-    accent: isAccent(accent) ? accent : DEFAULT_ACCENT,
+    theme: t.success ? t.data : DEFAULT_THEME,
+    accent: a.success ? a.data : DEFAULT_ACCENT,
   };
 }

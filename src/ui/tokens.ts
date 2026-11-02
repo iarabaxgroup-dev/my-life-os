@@ -42,7 +42,7 @@ export const THEME_TOKENS: Record<ResolvedTheme, ThemeTokens> = {
 
 export interface AccentTokens {
   label: string;
-  /** Valor que se guarda en `UserPreference.accentColor`. */
+  /** Color base (referencia). En `UserPreference.accentColor` se guarda la CLAVE, no este hex. */
   hex: string;
   light: { accent: string; onAccent: string };
   dark: { accent: string; onAccent: string };
@@ -90,6 +90,8 @@ export const ACCENTS = {
 
 export type AccentName = keyof typeof ACCENTS;
 export const ACCENT_NAMES = Object.keys(ACCENTS) as AccentName[];
+/** Claves válidas de acento como tupla no vacía (para `z.enum`). Debe coincidir con el CHECK de BD. */
+export const ACCENT_KEYS = ACCENT_NAMES as [AccentName, ...AccentName[]];
 export const DEFAULT_THEME: ThemePreference = "system";
 export const DEFAULT_ACCENT: AccentName = "indigo";
 
@@ -98,8 +100,4 @@ export function isTheme(v: unknown): v is ThemePreference {
 }
 export function isAccent(v: unknown): v is AccentName {
   return typeof v === "string" && Object.hasOwn(ACCENTS, v);
-}
-export function accentFromHex(hex: string): AccentName {
-  const found = ACCENT_NAMES.find((n) => ACCENTS[n].hex === hex.toLowerCase());
-  return found ?? DEFAULT_ACCENT;
 }

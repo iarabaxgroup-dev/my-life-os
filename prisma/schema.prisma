@@ -156,7 +156,8 @@ model SpaceMember {
 model UserPreference {
   userId               String   @id @db.Uuid
   theme                Theme    @default(system)
-  accentColor          String   @default("#4f46e5")
+  // Clave de ACCENTS (src/ui/tokens.ts). CHECK en SQL (migración accent_color_key).
+  accentColor          String   @default("indigo")
   locale               String   @default("es-ES")
   timezone             String   @default("Europe/Madrid")
   // FK a Desktop cuando exista (Fase 2).

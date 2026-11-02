@@ -8,13 +8,12 @@ const ONE_YEAR = 60 * 60 * 24 * 365;
 
 /**
  * Guarda la apariencia en cookies para pintarla en servidor sin parpadeo.
- * TODO(F1-04): con sesión, llamar también a saveAppearance(prisma, session.userId, …)
- * y, al iniciar sesión, copiar la preferencia de BD a las cookies.
+ * Valores no válidos → ValidationError (400).
+ * TODO(F1-12): guardar también en BD con saveAppearance(prisma, { userId: session.userId }, …)
+ * (userId siempre de la sesión, nunca del input) y, al iniciar sesión, copiar la preferencia
+ * de BD a las cookies. La cookie se queda como caché.
  */
-export async function setAppearance(input: {
-  theme: unknown;
-  accent: unknown;
-}): Promise<Appearance> {
+export async function setAppearance(input: unknown): Promise<Appearance> {
   const a = validateAppearance(input);
   const jar = await cookies();
   const opts = { path: "/", maxAge: ONE_YEAR, sameSite: "lax" as const, httpOnly: true };

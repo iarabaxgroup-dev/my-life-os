@@ -13,6 +13,8 @@ export const metadata: Metadata = {
 /**
  * El tema y el acento se pintan en servidor desde cookies (sin script inline → compatible
  * con la CSP y sin parpadeo). "system" lo resuelve CSS con `prefers-color-scheme`.
+ * Nota (CR, BAJO): leer cookies aquí hace dinámicas todas las páginas. Es aceptable porque
+ * la app será entera con sesión desde F1-04 (también dinámica); no se reestructura.
  */
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const jar = await cookies();
