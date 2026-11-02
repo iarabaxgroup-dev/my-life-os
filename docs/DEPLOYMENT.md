@@ -82,6 +82,9 @@ Antes de tocar la base de datos verifica las sumas y descifra la copia (age dete
 alteración). Exige la clave privada y que escribas el nombre de la copia (reautenticación, D-025).
 Si la instancia ya tiene usuarios, o la copia es de un esquema más nuevo que el código, se niega.
 Al terminar, borra la clave privada de la máquina.
+La copia descifrada nunca se escribe en disco y se rechazan archivos con rutas absolutas o `..`.
+Ojo: `age` no firma; quien tenga la clave pública podría fabricar una copia, así que restaura solo
+copias de un sitio de confianza.
 
 El CI comprueba en cada PR: copia sin datos en claro, rechazo de copias alteradas, rechazo sobre una
 instancia con datos y restauración completa (usuario y archivo) en una instancia nueva.

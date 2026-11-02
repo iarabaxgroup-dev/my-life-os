@@ -7,8 +7,10 @@
 #   - Reautenticación (D-025): hace falta la clave PRIVADA age (que no vive en esta
 #     máquina, D-027) y escribir el nombre de la copia para confirmar.
 #     En modo no interactivo (CI) la confirmación va en RESTORE_CONFIRM=<nombre>.
-#   - Verifica las sumas SHA-256 del manifiesto y descifra (age detecta cualquier
-#     alteración) ANTES de tocar la base de datos.
+#   - Verifica las sumas SHA-256 del manifiesto y descifra una primera vez para
+#     comprobarla (age detecta corrupción y truncado) ANTES de tocar la base de datos.
+#   - Nunca escribe la copia descifrada en disco: se descifra en streaming.
+#   - Rechaza archivos con rutas absolutas, con '..' o fuera de uploads/.
 #   - Solo restaura en una instancia limpia: si ya hay usuarios, se niega.
 #   - No restaura una copia con un esquema más nuevo que el código.
 set -euo pipefail
@@ -30,7 +32,16 @@ SRC="$(cd "$SRC" && pwd)"; IDENTITY="$(cd "$(dirname "$IDENTITY")" && pwd)/$(bas
 NAME="$(basename "$SRC")"
 
 cd "$(dirname "$0")/.."
-if [ -f .env ]; then set -a; . ./.env; set +a; fi
+# Lee solo las variables necesarias de .env, sin ejecutarlo como shell.
+envget() {
+  [ -n "${!1:-}" ] && return 0
+  [ -f .env ] || return 0
+  local v
+  v="$(grep -E "^[[:space:]]*$1=" .env | tail -1 | cut -d= -f2- | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")"
+  [ -n "$v" ] && printf -v "$1" '%s' "$v" && export "${1?}"
+  return 0
+}
+for k in POSTGRES_USER POSTGRES_DB; do envget "$k"; done
 command -v age >/dev/null || { echo "Falta 'age' en el host" >&2; exit 2; }
 DB_USER="${POSTGRES_USER:-mylifeos}"
 DB_NAME="${POSTGRES_DB:-mylifeos}"
@@ -57,10 +68,14 @@ if [[ "$SCHEMA_VERSION" > "$LATEST" ]]; then
   echo "La copia ($SCHEMA_VERSION) es de un esquema más nuevo que este código ($LATEST). Actualiza primero." >&2; exit 1
 fi
 
-# 3. Descifrar a una carpeta temporal privada (verifica integridad)
-WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
-age -d -i "$IDENTITY" -o "$WORK/db.dump" "$SRC/db.dump.age"
-age -d -i "$IDENTITY" -o "$WORK/uploads.tar" "$SRC/uploads.tar.age"
+# 3. Verificar descifrando (sin escribir nada en claro) y revisar las rutas del tar
+dec() { age -d -i "$IDENTITY" "$SRC/$1"; }
+dec db.dump.age > /dev/null
+BAD="$(dec uploads.tar.age | tar -tf - | grep -Ev '^uploads(/|$)' | head -1 || true)"
+BAD2="$(dec uploads.tar.age | tar -tf - | grep -E '(^|/)\.\.(/|$)' | head -1 || true)"
+if [ -n "$BAD" ] || [ -n "$BAD2" ]; then
+  echo "La copia contiene rutas no permitidas (${BAD:-$BAD2}). No se ha tocado nada." >&2; exit 1
+fi
 echo "Copia descifrada y verificada."
 
 # 4. Solo en instancia limpia
@@ -80,7 +95,7 @@ else ANSWER=""; fi
 dc stop web worker >/dev/null 2>&1 || true
 psqlq postgres "DROP DATABASE IF EXISTS \"$DB_NAME\" WITH (FORCE)" >/dev/null
 psqlq postgres "CREATE DATABASE \"$DB_NAME\" OWNER \"$DB_USER\"" >/dev/null
-dc exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" --no-owner --exit-on-error < "$WORK/db.dump"
-dc run --rm --no-deps -T web sh -c 'rm -rf /app/data/uploads && tar -C /app/data -xf -' < "$WORK/uploads.tar"
+dec db.dump.age | dc exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" --no-owner --exit-on-error
+dec uploads.tar.age | dc run --rm --no-deps -T web sh -c 'rm -rf /app/data/uploads && tar -C /app/data -xf -' 
 dc up -d --wait web
 echo "Restauración completada: $(psqlq "$DB_NAME" 'SELECT count(*) FROM "User"') usuario(s)."

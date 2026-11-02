@@ -7,7 +7,8 @@
 #   db.dump.age        volcado de PostgreSQL cifrado
 #   uploads.tar.age    archivos subidos cifrados
 #   manifest.json      fecha, versión de esquema y sumas SHA-256 (sin datos personales)
-# age autentica el contenido: si un .age se altera o se trunca, el descifrado falla.
+# age detecta corrupción y truncado al descifrar. No autentica el origen: quien tenga la
+# clave pública puede fabricar una copia válida (por eso las copias se guardan en sitio fiable).
 #
 # Uso: scripts/backup.sh [--keep N]       (N = copias a conservar, por defecto 14)
 # Requisitos en el host: docker compose, age, sha256sum. Ver docs/DEPLOYMENT.md.
@@ -23,9 +24,19 @@ while [ $# -gt 0 ]; do
   esac
 done
 case "$KEEP" in ''|*[!0-9]*) echo "--keep debe ser un número" >&2; exit 2 ;; esac
+[ "$KEEP" -ge 1 ] || { echo "--keep debe ser al menos 1" >&2; exit 2; }
 
 cd "$(dirname "$0")/.."
-if [ -f .env ]; then set -a; . ./.env; set +a; fi
+# Lee solo las variables necesarias de .env, sin ejecutarlo como shell.
+envget() {
+  [ -n "${!1:-}" ] && return 0
+  [ -f .env ] || return 0
+  local v
+  v="$(grep -E "^[[:space:]]*$1=" .env | tail -1 | cut -d= -f2- | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")"
+  [ -n "$v" ] && printf -v "$1" '%s' "$v" && export "${1?}"
+  return 0
+}
+for k in BACKUP_AGE_PUBLIC_KEY POSTGRES_USER POSTGRES_DB BACKUP_DIR; do envget "$k"; done
 
 : "${BACKUP_AGE_PUBLIC_KEY:?Define BACKUP_AGE_PUBLIC_KEY (clave pública age, age1...) en .env}"
 case "$BACKUP_AGE_PUBLIC_KEY" in age1*) ;; *) echo "BACKUP_AGE_PUBLIC_KEY no parece una clave pública age (age1...)" >&2; exit 2 ;; esac
