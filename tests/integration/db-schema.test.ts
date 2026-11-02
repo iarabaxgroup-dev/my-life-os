@@ -122,15 +122,65 @@ describe("migración inicial (F1-01)", () => {
     expect(kept?.spaceId).toBeNull();
   });
 
-  it("borrar un usuario borra sus sesiones y sus Spaces", async () => {
+  it("D-029: no se puede borrar a un usuario que es propietario de un Space con otros miembros", async () => {
+    const owner = await makeUser("owner-shared@example.invalid");
+    const other = await makeUser("member-shared@example.invalid");
+    const shared = await prisma.space.create({
+      data: { name: "Compartido", type: "shared", ownerId: owner.id },
+    });
+    await prisma.spaceMember.createMany({
+      data: [
+        { spaceId: shared.id, userId: owner.id, role: "owner" },
+        { spaceId: shared.id, userId: other.id, role: "editor" },
+      ],
+    });
+    await prisma.session.create({
+      data: { userId: owner.id, tokenHash: `t-${owner.id}`, expiresAt: new Date() },
+    });
+
+    // ON DELETE RESTRICT da `23001 restrict_violation` en PostgreSQL. Prisma 6 no lo traduce
+    // a P2003 (solo 23503), así que llega como PrismaClientUnknownRequestError.
+    await expect(prisma.user.delete({ where: { id: owner.id } })).rejects.toSatisfy(
+      (e) =>
+        e instanceof Prisma.PrismaClientUnknownRequestError &&
+        e.message.includes('code: "23001"') &&
+        e.message.includes("Space_ownerId_fkey"),
+    );
+
+    // No se ha borrado nada: ni el usuario, ni el Space, ni sus miembros, ni las sesiones.
+    expect(await prisma.user.count({ where: { id: owner.id } })).toBe(1);
+    expect(await prisma.space.count({ where: { id: shared.id } })).toBe(1);
+    expect(await prisma.spaceMember.count({ where: { spaceId: shared.id } })).toBe(2);
+    expect(await prisma.session.count({ where: { userId: owner.id } })).toBe(1);
+  });
+
+  it("D-029: borrar el Space personal y luego al usuario en una transacción funciona", async () => {
     const u = await makeUser("gone@example.invalid");
-    await prisma.space.create({ data: { name: "P", type: "personal", ownerId: u.id } });
+    const personal = await prisma.space.create({
+      data: { name: "P", type: "personal", ownerId: u.id },
+    });
+    await prisma.spaceMember.create({
+      data: { spaceId: personal.id, userId: u.id, role: "owner" },
+    });
     await prisma.session.create({
       data: { userId: u.id, tokenHash: `t-${u.id}`, expiresAt: new Date() },
     });
-    await prisma.user.delete({ where: { id: u.id } });
-    expect(await prisma.session.count({ where: { userId: u.id } })).toBe(0);
+
+    await prisma.$transaction([
+      prisma.space.deleteMany({ where: { ownerId: u.id, type: "personal" } }),
+      prisma.user.delete({ where: { id: u.id } }),
+    ]);
+
+    expect(await prisma.user.count({ where: { id: u.id } })).toBe(0);
     expect(await prisma.space.count({ where: { ownerId: u.id } })).toBe(0);
+    expect(await prisma.spaceMember.count({ where: { spaceId: personal.id } })).toBe(0);
+    expect(await prisma.session.count({ where: { userId: u.id } })).toBe(0);
+  });
+
+  it("la FK Space.ownerId es ON DELETE RESTRICT en la BD", async () => {
+    const rows = await prisma.$queryRaw<{ confdeltype: string }[]>`
+      SELECT confdeltype::text FROM pg_constraint WHERE conname = 'Space_ownerId_fkey'`;
+    expect(rows).toEqual([{ confdeltype: "r" }]);
   });
 
   it("FK: no se puede crear un FileObject en un Space inexistente", async () => {

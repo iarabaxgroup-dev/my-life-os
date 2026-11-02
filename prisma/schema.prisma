@@ -48,17 +48,17 @@ enum FileKind {
 }
 
 model User {
-  id            String       @id @default(uuid(7)) @db.Uuid
-  email         String       @unique @db.Citext
-  passwordHash  String
-  displayName   String
-  avatarFileId  String?      @db.Uuid
-  instanceRole  InstanceRole @default(user)
-  status        UserStatus   @default(active)
-  lastLoginAt   DateTime?    @db.Timestamptz(3)
-  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime     @updatedAt @db.Timestamptz(3)
-  deletedAt     DateTime?    @db.Timestamptz(3)
+  id           String       @id @default(uuid(7)) @db.Uuid
+  email        String       @unique @db.Citext
+  passwordHash String
+  displayName  String
+  avatarFileId String?      @db.Uuid
+  instanceRole InstanceRole @default(user)
+  status       UserStatus   @default(active)
+  lastLoginAt  DateTime?    @db.Timestamptz(3)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt    DateTime?    @db.Timestamptz(3)
 
   avatarFile              FileObject?              @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
   sessions                Session[]
@@ -128,7 +128,7 @@ model Space {
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt DateTime? @db.Timestamptz(3)
 
-  owner         User           @relation("SpaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  owner         User           @relation("SpaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   members       SpaceMember[]
   files         FileObject[]
   auditLogs     AuditLog[]
@@ -215,8 +215,8 @@ model FileObject {
   updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt    DateTime? @db.Timestamptz(3)
 
-  space       Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  uploader    User? @relation("FileUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
+  space       Space  @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  uploader    User?  @relation("FileUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
   avatarUsers User[] @relation("UserAvatar")
 
   @@index([spaceId, kind])
