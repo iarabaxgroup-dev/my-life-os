@@ -169,3 +169,6 @@ blob-report/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+/data/
+.playwright/
