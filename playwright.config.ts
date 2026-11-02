@@ -16,5 +16,10 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Valores de prueba (sin secretos reales) para pasar la validación de src/core/env.
+    env: {
+      DATABASE_URL: process.env.DATABASE_URL ?? "postgresql://test:test@127.0.0.1:5432/test",
+      APP_URL: `http://127.0.0.1:${PORT}`,
+    },
   },
 });

@@ -82,3 +82,57 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  docker:
+    name: Docker Compose (build, arranque, red y persistencia)
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci${{ github.run_id }}x
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Validate compose file
+        run: docker compose config --quiet
+      - name: Build and start (db + web)
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Web responds on 127.0.0.1 only
+        run: |
+          curl -fsS -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:3000/
+          docker compose port web 3000 | grep -q '^127.0.0.1:' || { echo "web publicado fuera de 127.0.0.1"; exit 1; }
+      - name: Database is not published (D-015)
+        run: |
+          pub="$(docker port "$(docker compose ps -q db)")"
+          if [ -n "$pub" ]; then echo "db publica puerto: $pub"; exit 1; fi
+          echo "db sin puertos publicados"
+      - name: Containers run as expected users
+        run: |
+          test "$(docker compose exec -T web id -u)" = "1001"
+          # El código no es modificable por la app
+          if docker compose exec -T web sh -c 'touch /app/server.js' 2>/dev/null; then echo "server.js escribible por la app"; exit 1; fi
+          docker compose exec -T web sh -c 'touch /app/data/.w && rm /app/data/.w'
+      - name: Network isolation (web reaches db, db has no Internet)
+        run: |
+          docker compose exec -T web node -e "require('net').connect(5432,'db').on('connect',()=>process.exit(0)).on('error',e=>{console.error(e.message);process.exit(1)})"
+          if docker compose exec -T db sh -c 'wget -q -T 5 -O /dev/null http://1.1.1.1/' 2>/dev/null; then echo "db tiene salida a Internet"; exit 1; fi
+          echo "web->db OK; db sin salida a Internet"
+      - name: Migrations applied by the migrate service
+        run: |
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq migrate)")" = "0"
+          n="$(docker compose exec -T db psql -U mylifeos -d mylifeos -tAc "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL")"
+          test "$n" -ge 1
+          for t in User Space Session AuditLog; do
+            test "$(docker compose exec -T db psql -U mylifeos -d mylifeos -tAc "SELECT to_regclass('public.\"$t\"') IS NOT NULL")" = "t"
+          done
+          echo "migraciones aplicadas: $n"
+      - name: Data persists across down/up
+        run: |
+          docker compose exec -T db psql -U mylifeos -d mylifeos -v ON_ERROR_STOP=1 -c "CREATE TABLE ci_persist(v text); INSERT INTO ci_persist VALUES ('ok');"
+          docker compose down
+          docker compose up -d --wait --wait-timeout 120
+          test "$(docker compose exec -T db psql -U mylifeos -d mylifeos -tAc 'SELECT v FROM ci_persist')" = "ok"
+          echo "Datos conservados tras down/up"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

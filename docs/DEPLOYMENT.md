@@ -1,0 +1,72 @@
+# DEPLOYMENT — MY LIFE OS
+
+Guía de instalación y operación local (v1, coste cero). Responsable: DevOps.
+
+## Requisitos
+
+- Docker Engine 24+ con el plugin `docker compose` (Docker Desktop en Windows/macOS).
+- Git.
+- Para desarrollar sin Docker: Node 22 LTS (`.nvmrc`) y pnpm (versión en `package.json` → `packageManager`).
+
+## Arranque con Docker (recomendado)
+
+```bash
+git clone https://github.com/iarabaxgroup-dev/my-life-os.git
+cd my-life-os
+cp .env.example .env
+# Cambia POSTGRES_PASSWORD por una propia (solo letras y números: va sin codificar
+# dentro de DATABASE_URL). Por ejemplo: openssl rand -hex 24
+docker compose up -d
+```
+
+Abre <http://127.0.0.1:3000>.
+
+| Servicio | Qué es | Red | Puertos en el host |
+|---|---|---|---|
+| `db` | PostgreSQL 18 (alpine) | `backend` (interna, sin Internet) | ninguno |
+| `web` | Next.js standalone, usuario sin privilegios (uid 1001) | `backend` + `frontend` | `127.0.0.1:${WEB_PORT:-3000}` |
+| `worker` | Tareas programadas (perfil `worker`, se activa en F1-14) | `backend` | ninguno |
+
+Volúmenes persistentes: `db-data` (base de datos) y `app-data` (archivos subidos y copias).
+
+### Operaciones habituales
+
+```bash
+docker compose ps                 # estado y salud
+docker compose logs -f web        # logs de la app
+docker compose down               # detener (los datos se conservan)
+docker compose up -d              # volver a arrancar
+docker compose up -d --build      # reconstruir tras actualizar el código
+```
+
+> ⚠️ `docker compose down -v` **borra los volúmenes y todos los datos**. No lo uses salvo que quieras empezar de cero y tengas copia.
+
+## Desarrollo sin Docker
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm dev        # http://127.0.0.1:3000
+```
+
+La base de datos de desarrollo y de los tests de integración usa `embedded-postgres` 18 (D-018).
+
+## Acceso desde la red local
+
+Desactivado por defecto (D-015). Se habilitará con `LAN_ACCESS=true` y el perfil `lan-https` (Caddy con HTTPS local); se documentará aquí cuando esté implementado. No expongas la app a Internet.
+
+## Copias de seguridad y restauración
+
+Pendiente de F1-15: `scripts/backup.sh` y `scripts/restore.sh`, cifradas con `age` (D-027).
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) en cada PR y push a `main`:
+
+1. **gitleaks**: secretos en todo el historial (binario verificado por SHA-256).
+2. **Node**: `pnpm install --frozen-lockfile`, `pnpm audit` (falla con altas), formato, lint, typecheck, tests, build y e2e con Playwright (Chromium).
+3. **Docker Compose**: construye la imagen, arranca `db` y `web`, comprueba que la web solo escucha en `127.0.0.1`, que la BD no publica puertos, que la app corre como uid 1001 y que los datos sobreviven a `down`/`up`.
+
+## Futuro servidor
+
+Misma imagen. Cambiar `APP_URL`, poner HTTPS delante y usar secretos del servidor (nunca en Git). Requiere aprobación de Nacho antes de cualquier despliegue público.
