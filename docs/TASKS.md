@@ -15,7 +15,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | P0-07 | Esqueleto: Node 22 + Next.js 15 + TS estricto + Prisma 6 + embedded-postgres para dev/tests + Tailwind 4 + ESLint/Prettier + pnpm + Vitest + Playwright, estructura de carpetas de ARCHITECTURE §4 | DEV | REVIEW | P0-02 | `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` (1 prueba humo) pasan. |
 | P0-08 | Docker Compose (`db`, `web`, `worker`), Dockerfile multi-stage, `.env.example` | OPS | PENDING | P0-07, P0-03 | `docker compose up -d` levanta la app y la BD; datos persisten tras `down`/`up`. |
 | P0-09 | CI GitHub Actions (lint, typecheck, unit, integración con Postgres, build, e2e, gitleaks, audit) | OPS | PENDING | P0-07 | Workflow verde en un PR real; falla si se mete un secreto falso o un test roto. |
-| P0-10 | Decisión sobre protección de `main` (D-016) | Nacho | BLOCKED | — | Nacho elige opción; OPS la aplica. Mientras tanto, regla de convención. |
+| P0-10 | Decisión sobre protección de `main` (D-016) | Nacho | COMPLETED | — | Nacho elige opción; OPS la aplica. Mientras tanto, regla de convención. |
 
 ## FASE 1 — Fundamentos
 | ID | Tarea | Resp. | Estado | Depende de | Criterios de aceptación |
