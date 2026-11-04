@@ -40,6 +40,8 @@ No empezado:
 
 ## 4. GitHub: configuración y riesgos
 
+Seguimiento en el issue [#36](https://github.com/iarabaxgroup-dev/my-life-os/issues/36).
+
 - **Cuenta única (MEDIO):** todos los agentes usan `iarabaxgroup-dev`, que es admin. No hay
   permisos separados ni trazabilidad por agente. El token del ordenador compartido tiene `repo`,
   `workflow`, `read:org` y `gist`; `gist` sobra. Quitarlo necesita a Nacho en el chat privado
