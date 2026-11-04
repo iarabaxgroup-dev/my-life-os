@@ -1,7 +1,8 @@
 # MY LIFE OS: traspaso (HANDOFF)
 
 **Pausa:** lunes 2 nov 2026, 18:30 (hora de Madrid), por orden de Nacho al acercarse al límite semanal de uso. El equipo está parado y **no se retoma hasta que Nacho lo diga**.
-**Estado de `main`:** `0e1dbae` + los docs de este traspaso. Todo el trabajo está subido. **No hay código a medias.**
+**Actualizado:** miércoles 4 nov 2026 por orden de Nacho («actualizadlo todo, subidlo todo al GitHub»). Auditoría completa del 2 nov en [`AUDIT_2026-11-02.md`](AUDIT_2026-11-02.md).
+**Estado de `main`:** `7dd078b` + los docs de este traspaso (PR #31). Todo el trabajo está subido. El código a medias está marcado con `TODO(<tarea>)` (ver §2).
 
 ## 1. Terminado (en `main`)
 | Tarea | Qué | PR |
@@ -15,21 +16,28 @@
 | Docs | Decisiones D-001…D-032, API_SPEC de `/auth/register`, DEPLOYMENT «Primer arranque» | #22, #25 |
 
 ## 2. A medias o abierto
-- **Código:** nada. La rama local `feature/f1-04-login-sessions` de Senior Developer está en `0e1dbae`, sin commits ni push. Se puede recrear desde `main`.
+- **Código a medias** (marcado con comentarios `TODO(<tarea>)` en el PR `chore/todo-comentarios` de Senior Developer, sin cambiar lógica):
+  - F1-06: la CSP aún permite `'unsafe-inline'` (sin nonce) y falta el CSRF general.
+  - F1-12: `saveAppearance` guarda el tema solo en cookie; falta tomar el `userId` de la sesión y guardar en `UserPreference`.
+  - D-029: la traducción del error 23001 → 409 solo existe en un test, no en `src`.
+  - `/register`: si la BD falla, `registrationOpen()` devuelve `true` y muestra el formulario (seguro, porque decide el servidor, pero confuso).
+  - T-1: test intermitente del registro (1 de cada 64): el token «incorrecto» del test coincide con el real cuando este acaba en «A».
+  - La rama local `feature/f1-04-login-sessions` de Senior Developer está en `0e1dbae`, sin commits; se puede recrear desde `main`.
 - **PR abiertos:**
   - #4: estrategia de QA (P0-05, en REVIEW).
-  - #9 a #12: Dependabot de las GitHub Actions. El de `actions/checkout` falla; DevOps lo revisa.
-  - El PR de este traspaso, pendiente de revisión.
+  - #9 a #12: Dependabot de las GitHub Actions. El #12 (`actions/checkout`) ya pasa, pero con un CI antiguo sin el job de Docker. Nacho decide si se fusionan.
+  - #31: este traspaso. QA y DevOps suben sus documentos (`TEST_STRATEGY` en el #4, `TEST_REPORT.md`, `docs/OPERATIONS.md`) y Code Reviewer las revisiones en `reviews/`.
 - **Issues de hallazgos BAJO (ninguno bloquea):**
-  - #21: F1-01.
+  - #21: F1-01 (embedded-postgres en versión beta, D-018). Responsable: DevOps.
   - #24: Docker y copias, incluidos los digests de imágenes, `read_only` en `web`, la firma del manifiesto, `--keep 08`, `schemaVersion` y `-i` sin valor.
   - #29: logger, incluidos `cvv`, `iban`, `mfa_code`, `seed`, `salt`, la URL con `/` y `bearer`.
   - #30: registro, incluidos `U+2028`/`U+2029` y el token con varias réplicas.
 - **Otros pendientes:**
-  - P0-03: instalar Docker en el ordenador compartido.
+  - P0-03 **BLOQUEADA**: el paquete de Docker no está disponible en el ordenador compartido. Docker solo se prueba en CI.
   - P0-04: revisión de seguridad de la arquitectura (IN_PROGRESS).
   - El placeholder `POSTGRES_PASSWORD` de `.env.example` debería quedar vacío.
-- **Necesita a Nacho:** quitar el permiso `gist` de la cuenta del equipo, en su chat privado con DevOps.
+- **Riesgos de GitHub (auditoría, ver `docs/OPERATIONS.md`):** todos los agentes usan la cuenta admin `iarabaxgroup-dev`, con un token (`repo`, `workflow`, `gist`) en texto plano en el ordenador compartido (MEDIO); `main` sin protección técnica en GitHub Free (MEDIO; todo ha entrado por PR); alertas de Dependabot desactivadas; 2FA sin comprobar; 9 ramas fusionadas sin borrar (entre ellas `feature/p0-08-docker-compose`).
+- **Necesita a Nacho:** quitar `gist` y confirmar 2FA; activar las alertas de Dependabot; autorizar el borrado de ramas fusionadas; decidir los PR #4 y #9-#12; cómo probar Docker de verdad; tema por defecto `dark` (NFR-11); cuándo instalar las librerías de ARCHITECTURE §3.
 
 ## 3. Qué falta
 - **Fase 1, pendientes:** F1-04, F1-05, F1-06, F1-07, F1-08, F1-09, F1-11, F1-12, F1-13, F1-14 y F1-16. Los criterios están en `TASKS.md`.
@@ -37,7 +45,7 @@
 - **Fases 3 a 9:** según `PLAN.md`. Se detallan en `TASKS.md` al cerrar la Fase 2.
 
 ## 4. Cómo retomar (en este orden)
-1. **Nacho** avisa en el grupo. **PM** reactiva la vigilancia de uso y fusiona este traspaso cuando tenga el APROBADO de CR.
+1. **Nacho** avisa en el grupo. **PM** reactiva la vigilancia de uso (reactivada el 4 nov) y fusiona este traspaso cuando tenga el APROBADO de CR.
 2. **Senior Developer**: F1-04 (login, logout y sesiones) desde `main`. Tiene que incluir:
    - Argon2id, sesiones en BD con el token solo hasheado y la cookie HttpOnly/SameSite.
    - Rate limit en login **y registro** (D-031), con bloqueo tras 5 fallos.
@@ -45,16 +53,18 @@
    - La comprobación de contraseñas filtradas.
    - Una decisión sobre la normalización NFC de la contraseña (QA-28-5); PM la documenta.
    - Documentar el `Origin` exacto.
-   - El test de cabeceras de seguridad y el test de 23001 → 409.
+   - El test de 23001 → 409 y su traducción en `src` (las cabeceras base ya tienen test; la CSP con nonce es de F1-06).
+   - Arreglar el test intermitente T-1.
    - Mensajes genéricos (D-028).
 3. **Code Reviewer y QA**: lo primero es el PR de F1-04.
 4. **Después**:
    - F1-06 (CSP con nonce, CSRF y el 415 por `Content-Type`). Tiene que fusionarse antes de cualquier PR que muestre contenido de usuarios.
    - Luego F1-11, F1-12 y F1-13. En F1-12, `saveAppearance` toma el `userId` de la sesión.
-5. **DevOps**: los issues #24 y #12, las copias diarias desde el worker (F1-14) y el perfil HTTPS para la LAN.
+5. **DevOps**: los issues #24 y #21, el PR #12, las copias diarias desde el worker (F1-14) y el perfil HTTPS para la LAN.
 6. **QA**: `TEST_REPORT.md`, actualizar `TEST_STRATEGY` y volver a probar los issues #24, #29 y #30 cuando se arreglen.
 
 ## Reglas que siguen vigentes
+- Sin datos reales ni acceso desde la red local hasta F1-04, F1-05 y F1-06.
 - Solo con `main`.
 - Squash merge únicamente con APROBADO de CR y VALIDADO de QA sobre el mismo SHA, y el CI en verde.
 - Nada de producción, servicios de pago ni secretos en GitHub sin autorización de Nacho.
