@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+/* Design system F1-10. Valores = src/ui/tokens.ts (test de sincronía). */
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-success: var(--success);
+}
+
+:root,
+[data-accent="indigo"] {
+  --accent-light: #4f46e5;
+  --on-accent-light: #ffffff;
+  --accent-dark: #a5b4fc;
+  --on-accent-dark: #0b1120;
+}
+
+[data-accent="blue"] {
+  --accent-light: #2563eb;
+  --on-accent-light: #ffffff;
+  --accent-dark: #93c5fd;
+  --on-accent-dark: #0b1120;
+}
+
+[data-accent="violet"] {
+  --accent-light: #7c3aed;
+  --on-accent-light: #ffffff;
+  --accent-dark: #c4b5fd;
+  --on-accent-dark: #0b1120;
+}
+
+[data-accent="emerald"] {
+  --accent-light: #047857;
+  --on-accent-light: #ffffff;
+  --accent-dark: #6ee7b7;
+  --on-accent-dark: #0b1120;
+}
+
+[data-accent="rose"] {
+  --accent-light: #be123c;
+  --on-accent-light: #ffffff;
+  --accent-dark: #fda4af;
+  --on-accent-dark: #0b1120;
+}
+
+[data-accent="amber"] {
+  --accent-light: #b45309;
+  --on-accent-light: #ffffff;
+  --accent-dark: #fcd34d;
+  --on-accent-dark: #0b1120;
+}
+
+:root,
+[data-theme="light"] {
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --fg: #0f172a;
+  --muted: #475569;
+  --border: #64748b;
+  --danger: #b91c1c;
+  --on-danger: #ffffff;
+  --success: #047857;
+  --accent: var(--accent-light);
+  --on-accent: var(--on-accent-light);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #131c33;
+  --fg: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #64748b;
+  --danger: #f87171;
+  --on-danger: #0b1120;
+  --success: #34d399;
+  --accent: var(--accent-dark);
+  --on-accent: var(--on-accent-dark);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    --bg: #0b1120;
+    --surface: #131c33;
+    --fg: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #64748b;
+    --danger: #f87171;
+    --on-danger: #0b1120;
+    --success: #34d399;
+    --accent: var(--accent-dark);
+    --on-accent: var(--on-accent-dark);
+    color-scheme: dark;
+  }
+}
+
+/* Resuelve el acento en cada elemento con data-accent (raíz y muestras del selector). */
+[data-accent] {
+  --accent: var(--accent-light);
+  --on-accent: var(--on-accent-light);
+}
+
+[data-theme="dark"][data-accent],
+[data-theme="dark"] [data-accent] {
+  --accent: var(--accent-dark);
+  --on-accent: var(--on-accent-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"][data-accent],
+  [data-theme="system"] [data-accent] {
+    --accent: var(--accent-dark);
+    --on-accent: var(--on-accent-dark);
+  }
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

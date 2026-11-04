@@ -1,0 +1,184 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          GITLEAKS_VERSION=8.30.1
+          GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks version
+      - name: Scan full history
+        run: ./gitleaks git --redact --no-banner -v .
+
+  node:
+    name: Install, lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Detect Node project
+        id: detect
+        run: |
+          if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "No package.json yet: Node steps skipped."; fi
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4 (version from packageManager)
+        if: steps.detect.outputs.present == 'true'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.detect.outputs.present == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Dependency audit
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm audit --audit-level=high
+      - name: Format check
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present format:check
+      - name: Lint
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present lint
+      - name: Typecheck
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present typecheck
+      - name: Unit and integration tests
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present test
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present build
+      - name: Install Playwright Chromium
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: End-to-end tests
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present test:e2e
+      - name: Upload Playwright report
+        if: failure() && steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  docker:
+    name: Docker Compose (build, arranque, red y persistencia)
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci${{ github.run_id }}x
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Validate compose file
+        run: docker compose config --quiet
+      - name: Build and start (db + web)
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Web responds on 127.0.0.1 only
+        run: |
+          curl -fsS -o /dev/null -w "HTTP %{http_code}\n" http://127.0.0.1:3000/
+          docker compose port web 3000 | grep -q '^127.0.0.1:' || { echo "web publicado fuera de 127.0.0.1"; exit 1; }
+      - name: Database is not published (D-015)
+        run: |
+          pub="$(docker port "$(docker compose ps -q db)")"
+          if [ -n "$pub" ]; then echo "db publica puerto: $pub"; exit 1; fi
+          echo "db sin puertos publicados"
+      - name: Containers run as expected users
+        run: |
+          test "$(docker compose exec -T web id -u)" = "1001"
+          # El código no es modificable por la app
+          if docker compose exec -T web sh -c 'touch /app/server.js' 2>/dev/null; then echo "server.js escribible por la app"; exit 1; fi
+          docker compose exec -T web sh -c 'touch /app/data/.w && rm /app/data/.w'
+      - name: Network isolation (web reaches db, db has no Internet)
+        run: |
+          docker compose exec -T web node -e "require('net').connect(5432,'db').on('connect',()=>process.exit(0)).on('error',e=>{console.error(e.message);process.exit(1)})"
+          if docker compose exec -T db sh -c 'wget -q -T 5 -O /dev/null http://1.1.1.1/' 2>/dev/null; then echo "db tiene salida a Internet"; exit 1; fi
+          echo "web->db OK; db sin salida a Internet"
+      - name: Migrations applied by the migrate service
+        run: |
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$(docker compose ps -aq migrate)")" = "0"
+          n="$(docker compose exec -T db psql -U mylifeos -d mylifeos -tAc "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL")"
+          test "$n" -ge 1
+          for t in User Space Session AuditLog; do
+            test "$(docker compose exec -T db psql -U mylifeos -d mylifeos -tAc "SELECT to_regclass('public.\"$t\"') IS NOT NULL")" = "t"
+          done
+          echo "migraciones aplicadas: $n"
+      - name: Data persists across down/up
+        run: |
+          docker compose exec -T db psql -U mylifeos -d mylifeos -v ON_ERROR_STOP=1 -c "CREATE TABLE ci_persist(v text); INSERT INTO ci_persist VALUES ('ok');"
+          docker compose down
+          docker compose up -d --wait --wait-timeout 120
+          test "$(docker compose exec -T db psql -U mylifeos -d mylifeos -tAc 'SELECT v FROM ci_persist')" = "ok"
+          echo "Datos conservados tras down/up"
+      - name: Encrypted backup and restore on a clean instance (F1-15)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq age >/dev/null
+          age-keygen -o "$RUNNER_TEMP/key.txt" 2>/dev/null
+          export BACKUP_AGE_PUBLIC_KEY="$(age-keygen -y "$RUNNER_TEMP/key.txt")"
+          q() { docker compose exec -T db psql -U mylifeos -d mylifeos -v ON_ERROR_STOP=1 -tAc "$1"; }
+          # Datos de prueba: un usuario y un archivo subido
+          q "INSERT INTO \"User\"(id,email,\"passwordHash\",\"displayName\",\"updatedAt\") VALUES (gen_random_uuid(),'ci-backup@example.com','x','CI',now())"
+          docker compose exec -T web sh -c 'mkdir -p /app/data/uploads/s1 && echo contenido-ci > /app/data/uploads/s1/f1'
+          scripts/backup.sh --keep 2
+          B="$(ls -d data/backups/*/ | tail -1)"; B="${B%/}"; N="$(basename "$B")"
+          # Nada en claro en la copia
+          if grep -rq "ci-backup@example.com\|contenido-ci" "$B"; then echo "datos en claro en la copia"; exit 1; fi
+          # Se niega en una instancia con usuarios
+          if RESTORE_CONFIRM="$N" scripts/restore.sh "$B" -i "$RUNNER_TEMP/key.txt"; then echo "restauró sobre datos existentes"; exit 1; fi
+          # Se niega con una copia alterada
+          cp -r "$B" "$RUNNER_TEMP/tampered"; printf x >> "$RUNNER_TEMP/tampered/db.dump.age"
+          if RESTORE_CONFIRM=tampered scripts/restore.sh "$RUNNER_TEMP/tampered" -i "$RUNNER_TEMP/key.txt"; then echo "aceptó copia alterada"; exit 1; fi
+          # --keep 0 no se acepta
+          if scripts/backup.sh --keep 0; then echo "aceptó --keep 0"; exit 1; fi
+          # Se niega con un tar con rutas peligrosas (copia bien cifrada y con sumas correctas)
+          E="$RUNNER_TEMP/evil"; mkdir -p "$E/w/uploads"; echo x > "$E/w/evil"
+          tar -C "$E/w" -cf "$E/u.tar" uploads ../w/evil 2>/dev/null || tar -C "$E/w/uploads" -cf "$E/u.tar" ../evil
+          age -r "$BACKUP_AGE_PUBLIC_KEY" -o "$E/uploads.tar.age" "$E/u.tar"
+          cp "$B/db.dump.age" "$E/"
+          sed -e "s/$(sha256sum "$B/uploads.tar.age" | cut -d' ' -f1)/$(sha256sum "$E/uploads.tar.age" | cut -d' ' -f1)/" "$B/manifest.json" > "$E/manifest.json"
+          out="$(RESTORE_CONFIRM=evil scripts/restore.sh "$E" -i "$RUNNER_TEMP/key.txt" 2>&1 || true)"
+          echo "$out" | grep -q "rutas no permitidas" || { echo "$out"; echo "aceptó rutas peligrosas"; exit 1; }
+          # Y con un enlace simbólico
+          rm -rf "$E/w" && mkdir -p "$E/w/uploads" && ln -s /etc/passwd "$E/w/uploads/link"
+          tar -C "$E/w" -cf "$E/u.tar" uploads && rm "$E/uploads.tar.age"
+          age -r "$BACKUP_AGE_PUBLIC_KEY" -o "$E/uploads.tar.age" "$E/u.tar"
+          sed -e "s/$(sha256sum "$B/uploads.tar.age" | cut -d' ' -f1)/$(sha256sum "$E/uploads.tar.age" | cut -d' ' -f1)/" "$B/manifest.json" > "$E/manifest.json"
+          out="$(RESTORE_CONFIRM=evil scripts/restore.sh "$E" -i "$RUNNER_TEMP/key.txt" 2>&1 || true)"
+          echo "$out" | grep -q "rutas no permitidas" || { echo "$out"; echo "aceptó un symlink"; exit 1; }
+          # Instancia limpia (volúmenes nuevos)
+          docker compose down -v
+          docker compose up -d --wait --wait-timeout 120
+          test "$(q 'SELECT count(*) FROM "User"')" = "0"
+          # Sin confirmación correcta no hace nada
+          if RESTORE_CONFIRM=otra scripts/restore.sh "$B" -i "$RUNNER_TEMP/key.txt"; then echo "restauró sin confirmación"; exit 1; fi
+          RESTORE_CONFIRM="$N" scripts/restore.sh "$B" -i "$RUNNER_TEMP/key.txt"
+          test "$(q "SELECT count(*) FROM \"User\" WHERE email='ci-backup@example.com'")" = "1"
+          test "$(docker compose exec -T web cat /app/data/uploads/s1/f1)" = "contenido-ci"
+          curl -fsS -o /dev/null http://127.0.0.1:3000/
+          echo "Copia cifrada y restauración verificadas"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
