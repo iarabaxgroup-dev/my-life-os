@@ -11,7 +11,7 @@ async function registrationOpen(): Promise<boolean> {
   } catch {
     // Sin BD se muestra el formulario; el servidor decide al enviarlo.
     // TODO(F1-04): esto es fail-open (si la consulta falla, la página dice «abierto»). El POST sigue
-    // cerrando el registro, pero revisar si mostrar un error en su lugar — ver docs/TASKS.md.
+    // cerrando el registro, pero revisar si mostrar un error en su lugar — ver docs/DEV_NOTES.md.
     return true;
   }
 }

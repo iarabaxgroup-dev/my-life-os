@@ -13,7 +13,7 @@ const ONE_YEAR = 60 * 60 * 24 * 365;
  * (userId siempre de la sesión, nunca del input) y, al iniciar sesión, copiar la preferencia
  * de BD a las cookies. La cookie se queda como caché.
  * TODO(F1-12): el criterio «persiste en BD» de F1-10 se movió a F1-12. Hoy esta acción no
- * comprueba sesión (no existe hasta F1-04) y solo escribe cookies — ver docs/TASKS.md.
+ * comprueba sesión (no existe hasta F1-04) y solo escribe cookies — ver docs/DEV_NOTES.md.
  */
 export async function setAppearance(input: unknown): Promise<Appearance> {
   const a = validateAppearance(input);

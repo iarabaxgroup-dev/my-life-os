@@ -93,7 +93,7 @@ export class RateLimitError extends AppError {
 const INTERNAL_MESSAGE = "Error interno del servidor";
 
 // TODO(F1-04/F1-05, D-029): traducir el 23001 de Postgres (FK `Restrict`, p. ej. borrar el owner de
-// un Space) a ConflictError 409; hoy sale como 500 genérico — ver docs/TASKS.md.
+// un Space) a ConflictError 409; hoy sale como 500 genérico — ver docs/DEV_NOTES.md.
 /**
  * Convierte cualquier error en {status, body} seguro para el cliente.
  * Los errores desconocidos nunca exponen mensaje, stack ni causa.
