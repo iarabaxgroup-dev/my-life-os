@@ -16,12 +16,15 @@
 | Docs | Decisiones D-001…D-032, API_SPEC de `/auth/register`, DEPLOYMENT «Primer arranque» | #22, #25 |
 
 ## 2. A medias o abierto
-- **Código a medias** (marcado con comentarios `TODO(<tarea>)` en el PR `chore/todo-comentarios` de Senior Developer, sin cambiar lógica):
-  - F1-06: la CSP aún permite `'unsafe-inline'` (sin nonce) y falta el CSRF general.
-  - F1-12: `saveAppearance` guarda el tema solo en cookie; falta tomar el `userId` de la sesión y guardar en `UserPreference`.
-  - D-029: la traducción del error 23001 → 409 solo existe en un test, no en `src`.
-  - `/register`: si la BD falla, `registrationOpen()` devuelve `true` y muestra el formulario (seguro, porque decide el servidor, pero confuso).
-  - T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)): test intermitente del registro (1 de cada 64): el token «incorrecto» del test coincide con el real cuando este acaba en «A».
+- **Código a medias** (marcado con comentarios `TODO(<tarea>)` en el [PR #37](https://github.com/iarabaxgroup-dev/my-life-os/pull/37), sin cambiar lógica; fichero y línea de cada uno en `docs/DEV_NOTES.md`):
+  - **F1-04:** no hay login ni sesiones. El registro no crea sesión ni cookie, ni hay autologin ni enlace a /login. **No meter datos reales.**
+  - **D-023 / F1-04:** la IP del cliente no se guarda en AuditLog. **F1-09:** no se aceptan invitaciones.
+  - **F1-06:** CSRF solo con la comprobación mínima del registro (Origin y `X-Requested-With`); falta el middleware común. La CSP sigue con `'unsafe-inline'`, sin nonce por petición.
+  - **F1-12:** la apariencia solo se guarda en cookies y no comprueba la sesión.
+  - **D-029, F1-04/F1-05:** ninguna consulta filtra `deletedAt` y no hay servicio de baja de usuario; un borrado directo da 23001, que no se traduce a 409 y sale como 500.
+  - **F1-04:** si falla la BD, `registrationOpen()` muestra el formulario, pero el POST sigue cerrado.
+  - **F1-16:** AuditLog sigue siendo modificable. **Fase 2:** `startDesktopId` sin FK hasta que exista Desktop.
+  - **T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)):** test intermitente (1 de cada 64): el token «incorrecto» es `slice(0,-1)+"A"` y coincide con el real cuando este acaba en «A» (`tests/integration/register.test.ts:161`). Sin corregir.
   - La rama local `feature/f1-04-login-sessions` de Senior Developer está en `0e1dbae`, sin commits; se puede recrear desde `main`.
 - **PR abiertos:**
   - #4: estrategia de QA (P0-05, en REVIEW).
