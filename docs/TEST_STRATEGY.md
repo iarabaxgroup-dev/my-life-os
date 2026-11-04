@@ -74,11 +74,16 @@ F1-04 no tiene código en `main`. Cuando exista, QA exigirá:
 - **Caducidad de sesión:** la sesión caducada redirige al login y no da acceso a la API.
 - **Protección de rutas:** sin sesión no se accede a nada privado, ni en la UI ni en la API.
 - **Aislamiento entre usuarios (IDOR):** el usuario B no puede leer, editar ni borrar nada de A cambiando IDs; esperado 404 y BD sin cambios.
+- **Limitación de intentos también en el registro**, y la IP del intento guardada en `AuditLog`.
+- **Cookie de sesión** con `HttpOnly`, `SameSite` y `Secure`; en la BD solo se guarda el hash del token, nunca el token en claro.
+- **Rotación de sesión:** cada login genera un id de sesión nuevo (sin fijación de sesión) y el logout la invalida en el servidor (la cookie antigua deja de valer).
+- **Contraseñas filtradas:** se rechazan las contraseñas conocidas como comprometidas, según defina la especificación.
+- **Sin filtraciones:** ni la contraseña ni el token aparecen en respuestas, errores ni logs.
 - Pendientes BAJO del issue #30 que dependen de F1-04.
 
 ## 8. Pendiente
 
 - Docker no se puede ejecutar en el equipo de QA; la parte Docker solo la cubre el CI.
-- Test intermitente T-1 (registro, ~1 de cada 64 ejecuciones) sin issue propio.
+- Test intermitente T-1 (registro, ~1 de cada 64 ejecuciones): [issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32).
 - Escenarios de fases 2 a 7 (escritorios, organización, segundo cerebro, alimentación, finanzas, identidad digital): **DISEÑADOS, NO PROBABLES AÚN**. Se mantienen los del borrador del PR #4 como base y se detallarán al especificar cada tarea.
 - Seed: no ejecutado en la auditoría.

@@ -73,7 +73,7 @@ Las 9 rechazan el dato inválido contra la BD real:
 | [#24](https://github.com/iarabaxgroup-dev/my-life-os/issues/24) | BAJO | Copias: `--keep 08`, `schemaVersion` vacío, `-i` sin valor, firma del manifest |
 | [#29](https://github.com/iarabaxgroup-dev/my-life-os/issues/29) | BAJO | Logger: claves `cvv`, `iban`, `mfa_code`, `seed`, `salt`; contraseña en URL con `/` |
 | [#30](https://github.com/iarabaxgroup-dev/my-life-os/issues/30) | BAJO | Registro: U+2028/U+2029, puntos para F1-04, token de instalación con varias réplicas |
-| T-1 (sin issue) | BAJO | Test de registro intermitente (encontrado por Code Reviewer): falla ~1 de cada 64 ejecuciones cuando el token real termina en «A» |
+| T-1 ([#32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)) | BAJO | Test de registro intermitente (encontrado por Code Reviewer): falla ~1 de cada 64 ejecuciones cuando el token real termina en «A» |
 | Commit `7dd078b` | BAJO | El mensaje («F1-03 en curso») está desfasado |
 
 ## 6. No ejecutado / no posible
