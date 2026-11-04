@@ -20,6 +20,7 @@ usage() { sed -n '2,14p' "$0"; exit 2; }
 SRC="" IDENTITY=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    # TODO(#24): «-i» sin valor da un error poco claro; validar el argumento.
     -i) IDENTITY="${2:-}"; shift 2 ;;
     -h|--help) usage ;;
     -*) echo "Opción desconocida: $1" >&2; usage ;;
@@ -59,6 +60,8 @@ SRC="$WORK"
 MAN="$SRC/manifest.json"
 field() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$MAN" | head -1; }
 filesum() { sed -n "s/.*\"$1\": *{ *\"sha256\": *\"\([0-9a-f]\{64\}\)\".*/\1/p" "$MAN"; }
+# TODO(#24): rechazar con un mensaje claro un manifiesto sin schemaVersion.
+# TODO(#24): valorar firmar el manifiesto (age no autentica el origen de la copia).
 SCHEMA_VERSION="$(field schemaVersion)"
 for f in db.dump.age uploads.tar.age; do
   want="$(filesum "$f")"
