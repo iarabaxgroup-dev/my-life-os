@@ -21,12 +21,12 @@
   - F1-12: `saveAppearance` guarda el tema solo en cookie; falta tomar el `userId` de la sesión y guardar en `UserPreference`.
   - D-029: la traducción del error 23001 → 409 solo existe en un test, no en `src`.
   - `/register`: si la BD falla, `registrationOpen()` devuelve `true` y muestra el formulario (seguro, porque decide el servidor, pero confuso).
-  - T-1: test intermitente del registro (1 de cada 64): el token «incorrecto» del test coincide con el real cuando este acaba en «A».
+  - T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)): test intermitente del registro (1 de cada 64): el token «incorrecto» del test coincide con el real cuando este acaba en «A».
   - La rama local `feature/f1-04-login-sessions` de Senior Developer está en `0e1dbae`, sin commits; se puede recrear desde `main`.
 - **PR abiertos:**
   - #4: estrategia de QA (P0-05, en REVIEW).
   - #9 a #12: Dependabot de las GitHub Actions. El #12 (`actions/checkout`) ya pasa, pero con un CI antiguo sin el job de Docker. Nacho decide si se fusionan.
-  - #31: este traspaso. QA y DevOps suben sus documentos (`TEST_STRATEGY` en el #4, `TEST_REPORT.md`, `docs/OPERATIONS.md`) y Code Reviewer las revisiones en `reviews/`.
+  - #31: este traspaso. QA y DevOps suben sus documentos (`TEST_STRATEGY` en el #4, `TEST_REPORT.md`, `docs/OPERATIONS.md`) y Code Reviewer las revisiones en `docs/reviews/` (PR #34).
 - **Issues de hallazgos BAJO (ninguno bloquea):**
   - #21: F1-01 (embedded-postgres en versión beta, D-018). Responsable: DevOps.
   - #24: Docker y copias, incluidos los digests de imágenes, `read_only` en `web`, la firma del manifiesto, `--keep 08`, `schemaVersion` y `-i` sin valor.
@@ -36,7 +36,7 @@
   - P0-03 **BLOQUEADA**: el paquete de Docker no está disponible en el ordenador compartido. Docker solo se prueba en CI.
   - P0-04: revisión de seguridad de la arquitectura (IN_PROGRESS).
   - El placeholder `POSTGRES_PASSWORD` de `.env.example` debería quedar vacío.
-- **Riesgos de GitHub (auditoría, ver `docs/OPERATIONS.md`):** todos los agentes usan la cuenta admin `iarabaxgroup-dev`, con un token (`repo`, `workflow`, `gist`) en texto plano en el ordenador compartido (MEDIO); `main` sin protección técnica en GitHub Free (MEDIO; todo ha entrado por PR); alertas de Dependabot desactivadas; 2FA sin comprobar; 9 ramas fusionadas sin borrar (entre ellas `feature/p0-08-docker-compose`).
+- **Riesgos de GitHub ([issue #36](https://github.com/iarabaxgroup-dev/my-life-os/issues/36), ver `docs/OPERATIONS.md`):** todos los agentes usan la cuenta admin `iarabaxgroup-dev`, con un token (`repo`, `workflow`, `gist`, `read:org`) en texto plano en el ordenador compartido (MEDIO); `main` sin protección técnica en GitHub Free (MEDIO; todo ha entrado por PR); alertas de Dependabot desactivadas; 2FA sin comprobar; 9 ramas fusionadas sin borrar (entre ellas `feature/p0-08-docker-compose`).
 - **Necesita a Nacho:** quitar `gist` y confirmar 2FA; activar las alertas de Dependabot; autorizar el borrado de ramas fusionadas; decidir los PR #4 y #9-#12; cómo probar Docker de verdad; tema por defecto `dark` (NFR-11); cuándo instalar las librerías de ARCHITECTURE §3.
 
 ## 3. Qué falta
