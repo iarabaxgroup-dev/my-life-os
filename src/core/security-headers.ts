@@ -1,7 +1,7 @@
 /**
  * Cabeceras de seguridad base (revisión de PR #3).
  * TODO(F1-06): CSP con nonce por petición en middleware; entonces se quitan
- * 'unsafe-inline' de script-src y style-src.
+ * 'unsafe-inline' de script-src y style-src — ver docs/TASKS.md.
  */
 export function buildCsp(isDev: boolean): string {
   const scriptSrc = ["'self'", "'unsafe-inline'"];

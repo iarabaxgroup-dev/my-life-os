@@ -158,6 +158,10 @@ describe("setupToken (D-032)", () => {
   it("sin token, con token incorrecto o de otra longitud → mismo 403, sin crear nada", async () => {
     setup.ensure();
     const msgs: string[] = [];
+    // TODO(F1-03, test intermitente T-1, issue #32): `token().slice(0, -1) + "A"` pretende
+    // ser un token incorrecto, pero si el token real (base64url aleatorio) ya acaba en "A" — 1 de
+    // cada 64 ejecuciones — es idéntico al real, el registro se acepta y el test falla. Pendiente de
+    // corregir (p. ej. cambiar el último carácter por uno distinto al actual); no se toca ahora.
     for (const t of [undefined, "", "x", token().slice(0, -1) + "A", token() + "x"]) {
       const inp = t === undefined ? input() : { ...input(), setupToken: t };
       const e = await register(prisma, inp, log, setup).catch((err: Error) => err);

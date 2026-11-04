@@ -160,7 +160,7 @@ model UserPreference {
   accentColor          String   @default("indigo")
   locale               String   @default("es-ES")
   timezone             String   @default("Europe/Madrid")
-  // FK a Desktop cuando exista (Fase 2).
+  // TODO(Fase 2): FK a Desktop cuando exista el modelo; hoy sin integridad referencial — ver docs/TASKS.md.
   startDesktopId       String?  @db.Uuid
   // CHECK (maxDesktops BETWEEN 1 AND 10) añadido en SQL de la migración.
   maxDesktops          Int      @default(3)
@@ -173,6 +173,7 @@ model UserPreference {
 }
 
 // Solo inserción (D-028). El REVOKE UPDATE/DELETE al rol de la app es F1-16.
+// TODO(F1-16): hoy la tabla sigue siendo modificable por el rol de la app — ver docs/TASKS.md.
 model AuditLog {
   id         String   @id @default(uuid(7)) @db.Uuid
   userId     String?  @db.Uuid
