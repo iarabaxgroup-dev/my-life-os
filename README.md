@@ -6,7 +6,9 @@ Sistema operativo personal: escritorios personalizables con widgets y módulos d
 
 ## Estado
 
-Fase 0 (preparación). La arquitectura, el stack definitivo y el plan de tareas los define Product Manager en `PROJECT_SPEC.md`, `ARCHITECTURE.md` y `TASKS.md`.
+Fase 1 en curso. Hay esqueleto, base de datos, registro del primer usuario, sistema de diseño y login con sesión en base de datos (F1-04, en revisión). Aún no hay protección de rutas, recuperación de contraseña, escritorios ni módulos. El detalle vivo está en `docs/TASKS.md`.
+
+`main` de referencia al abrir esta nota: `cf38a441b0f424ebc039a9819ee211ebea28c69e` (4 nov 2026, 17:15 Europe/Madrid). El PR #31 (documentación de la auditoría) sigue abierto, aprobado y con el CI en verde.
 
 ## Stack propuesto
 

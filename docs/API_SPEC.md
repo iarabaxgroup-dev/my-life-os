@@ -10,16 +10,17 @@ Regla de autorización: recurso de otro Space o usuario → **404** (no revela e
 | POST | /auth/register | Primer usuario (owner) o con `invitationToken`. |
 
 `POST /auth/register` (F1-03, D-031). Recibe `{email, password, displayName, setupToken?, invitationToken?}`. El primer registro exige `setupToken`, que aparece en el log del servidor (D-032). Cualquier campo desconocido da 400.
-- **201:** `{user:{id,email,displayName}}`. La sesión y la cookie llegarán en F1-04.
+- **201:** `{user:{id,email,displayName}}` y cookie `myos_session` (`HttpOnly`, `SameSite=Lax`, `Secure` solo si `APP_URL` es https).
+- **429:** demasiados intentos desde la misma IP (30 por cada 15 minutos, D-033).
 - **403:** `{error:{code:"FORBIDDEN",message:"El registro está cerrado. Necesitas una invitación"}}`. Es la misma respuesta para cualquier rechazo: ya existe un usuario (aunque esté borrado con soft-delete), carrera con otro registro, `setupToken` ausente o incorrecto, o `invitationToken` antes de F1-09.
 - **400:** validación. Nunca devuelve la contraseña.
 - **413:** `PAYLOAD_TOO_LARGE` si el cuerpo pasa de 16 KB, comprobando tanto `Content-Length` como los bytes que llegan.
 - Los emails con dominio internacional (IDN) se aceptan en punycode (`xn--…`), no en Unicode.
 - Que el `Content-Type` no sea JSON (415) se comprobará en el middleware común de F1-06 para todas las mutaciones.
-| POST | /auth/login | email + contraseña → cookie. Rate limit. |
-| POST | /auth/logout | Cierra la sesión actual. |
+| POST | /auth/login | `{email, password}` → `{user}` y cookie. Mismo 401 si el correo no existe o la contraseña no vale. 5 fallos / 15 min → 429 (D-033). |
+| POST | /auth/logout | Cierra la sesión de la cookie. 204 aunque no hubiera sesión. |
 | POST | /auth/recover | email + código de recuperación + nueva contraseña. |
-| GET | /auth/me | Usuario, preferencias, spaces. |
+| GET | /auth/me | Usuario de la cookie y sus spaces. Sin sesión → 401. Preferencias: F1-12. |
 | GET/DELETE | /auth/sessions[/:id] | Listar / cerrar sesiones. |
 | POST | /auth/password | Cambiar contraseña (invalida otras sesiones). |
 | POST | /auth/recovery-codes | Regenerar códigos (se muestran una vez). |

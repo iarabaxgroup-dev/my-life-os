@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/ui/components";
 
@@ -56,8 +57,11 @@ export function RegisterForm() {
         <h1 className="text-2xl font-bold">Cuenta creada</h1>
         <p className="mt-2 text-muted">
           Hola, {state.displayName}. Tu cuenta de administrador y tu espacio personal están listos.
+          La sesión ya está abierta.
         </p>
-        {/* TODO(F1-04): iniciar sesión automáticamente y redirigir al escritorio. */}
+        <Link href="/" className="mt-6 inline-block text-sm font-medium text-accent hover:underline">
+          Ir al inicio
+        </Link>
       </Card>
     );
   }

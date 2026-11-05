@@ -19,8 +19,8 @@ La auditoría de seguridad del 2 nov 2026, hecha sobre `main` en `7dd078b`, est�
 
 ## Pendiente (estado a 4 nov 2026)
 
-- **No implementado todavía:** login, sesiones, protección de rutas, permisos, aislamiento de datos entre usuarios y rate limit (F1-04), y CSRF y CSP con nonce (F1-06). Hasta entonces **no se deben meter datos reales**.
-- **F1-04 debe traer:** rate limit en login y registro, la IP en AuditLog, la comprobación de contraseñas filtradas y la traducción del error 23001 a 409.
+- **No implementado todavía:** protección de rutas, permisos, aislamiento de datos entre usuarios (F1-05) y CSP con nonce (F1-06). Hasta entonces **no se deben meter datos reales**.
+- **F1-04 (en revisión):** login, logout, cookie de sesión, rate limit en login y registro, IP en AuditLog cuando el runtime expone el socket, lista local de contraseñas comunes y traducción del error 23001 a 409. La protección de todas las rutas sigue siendo F1-05.
 - **F1-06** debe fusionarse antes de cualquier PR que muestre contenido de usuarios.
 - **F1-12:** `saveAppearance` tiene que sacar el `userId` de la sesión.
 - **BAJO abiertos:** issues #21, #24, #29, #30 y #32 (test intermitente T-1).

@@ -64,6 +64,25 @@ test.describe.serial("registro del primer usuario (F1-03)", () => {
     await expect(page.getByText("Hola, Nacho.")).toBeVisible();
   });
 
+  test("se puede entrar, salir y volver a entrar", async ({ page }) => {
+    await page.goto("/login");
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(axe.violations).toEqual([]);
+    await page.getByLabel("Correo").fill("nacho@example.test");
+    await page.getByLabel("Contraseña").fill(PW);
+    await page.getByRole("button", { name: "Iniciar sesión" }).click();
+    await expect(page.getByText("Hola, Nacho.")).toBeVisible();
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await expect(page.getByRole("link", { name: "Iniciar sesión" })).toBeVisible();
+    await page.getByRole("link", { name: "Iniciar sesión" }).click();
+    await page.getByLabel("Correo").fill("nacho@example.test");
+    await page.getByLabel("Contraseña").fill("clave-que-no-es-0199");
+    await page.getByRole("button", { name: "Iniciar sesión" }).click();
+    const alert = page.locator("form").getByRole("alert");
+    await expect(alert).toContainText("no son correctos");
+    await expect(alert).not.toContainText("clave-que-no-es-0199");
+  });
+
   test("un segundo registro sin invitación da 403 (API y página)", async ({ page, request }) => {
     const r = await request.post("/api/v1/auth/register", {
       headers,

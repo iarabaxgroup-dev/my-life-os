@@ -1,4 +1,5 @@
 // Solo servidor. Hash de contraseñas con Argon2id (D-003, ARCHITECTURE §6).
+import { randomBytes } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 
 /**
@@ -15,6 +16,21 @@ export const ARGON2_OPTIONS = {
 
 export function hashPassword(password: string): Promise<string> {
   return hash(password, ARGON2_OPTIONS);
+}
+
+/**
+ * Hash de relleno para un correo que no existe. Así el login no responde antes
+ * que cuando el usuario sí está. No corresponde a ninguna cuenta.
+ * 32 bytes aleatorios: no es una contraseña que alguien pueda presentar.
+ */
+let dummyHash: Promise<string> | undefined;
+export function dummyPasswordHash(): Promise<string> {
+  dummyHash ??= hashPassword(randomDummy());
+  return dummyHash;
+}
+
+function randomDummy(): string {
+  return randomBytes(32).toString("base64url");
 }
 
 /** Lo usará el login (F1-04). Nunca lanza por un hash mal formado: devuelve false. */

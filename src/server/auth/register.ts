@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ForbiddenError, ValidationError } from "@/core/errors";
 import { logger as defaultLogger, type Logger } from "@/core/logger";
 import { hasNoControlChars, isCleanDisplayText } from "@/core/validation/text";
+import { isCommonPassword } from "./common-passwords";
 import { hashPassword } from "./password";
 import { setupTokenStore, type SetupTokenStore } from "./setup-token";
 
@@ -71,13 +72,14 @@ export function parseRegisterInput(input: unknown): RegisterInput {
  * Exige el `setupToken` de un solo uso (D-032), que se invalida dentro de la misma
  * transacción que crea el usuario.
  *
- * No crea sesión: TODO(F1-04).
+ * No crea la sesión: la ruta lo hace después, para poder poner la cookie (F1-04).
  */
 export async function registerFirstUser(
   db: PrismaClient,
   input: unknown,
   log: Logger = defaultLogger,
   setup: SetupTokenStore = setupTokenStore,
+  ctx: { ip?: string | null } = {},
 ): Promise<RegisteredUser> {
   const data = parseRegisterInput(input);
 
@@ -99,6 +101,10 @@ export async function registerFirstUser(
   if (!setup.matches(data.setupToken)) {
     log.warn("auth.register.rejected", { reason: "setup_token_invalid" });
     throw new ForbiddenError(REGISTRATION_CLOSED);
+  }
+
+  if (isCommonPassword(data.password)) {
+    throw new ValidationError("Elige una contraseña menos común");
   }
 
   const passwordHash = await hashPassword(data.password);
@@ -129,7 +135,6 @@ export async function registerFirstUser(
           data: { spaceId: space.id, userId: user.id, role: "owner" },
         });
         await tx.userPreference.create({ data: { userId: user.id } });
-        // TODO(D-023/F1-04): guardar la IP del cliente resuelta según TRUSTED_PROXY.
         await tx.auditLog.create({
           data: {
             userId: user.id,
@@ -137,6 +142,7 @@ export async function registerFirstUser(
             action: "auth.register",
             entityType: "User",
             entityId: user.id,
+            ip: ctx.ip ?? null,
             metadata: { firstUser: true },
           },
         });

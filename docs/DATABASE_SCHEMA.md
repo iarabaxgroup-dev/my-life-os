@@ -92,6 +92,8 @@ Home: `Appliance`, `Warranty`, `Invoice` (FileObject), `Repair`, `MaintenanceTas
 Trips: `Trip`, `Destination`, `ItineraryItem`, `Booking`, `Accommodation`, `TransportLeg`, `PackingList` (reutiliza ShoppingList genérica), fotos vía FileObject, presupuesto vía Budget.
 
 ## 10. Integridad y migraciones
+
+En `prisma/schema.prisma` hay 12 modelos de Fase 1 (esta sección 1, más `Notification` y `NotificationPreference` de la sección 8). PostgreSQL añade la tabla interna `_prisma_migrations`: quien cuente tablas en `public` verá 13. Las secciones 2 a 7 y 9 son diseño futuro y todavía no tienen migración.
 - FKs con `ON DELETE CASCADE` desde Space; `SET NULL` para categorías.
 - Migraciones Prisma versionadas; ninguna migración destructiva sin copia previa y aprobación (regla del equipo).
 - Seeds idempotentes.

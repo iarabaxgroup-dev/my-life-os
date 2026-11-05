@@ -27,6 +27,14 @@ afterAll(async () => {
 let printed: string[] = [];
 let setup: SetupTokenStore;
 const token = () => printed.at(-1)?.split(": ").at(-1) ?? "";
+/** Misma longitud y otro último carácter: `slice + "A"` coincide 1 de cada 64 (issue #32). */
+function differentToken(value: string): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const last = value.at(-1) ?? "";
+  const index = alphabet.indexOf(last);
+  const next = alphabet[(index + 1) % alphabet.length] ?? "B";
+  return value.slice(0, -1) + next;
+}
 /** Llama al servicio añadiendo el setupToken válido salvo que la entrada ya traiga uno. */
 const registerFirstUser = (p: PrismaClient, inp: Record<string, unknown>, l = log) => {
   setup.ensure();
@@ -155,10 +163,19 @@ describe("setupToken (D-032)", () => {
     expect(token()).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
+  it("una contraseña común se rechaza con 400 y no crea el usuario", async () => {
+    setup.ensure();
+    await expect(
+      register(prisma, { ...input(), password: "password123456", setupToken: token() }, log, setup),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(await prisma.user.count()).toBe(0);
+    expect(setup.peek()).not.toBeNull();
+  });
+
   it("sin token, con token incorrecto o de otra longitud → mismo 403, sin crear nada", async () => {
     setup.ensure();
     const msgs: string[] = [];
-    for (const t of [undefined, "", "x", token().slice(0, -1) + "A", token() + "x"]) {
+    for (const t of [undefined, "", "x", differentToken(token()), token() + "x"]) {
       const inp = t === undefined ? input() : { ...input(), setupToken: t };
       const e = await register(prisma, inp, log, setup).catch((err: Error) => err);
       expect(e).toBeInstanceOf(ForbiddenError);

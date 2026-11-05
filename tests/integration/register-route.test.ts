@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { hashSessionToken } from "@/server/auth/session";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startTestDatabase, type TestDatabase } from "../helpers/embedded-pg";
 
@@ -106,6 +107,13 @@ describe("POST /api/v1/auth/register", () => {
       req({ email: "Owner@B.test", password: PW, displayName: "Owner", setupToken: setupToken() }),
     );
     expect(r1.status).toBe(201);
+    const cookie = r1.headers.get("set-cookie") ?? "";
+    expect(cookie.toLowerCase()).toContain("httponly");
+    expect(cookie.toLowerCase()).toContain("samesite=lax");
+    const sessionToken = /myos_session=([^;]+)/.exec(cookie)?.[1] ?? "";
+    const stored = await prisma.session.findFirstOrThrow();
+    expect(stored.tokenHash).toBe(hashSessionToken(decodeURIComponent(sessionToken)));
+    expect(stored.tokenHash).not.toBe(sessionToken);
     const j1 = await r1.json();
     expect(j1.user).toMatchObject({ email: "owner@b.test", displayName: "Owner" });
     expect(JSON.stringify(j1)).not.toMatch(/argon2|passwordHash/);
