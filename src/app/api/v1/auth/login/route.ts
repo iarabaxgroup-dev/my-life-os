@@ -8,7 +8,7 @@ import { sanitizeUserAgent } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { clientIpFrom } from "@/server/http/request-ip";
 import { readJsonBody } from "@/server/http/read-json";
-import { assertSameOrigin } from "@/server/http/same-origin";
+import { assertApiMutation } from "@/server/http/same-origin";
 
 export const runtime = "nodejs";
 
@@ -16,7 +16,7 @@ export const runtime = "nodejs";
 export async function POST(req: Request): Promise<NextResponse> {
   const env = getEnv();
   try {
-    assertSameOrigin(req.headers, env.APP_URL);
+    assertApiMutation(req.headers, env.APP_URL);
     const body = await readJsonBody(req);
     const ip = clientIpFrom(req.headers, env.TRUSTED_PROXY);
     const result = await loginUser(prisma, body, {

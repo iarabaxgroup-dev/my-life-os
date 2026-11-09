@@ -1,25 +1,108 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ACCESS_GATE_PATH, edgeDecision } from "@/server/auth/route-policy";
+import { buildCsp, generateNonce, HSTS_VALUE, baseSecurityHeaders } from "@/core/security-headers";
+import { ACCESS_GATE_PATH, edgeDecision, normalizePath } from "@/server/auth/route-policy";
 import { denyUnauthenticated } from "@/server/auth/route-guard";
 import { sessionTokenFromRequest } from "@/server/auth/session-cookie";
+import { evaluateApiMutation, isGuardedApiMutation } from "@/server/http/mutation-guard";
 
 /**
- * F1-05. Next 15 ejecuta el middleware en Edge, sin Prisma. Aquí solo se mira la
- * forma del token. Si la forma es válida, se reescribe a la puerta Node, que lee
- * la sesión en la base. Las rutas públicas (inicio, login, registro, catálogo y
- * auth) siguen. No se fía de un userId del cliente.
+ * F1-05: sin cookie de forma válida, la página privada va a /login y la API privada
+ * responde 401. Con forma válida, reescribe a la puerta Node. No usa Prisma.
+ * F1-06: genera el nonce, borra la CSP y el path interno que haya mandado el cliente,
+ * y aplica el mismo criterio CSRF que los handlers de login, registro y logout.
  */
-export function middleware(req: NextRequest) {
-  const decision = edgeDecision(req.nextUrl.pathname, sessionTokenFromRequest(req));
-  if (decision.kind === "next") return NextResponse.next();
-  if (decision.kind === "deny") return denyUnauthenticated(req, decision.surface);
 
-  const headers = new Headers(req.headers);
-  headers.set("x-mylifeos-path", decision.pathname);
-  const url = req.nextUrl.clone();
-  url.pathname = ACCESS_GATE_PATH;
-  url.search = "";
-  return NextResponse.rewrite(url, { request: { headers } });
+function appIsHttps(appUrl: string | undefined): boolean {
+  if (!appUrl) return false;
+  try {
+    return new URL(appUrl).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Copia la petición y quita lo que el cliente no puede fijar.
+ * `x-mylifeos-path` no se quita en la puerta: el rewrite vuelve a entrar en este
+ * middleware y esa segunda pasada tiene que conservar el path que puso la primera.
+ * En el resto de rutas sí se quita, y la rama `verify` lo vuelve a escribir.
+ */
+function forwardRequestHeaders(incoming: Headers, pathname: string): Headers {
+  const headers = new Headers(incoming);
+  const drop: string[] = [];
+  const keepPath = normalizePath(pathname) === ACCESS_GATE_PATH;
+  headers.forEach((_, key) => {
+    const name = key.toLowerCase();
+    if (
+      name === "content-security-policy" ||
+      name === "content-security-policy-report-only" ||
+      name === "x-nonce" ||
+      name.startsWith("x-middleware-") ||
+      (name === "x-mylifeos-path" && !keepPath)
+    ) {
+      drop.push(key);
+    }
+  });
+  for (const key of drop) headers.delete(key);
+  return headers;
+}
+
+function applyDocumentHeaders(headers: Headers, csp: string, https: boolean): void {
+  headers.set("Content-Security-Policy", csp);
+  for (const header of baseSecurityHeaders()) headers.set(header.key, header.value);
+  if (https) headers.set("Strict-Transport-Security", HSTS_VALUE);
+}
+
+function mutationRejected(
+  verdict: { status: number; code: string; message: string },
+  csp: string,
+  https: boolean,
+): NextResponse {
+  const res = NextResponse.json(
+    { error: { code: verdict.code, message: verdict.message } },
+    { status: verdict.status },
+  );
+  res.headers.set("Cache-Control", "no-store");
+  applyDocumentHeaders(res.headers, csp, https);
+  return res;
+}
+
+export function middleware(req: NextRequest) {
+  const nonce = generateNonce();
+  const isDev = process.env.NODE_ENV !== "production";
+  const csp = buildCsp(isDev, nonce);
+  const https = appIsHttps(process.env.APP_URL);
+  const requestHeaders = forwardRequestHeaders(req.headers, req.nextUrl.pathname);
+  // Next lee el nonce de esta CSP de la petición y lo pone en sus scripts.
+  // El valor lo acabamos de generar: el de la petición entrante ya no está.
+  requestHeaders.set("content-security-policy", csp);
+
+  const appUrl = process.env.APP_URL ?? "";
+  if (isGuardedApiMutation(req.nextUrl.pathname, req.method)) {
+    const verdict = evaluateApiMutation(requestHeaders, appUrl);
+    if (!verdict.ok) return mutationRejected(verdict, csp, https);
+  }
+
+  const decision = edgeDecision(req.nextUrl.pathname, sessionTokenFromRequest(req));
+  if (decision.kind === "deny") {
+    const res = denyUnauthenticated(req, decision.surface);
+    applyDocumentHeaders(res.headers, csp, https);
+    return res;
+  }
+
+  if (decision.kind === "verify") {
+    requestHeaders.set("x-mylifeos-path", decision.pathname);
+    const url = req.nextUrl.clone();
+    url.pathname = ACCESS_GATE_PATH;
+    url.search = "";
+    const res = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+    applyDocumentHeaders(res.headers, csp, https);
+    return res;
+  }
+
+  const res = NextResponse.next({ request: { headers: requestHeaders } });
+  applyDocumentHeaders(res.headers, csp, https);
+  return res;
 }
 
 export const config = {

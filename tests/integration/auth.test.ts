@@ -68,6 +68,7 @@ function request(path: string, body: unknown, extra: Record<string, string> = {}
   const headers = new Headers({
     "content-type": "application/json",
     origin: APP,
+    host: new URL(APP).host,
     "x-requested-with": "myos",
     "x-forwarded-for": "198.51.100.50, 198.51.100.51",
     "user-agent": "TestAgent/1.0",
@@ -203,6 +204,23 @@ describe("login, logout y sesión (F1-04)", () => {
       }),
     );
     expect(forged.status).toBe(403);
+    expect(await readSession(prisma, first.token)).not.toBeNull();
+
+    const notJson = await logout(
+      request("/api/v1/auth/logout", undefined, {
+        "content-type": "text/plain",
+        cookie: `${SESSION_COOKIE}=${first.token}`,
+      }),
+    );
+    expect(notJson.status).toBe(415);
+    expect(await readSession(prisma, first.token)).not.toBeNull();
+    const wrongHost = await logout(
+      request("/api/v1/auth/logout", undefined, {
+        host: "evil.test",
+        cookie: `${SESSION_COOKIE}=${first.token}`,
+      }),
+    );
+    expect(wrongHost.status).toBe(403);
     expect(await readSession(prisma, first.token)).not.toBeNull();
 
     const gone = await logout(
@@ -391,10 +409,12 @@ describe("login, logout y sesión (F1-04)", () => {
     const headers = new Headers({
       "content-type": "application/json",
       origin: APP,
+      host: new URL(APP).host,
       "x-requested-with": "myos",
       "x-forwarded-for": "198.51.100.77",
       "x-myos-socket-ip": "198.51.100.77",
       "x-myos-socket-mac": "forged",
+      "x-forwarded-host": "evil.test",
     });
     const res = await login(
       new Request(`${APP}/api/v1/auth/login`, {

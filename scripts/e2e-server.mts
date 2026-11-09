@@ -66,11 +66,17 @@ execFileSync(path.resolve("node_modules/.bin/prisma"), ["migrate", "deploy"], {
   stdio: "inherit",
 });
 
+const production = process.env.E2E_PRODUCTION === "1";
 const next = spawn(
   path.resolve("node_modules/.bin/next"),
-  ["dev", "-H", "127.0.0.1", "-p", appPort],
+  [production ? "start" : "dev", "-H", "127.0.0.1", "-p", appPort],
   {
-    env: { ...process.env, DATABASE_URL: url, PWNED_RANGE_URL: pwned.url, NODE_ENV: "development" },
+    env: {
+      ...process.env,
+      DATABASE_URL: url,
+      // En producción el esquema solo admite el host oficial. Estas pruebas no registran.
+      ...(production ? { NODE_ENV: "production" } : { NODE_ENV: "development", PWNED_RANGE_URL: pwned.url }),
+    },
     stdio: ["inherit", "pipe", "inherit"],
   },
 );

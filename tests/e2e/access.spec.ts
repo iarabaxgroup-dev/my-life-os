@@ -25,7 +25,12 @@ test("sin sesión, una ruta privada vuelve al login y la API no dice si el recur
   expect(body).not.toContain("Espacio");
 
   const logout = await request.post("/api/v1/auth/logout", {
-    headers: { origin: "http://127.0.0.1:3100", "x-requested-with": "myos" },
+    headers: {
+      origin: "http://127.0.0.1:3100",
+      "content-type": "application/json",
+      "x-requested-with": "myos",
+    },
+    data: "{}",
   });
   expect(logout.status()).toBe(204);
 
