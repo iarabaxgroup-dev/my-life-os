@@ -74,15 +74,26 @@ Las 9 rechazan el dato inválido contra la BD real:
 | [#29](https://github.com/iarabaxgroup-dev/my-life-os/issues/29) | BAJO | Logger: claves `cvv`, `iban`, `mfa_code`, `seed`, `salt`; contraseña en URL con `/` |
 | [#30](https://github.com/iarabaxgroup-dev/my-life-os/issues/30) | BAJO | Registro: U+2028/U+2029, puntos para F1-04, token de instalación con varias réplicas |
 | T-1 ([#32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)) | BAJO | Test de registro intermitente (encontrado por Code Reviewer): falla ~1 de cada 64 ejecuciones cuando el token real termina en «A» |
+
+**Errata (9 nov 2026).** La fila T-1 de arriba se conserva tal cual se escribió. La proporción correcta es **1 de cada 16**, no 1 de cada 64: el último carácter de un token de 32 bytes en base64url solo codifica 4 bits, así que el final «A» ocurre 1/16. No se añaden métricas ni hechos nuevos. La corrección del test está fusionada (PR #47, `bc5a31e`). La nota de que el PostgreSQL de aquellas pruebas era temporal, y de que Docker no se ejecutó en local, sigue en la sección 6.
+
 | Commit `7dd078b` | BAJO | El mensaje («F1-03 en curso») está desfasado |
 
 ## 6. No ejecutado / no posible
 
-- Docker en local (solo CI).
-- Login, sesiones, protección de rutas y aislamiento entre usuarios: **F1-04 no tiene código**.
+- Docker en local (solo CI). El PostgreSQL de las pruebas de esta auditoría era temporal; no hubo Docker propio.
+- Login, sesiones, protección de rutas y aislamiento entre usuarios: en la fecha de esta sección, **F1-04 no tenía código**. Esa frase se conserva. El estado posterior está en la sección 8 y no reescribe esta.
 - Seed.
 
-## 7. Estado final
+## 7. Estado final de la auditoría del 2 nov, sobre `7dd078b`
 
-- El código de `main` (`7dd078b`) está **VALIDADO**.
-- La aplicación **NO está lista para datos reales** hasta que F1-04 (login y sesiones) esté implementado y validado.
+- El código de `main` (`7dd078b`) quedó **VALIDADO** en aquella auditoría.
+- Aquella conclusión no describe `main` al 9 nov 2026. Ver la sección 8.
+
+## 8. Cierre documental del 9 nov 2026 (sin pruebas nuevas de PM)
+
+PM no ha vuelto a ejecutar la suite. Lo que sigue remite a fuentes ya escritas.
+
+- F1-04 y F1-05 están en `main` (`862e7e1`). Sus veredictos publicados son los de los PR #48 y #49. No se repiten aquí como una corrida nueva.
+- F1-06, PR #50, no está integrado. QA conservó pruebas propias del árbol `cc806b3` y dejó el CI sin jobs. El informe y el paquete están en [`cierre/2026-11-09/fuentes/`](cierre/2026-11-09/fuentes/). El registro de hashes está en [`REGISTRO.md`](cierre/2026-11-09/REGISTRO.md). Esas cifras no son una ejecución de este cierre.
+- La aplicación **no está en condiciones de datos reales**. Producción local de aquellas pruebas no es un despliegue. Las capturas finales y la auditoría nueva siguen pendientes.

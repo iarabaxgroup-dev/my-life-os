@@ -2,6 +2,8 @@
 
 **Decidido el 9 nov 2026.** PM aceptó la opción B como [D-033](../DECISIONS.md). El código de F1-04 la aplica. F1-04 no está COMPLETED: faltan la revisión de CR, la de QA y el merge.
 
+Nota de cierre del mismo día, sin cambiar la decisión: esa frase es del momento en que se aceptó. F1-04 quedó después COMPLETED en el PR #48.
+
 ## Decisión
 
 Cada cuenta guarda solo el hash Argon2id y una marca:

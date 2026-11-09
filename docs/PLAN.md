@@ -1,6 +1,8 @@
 # MY LIFE OS — Plan técnico conjunto (respuesta a §26 del encargo)
 Borrador de Product Manager para revisión interna · 2 nov 2026
 
+> **Estado al cierre documental del 9 nov 2026.** Este plan no se reescribe. El estado vigente de tareas, PR y parada está en [`HANDOFF.md`](HANDOFF.md) y en [`cierre/2026-11-09/REGISTRO.md`](cierre/2026-11-09/REGISTRO.md). `docs/OPERATIONS.md` de esta rama sigue siendo el del 4 nov. La entrega de DevOps, pendiente de integración, es el [PR #51](https://github.com/iarabaxgroup-dev/my-life-os/pull/51) (`7b2f93f8148de389db69a4090df7517d05ad9d13`).
+
 1. **Viabilidad**: viable a coste cero en local. Ver ARCHITECTURE §1 (riesgos y mitigaciones).
 2. **Arquitectura propuesta**: ARCHITECTURE §2, §5-§11.
 3. **Stack definitivo**: ARCHITECTURE §3 (cambios justificados sobre el propuesto: react-grid-layout para la rejilla, auth propia, exceljs, FullCalendar, Tiptap, pnpm).
