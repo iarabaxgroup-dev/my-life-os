@@ -16,7 +16,7 @@ El 9 nov 2026 se quitó la fila de `tests/integration/register.test.ts` (T-1, is
 | `src/middleware.ts` | `middleware` | Edge: sin cookie válida redirige o responde 401. Con forma de token reescribe a la puerta Node. No usa Prisma | F1-05, en revisión |
 | `src/app/acceso-interno/route.ts` | puerta | Node: `readSession`. No es un endpoint de producto y no devuelve datos de cuenta | F1-05, en revisión |
 | `src/server/auth/access.ts` | `requireSpaceAccess` | Membresía, rol de la base, 404 o 403. `assertSameSpace` para `space`, `file` y `notification` | F1-05, en revisión |
-| `src/server/auth/account-state.ts` | transiciones | Funciones internas, sin ruta. La API pública es la propuesta D-035 | Propuesta |
+| `src/server/auth/account-state.ts` | transiciones | Funciones internas, sin ruta ni script. D-035 acepta ese alcance; la operación de producto queda diferida y no es de F1-08 | D-035 |
 | `prisma/migrations/20261109180000_revoke_sessions_on_account_transition` | trigger | No está en el modelo de Prisma. `migrate diff` de la base ya migrada hacia el esquema sale vacío y no propone borrarlo. No hace falta otra migración | F1-05 |
 | `src/server/db/index.ts` | cabecera | No hay listados de dominio. El conteo del registro NO filtra `deletedAt` (D-031). El 23001 ya lo traduce `toHttpError` | Hecho en lo que existe |
 | `src/server/auth/login.ts` | carrera con la baja | Relee la cuenta con `FOR UPDATE` antes de crear la sesión. El Space personal borrado no se audita | F1-05, en revisión |

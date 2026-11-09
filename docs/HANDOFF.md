@@ -4,7 +4,7 @@
 **Retoma parcial T-1:** lunes 9 nov 2026. Nacho autorizó solo la corrección del test intermitente T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)). Ese arreglo está fusionado.
 **Retoma F1-04:** lunes 9 nov 2026, 14:21 (hora de Madrid). Nacho autoriza continuar. `main` incluye T-1 en `bc5a31ec60ef3bcbd4652c387b77a8d9291b8867` (PR #47, squash). QA-28-5 quedó cerrado con D-033 ([propuesta](proposals/QA-28-5-normalizacion-contrasenas.md)).
 **F1-04 fusionado:** lunes 9 nov 2026. Squash `8382abff0411d2ba2f9f5825341eac025f40fdca` desde el head `3fa2d769147ea94f5032cb8f1f1d158e787d12fa` (PR #48). CR APROBADO con observaciones (review 5828562917) y QA VALIDADO (comentario 6744589026) sobre ese head. CI verde: run 42646589060 (420 tests, 25 e2e). QA comprobó el log de CI, incluida la restauración, y no ejecutó Docker en local. Se conservan el rechazo de `a66cbcf` y `812b2c0` y el fallo e2e de CI en `a2e4cd211d36` (run 42641215146). D-034, si nadie presenta la cookie, no quedó resuelto en F1-04. La rama `cursor/f1-04-login-sessions-4fb7` fue una excepción del entorno; no se reutiliza.
-**F1-05 en revisión:** mismo día, PR #49, rama nueva `cursor/f1-05-route-isolation-ff3e`. El entorno impone `cursor/*` y no acepta `feature/*`; no se elude ni se trabaja sobre `main`. No está COMPLETED. La propuesta de API de baja es [D-035](proposals/D-035-transiciones-cuenta.md) y sigue en borrador.
+**F1-05 en revisión:** mismo día, PR #49, rama nueva `cursor/f1-05-route-isolation-ff3e`. El entorno impone `cursor/*` y no acepta `feature/*`; no se elude ni se trabaja sobre `main`. No está COMPLETED. [D-035](proposals/D-035-transiciones-cuenta.md) es decisión de alcance aceptada (9 nov 2026, 16:57, Londres): invariante en la base y coordinación con el login, sin API ni script. No es aprobación técnica. Actor, permisos, cuerpos, rutas y operaciones de producto quedan diferidos y no son de F1-08.
 **Actualizado:** 9 nov 2026, con el cierre de F1-04 y el estado de F1-05. La auditoría del 2 nov no se reescribe: [`AUDIT_2026-11-02.md`](AUDIT_2026-11-02.md). El código a medias sigue marcado con `TODO(<tarea>)` (ver §2).
 
 ## 1. Terminado (en `main`)
@@ -22,12 +22,12 @@
 ## 2. A medias o abierto
 - **Código a medias** (marcado con comentarios `TODO(<tarea>)` en el [PR #37](https://github.com/iarabaxgroup-dev/my-life-os/pull/37), sin cambiar lógica; fichero y línea de cada uno en `docs/DEV_NOTES.md`):
   - **F1-04 está en `main`.** El caso de D-034 que nadie observa no formaba parte de ese merge.
-  - **F1-05 (en revisión, no COMPLETED):** protección de rutas, `requireSpaceAccess` y revocación al cambiar `status` o `deletedAt`. **No hay que meter datos reales** hasta cerrar F1-05 y F1-06. No hay API de baja (D-035, borrador).
+  - **F1-05 (en revisión, no COMPLETED):** protección de rutas, `requireSpaceAccess` y revocación al cambiar `status` o `deletedAt`. **No hay que meter datos reales** hasta cerrar F1-05 y F1-06. D-035 acepta el alcance sin API de baja. El caso sin observación no es una limitación residual; CR y QA siguen la verificación.
   - **F1-09:** no se aceptan invitaciones. La IP de auditoría del registro y del login ya se rellena en la rama de F1-04 (D-023).
   - **F1-06:** CSRF solo con Origin exacto y `X-Requested-With` en registro, login y logout; falta el middleware común. La CSP sigue con `'unsafe-inline'`, sin nonce.
   - **F1-12:** la apariencia solo se guarda en cookies. La sesión ya existe, pero `setAppearance` todavía no la usa.
   - **D-029:** un borrado directo sigue chocando con Restrict; `toHttpError` responde 409 también si el 23001 llega como P2010 (`meta.code`). No hay listados de dominio. El conteo del registro no filtra `deletedAt` (D-031). Si la página de registro no puede leer la BD, no enseña el formulario.
-  - **D-034:** leer una sesión de una cuenta inactiva sigue revocando las suyas (F1-04). F1-05 añade el trigger: el cambio de `status` o `deletedAt` las borra aunque nadie presente la cookie. Sigue sin API de baja (D-035).
+  - **D-034:** leer una sesión de una cuenta inactiva sigue revocando las suyas (F1-04). F1-05 añade el trigger: el cambio de `status` o `deletedAt` las borra aunque nadie presente la cookie. D-035 acepta ese alcance, sin API. La verificación técnica sigue pendiente.
   - **F1-16:** AuditLog sigue siendo modificable. **Fase 2:** `startDesktopId` sin FK hasta que exista Desktop.
   - **T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)):** fusionado el 9 nov 2026 (PR #47, `bc5a31e`). `slice(0,-1)+"A"` coincidía con el token real cuando este acababa en «A»; en un token de 32 bytes en base64url eso ocurre 1 de cada 16 (el último carácter solo codifica 4 bits), no 1 de cada 64. El candidato nuevo cambia ese carácter («A»→«B», cualquier otro→«A») y el rechazo se comprueba con finales fijos, sin azar.
   - **Ramas:** `feature/f1-04-login-sessions` no se reutiliza. `cursor/f1-04-login-sessions-4fb7` fue la excepción del PR #48 y ya está fusionada. F1-05 va en `cursor/f1-05-route-isolation-ff3e` (el entorno no acepta `feature/*`).
@@ -59,7 +59,7 @@
    - Páginas fuera de la lista pública, sin sesión válida, redirigen a `/login`. La API privada responde 401 genérico.
    - `requireSpaceAccess` / `assertSameSpace`: otro Space o un id ajeno → 404, sin escribir.
    - Trigger: cambiar `status` o `deletedAt` borra las sesiones en la misma transacción. El login bloquea la fila y solo crea sesión si el contrato de F1-04 lo permite.
-   - No hay ruta de baja. La propuesta D-035 está en borrador. No se empieza F1-06 ni F1-08.
+   - No hay ruta ni script de baja. D-035 acepta ese alcance (16:57, Londres) y no asigna la operación de producto a F1-08. No se empieza F1-06 ni F1-08.
 
 T-1 (issue #32) no forma parte de F1-04. Ya está fusionado (PR #47).
 
