@@ -1,9 +1,13 @@
-// Login (F1-04). Mensaje único (D-028). La contraseña no se normaliza (QA-28-5, pendiente de PM).
+// Login (F1-04, D-028, D-033). Una sola política, la que está guardada en la cuenta.
 import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { RateLimitError, UnauthenticatedError, ValidationError } from "@/core/errors";
 import { logger as defaultLogger, type Logger } from "@/core/logger";
-import { DUMMY_PASSWORD_HASH, verifyPassword } from "./password";
+import {
+  checkStoredPassword,
+  passwordRejectionMessage,
+  rejectedByAllPolicies,
+} from "./password-policy";
 import { emailSchema, passwordSchema } from "./register";
 import {
   decrementRateLimit,
@@ -15,7 +19,7 @@ import {
 } from "./rate-limit";
 import { createSession, sanitizeUserAgent, type CreatedSession } from "./session";
 
-/** Misma regla que el registro: sin recortar y sin NFC. Ver docs/proposals/QA-28-5-normalizacion-contrasenas.md. */
+/** El tope de abuso es el de la cadena recibida. La política de la cuenta se aplica después. */
 export const loginSchema = z.strictObject({
   email: emailSchema,
   password: passwordSchema,
@@ -33,6 +37,18 @@ export interface LoginResult {
 export function parseLoginInput(input: unknown): LoginInput {
   const r = loginSchema.safeParse(input);
   if (!r.success) throw ValidationError.fromZod(r.error.issues, "Datos de acceso no válidos");
+  // Si ninguna política podría aceptar la cadena, el 400 no depende de la cuenta.
+  if (rejectedByAllPolicies(r.data.password)) {
+    throw new ValidationError("Datos de acceso no válidos", {
+      details: [
+        {
+          path: ["password"],
+          code: "custom",
+          message: passwordRejectionMessage(r.data.password),
+        },
+      ],
+    });
+  }
   return r.data;
 }
 
@@ -67,7 +83,12 @@ export async function loginUser(
     }
   }
 
-  const passwordOk = await verifyPassword(user?.passwordHash ?? DUMMY_PASSWORD_HASH, data.password);
+  // Marca ausente o distinta de raw/nfc: un solo verify de relleno, sin probar las dos formas.
+  const passwordOk = await checkStoredPassword(
+    user?.passwordHash ?? "",
+    data.password,
+    user ? user.passwordNormalization : null,
+  );
   const allowed =
     user !== null && user.deletedAt === null && user.status === "active" && passwordOk;
   if (!allowed || !user) {
@@ -88,6 +109,7 @@ export async function loginUser(
   const session = await db.$transaction(async (tx) => {
     await decrementRateLimit(tx, ipKey, now);
     if (userKey) await decrementRateLimit(tx, userKey, now);
+    // D-033: entrar no cambia la marca raw/nfc. El cambio de contraseña (F1-08) pondrá nfc.
     await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: now } });
     const created = await createSession(tx, {
       userId: user.id,

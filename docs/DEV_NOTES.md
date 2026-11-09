@@ -15,7 +15,7 @@ El 9 nov 2026 se quitó la fila de `tests/integration/register.test.ts` (T-1, is
 | `src/app/login/page.tsx` | escritorio | Tras entrar no hay app shell al que ir | F1-11 |
 | `src/server/db/index.ts` | cabecera | Los listados no filtran `deletedAt` y no hay servicio de baja. El 23001 ya lo traduce `toHttpError`. El conteo del registro NO filtra `deletedAt` (D-031) | F1-05 |
 | `src/server/auth/login.ts` | rutas privadas | Una sesión caducada no se lee; nadie redirige todavía las páginas privadas | F1-05 |
-| `src/server/auth/password.ts` | NFC | No se normaliza. Propuesta abierta: `docs/proposals/QA-28-5-normalizacion-contrasenas.md` | QA-28-5 |
+| `src/server/auth/password-policy.ts` | F1-08 | El login no cambia una marca `raw`. Al cambiar la contraseña hay que guardarla como `nfc` (D-033) | F1-08 |
 | `prisma/schema.prisma` | `UserPreference.startDesktopId` | Sin FK hasta que exista `Desktop` | Fase 2 |
 | `prisma/schema.prisma` | `AuditLog` | Sigue siendo modificable; falta REVOKE UPDATE/DELETE | F1-16 |
 

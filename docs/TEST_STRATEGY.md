@@ -65,12 +65,12 @@ Tras la corrección se vuelve a probar y se ejecuta la regresión.
 
 ## 7. Plan de QA para F1-04 (login y sesiones) — DISEÑADO, NO PROBABLE AÚN
 
-F1-04 no está fusionado en `main`. Actualización 9 nov 2026 (rama en borrador, sin CR ni QA): hay login, logout, cookie, rate limit, IP y comprobación por prefijo. QA-28-5 **no** está implementado: registro y login conservan los bytes exactos de la contraseña ([propuesta](proposals/QA-28-5-normalizacion-contrasenas.md)). La protección de rutas y el aislamiento siguen en F1-05; la CSP con nonce y el CSRF común, en F1-06. Cuando se revise, QA exigirá:
+F1-04 no está fusionado en `main`. Actualización 9 nov 2026 (PR #48, sin CR ni QA): hay login, logout, cookie, rate limit, IP, comprobación por prefijo y D-033 (`raw`/`nfc`). La protección de rutas y el aislamiento siguen en F1-05; la CSP con nonce y el CSRF común, en F1-06. Cuando se revise, QA exigirá:
 
 - **Login y cierre de sesión:** credenciales correctas, incorrectas, usuario inexistente (mismo mensaje y tiempo similar).
 - **Traducción 23001 → 409 (D-029):** test que demuestre que borrar un usuario/Space con dependencias no devuelve un 500 ni un error en bruto de PostgreSQL, sino 409.
 - **Limitación de intentos:** N fallos bloquean; el contador se reinicia como indique la especificación.
-- **Contraseñas Unicode (QA-28-5):** una contraseña registrada en NFC debe funcionar al introducirla en NFD y viceversa, de forma coherente con el registro.
+- **Contraseñas Unicode (QA-28-5, D-033):** un alta nueva (NFC) entra igual en NFC o en NFD. Una cuenta `raw` solo entra con la forma exacta, sin fallback y sin cambiar de marca al iniciar sesión.
 - **Caducidad de sesión:** la sesión caducada redirige al login y no da acceso a la API.
 - **Protección de rutas:** sin sesión no se accede a nada privado, ni en la UI ni en la API.
 - **Aislamiento entre usuarios (IDOR):** el usuario B no puede leer, editar ni borrar nada de A cambiando IDs; esperado 404 y BD sin cambios.

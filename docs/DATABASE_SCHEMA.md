@@ -6,7 +6,7 @@ Convenciones: ids `uuid` (v7, ordenables) · `createdAt`, `updatedAt` en todas �
 ## 1. Identidad, espacios y seguridad (Fase 1)
 | Tabla | Campos clave | Notas |
 |---|---|---|
-| User | id, email (único, citext), passwordHash, displayName, avatarFileId?, instanceRole (`admin`/`user`), status, lastLoginAt | Hash Argon2id. |
+| User | id, email (único, citext), passwordHash, passwordNormalization (`raw`/`nfc`, default `raw`), displayName, avatarFileId?, instanceRole (`admin`/`user`), status, lastLoginAt | Hash Argon2id. D-033: la marca dice si el hash es del UTF-8 exacto o de la forma NFC. No se guarda la contraseña. |
 | Session | id, userId, tokenHash (único), expiresAt, ip, userAgent, lastSeenAt | Token nunca en claro. |
 | RecoveryCode | id, userId, codeHash, usedAt? | 10 códigos de un uso. |
 | Invitation | id, email, tokenHash, invitedById, role (`InstanceRole`), expiresAt, acceptedAt? | Registro tras el primer owner. |

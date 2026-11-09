@@ -105,7 +105,7 @@ README.md en la raíz.
 5. **Sin borrados destructivos silenciosos.** Borrado lógico (`deletedAt`) en entidades de usuario principales con papelera de 30 días; importaciones nunca sobrescriben sin decisión explícita.
 
 ## 6. Seguridad
-- **Autenticación**: Argon2id (m=19 MiB, t=2, p=1 según OWASP), sesiones en BD con token opaco (solo su hash en BD), expiración 30 días deslizante, invalidación al cambiar contraseña, lista de sesiones activas.
+- **Autenticación**: Argon2id (m=19 MiB, t=2, p=1 según OWASP), sesiones en BD con token opaco (solo su hash en BD), expiración 30 días deslizante, invalidación al cambiar contraseña, lista de sesiones activas. D-033: cada cuenta tiene marca `raw` o `nfc`; solo se hashea esa forma, sin fallback.
 - **Autorización**: `requireSpaceAccess(ctx, spaceId, permission)` en cada servicio; roles de Space `owner | editor | viewer`; rol de instancia `admin | user`. Tests de integración que intentan leer datos de otro usuario (deben dar 404).
 - **Ids anidados (D-022)**: tablas hijas siempre a través del padre; todo id recibido (`fileId`, `categoryId`, `entityId`…) se valida como del mismo Space antes de escribir; tipos polimórficos en lista cerrada. Ayudante único `assertSameSpace(ctx, refs)`.
 - **IP de cliente (D-023)**: `X-Forwarded-For` solo desde `TRUSTED_PROXY`.

@@ -1,66 +1,33 @@
-# Propuesta QA-28-5 — normalización de contraseñas
+# QA-28-5 — normalización de contraseñas
 
-Para PM. **No es una decisión aceptada.** El código de F1-04 no la aplica.
+**Decidido el 9 nov 2026.** PM aceptó la opción B como [D-033](../DECISIONS.md). El código de F1-04 la aplica. F1-04 no está COMPLETED: faltan la revisión de CR, la de QA y el merge.
 
-Fecha: 9 nov 2026. Relacionado con el comentario de QA en el PR #28 (`9841a3a`) y con `docs/TEST_STRATEGY.md` §7.
+## Decisión
 
-## Qué hace el código hoy
+Cada cuenta guarda solo el hash Argon2id y una marca:
 
-La contraseña se valida y se hashea **con los bytes exactos** que llegan en el JSON (UTF-8). No hay `.trim()`, ni `normalize("NFC")`, ni un segundo intento.
+| Marca | Qué se hashea | Quién la tiene |
+| --- | --- | --- |
+| `raw` | Los bytes UTF-8 exactos, sin trim, sin NFC, sin NFKC y sin casefold | Filas ya creadas. La migración pone este default y no recalcula el hash. |
+| `nfc` | `password.normalize("NFC")`, y sobre esa forma la longitud 12–128, los controles, el prefijo de filtraciones y Argon2id | Altas nuevas. El registro escribe `nfc` explícitamente. |
 
-| Sitio | Qué pasa |
-| --- | --- |
-| `src/server/auth/register.ts` (`passwordSchema`) | Longitud 12–128 y sin caracteres de control (`\p{Cc}`). Nada más. |
-| `src/server/auth/login.ts` | Usa el mismo `passwordSchema`. |
-| `src/server/auth/password.ts` | Argon2id `m=19456,t=2,p=1`. El hash es de esa cadena, no de otra forma Unicode. |
-| D-031 | 12–128 sin reglas de composición. Doce espacios siguen siendo válidos. |
-| Issue #30 / QA-28-5 | Pregunta abierta: ¿NFC igual en el registro y en el login? |
+La verificación usa **una** marca. Si falla, no se prueba la otra. Entrar no cambia la marca. F1-08, al cambiar la contraseña, la pasará a `nfc`.
 
-Una «é» precompuesta (`U+00E9`) y la misma «é» en NFD (`e` + `U+0301`) son contraseñas distintas. Quien se registró con una no entra con la otra.
+Una marca ausente o que no sea `raw` ni `nfc` no autentica y no prueba las dos formas. La migración no deja nulos: el default es `raw`.
 
-Pruebas que fijan esto (tienen que seguir en rojo si alguien mete NFC o un segundo intento sin cambiarlas a propósito):
+## Por qué no las otras opciones
 
-- `tests/unit/register-schema.test.ts` — el schema devuelve la misma cadena.
-- `tests/integration/auth.test.ts` — «QA-28-5 sin decidir: NFC y NFD no entran la una por la otra».
+- Dejar solo bytes exactos no cumplía QA-28-5 para las cuentas nuevas.
+- Probar la cadena y también su NFC aceptaría dos contraseñas. No se hace.
 
-## Qué pide QA
+Doce espacios siguen siendo válidos (D-031). No es una regla de composición.
 
-`TEST_STRATEGY.md` §7: una contraseña registrada en NFC tiene que servir en NFD, y al revés, **de forma coherente con el registro**.
+## Dónde está
 
-Eso solo es verdad si registro y login aplican **la misma** función antes de hashear o de verificar. No vale normalizar solo en uno de los dos.
+- `src/server/auth/password-policy.ts` — forma canónica, validación y la comprobación de un solo hash.
+- `prisma/migrations/20261109143000_password_normalization/migration.sql` — `ADD COLUMN … DEFAULT 'raw'`.
+- Pruebas: `tests/unit/password-policy.test.ts`, `tests/integration/auth.test.ts`, `tests/integration/password-migration.test.ts`.
 
-QA también apuntó que doce espacios pasan. Eso **no** se cambia aquí: D-031 prohíbe reglas de composición. Si esa cadena está en un corpus de filtraciones, la rechaza la comprobación por prefijo; si no, se acepta.
+## Copias
 
-## Por qué no está hecho en este PR
-
-No hay usuarios reales (no se han metido datos). El seed (`prisma/seed.ts`) no tiene un hash Argon2. Aun así, en cuanto se registre la primera cuenta, su hash queda atado a la forma que se usó ese día.
-
-Un cambio silencioso a NFC **después** de ese registro rompe la entrada si el teclado mandó NFD. Un fallback que pruebe la cadena tal cual y también su NFC acepta **dos contraseñas distintas** sin una política. Este PR no hace ni lo uno ni lo otro.
-
-## Opciones
-
-### A — Dejar los bytes exactos
-
-No se toca el hash. NFC y NFD siguen siendo distintas. No hay migración.
-
-Cumple D-031 y el código actual. **No** cumple el criterio de `TEST_STRATEGY.md` §7. El riesgo es de uso: macOS y algunos teclados mandan NFD y un formulario web suele mandar NFC, así que la misma persona puede no poder entrar.
-
-### B — NFC solo en hashes nuevos, con una marca (recomendada si PM quiere cerrar QA-28-5)
-
-1. Columna nueva en `User`, por ejemplo `passwordNormalization`, con valores `raw` o `nfc`. Default `raw`. Migración de Prisma, sin tocar hashes ya guardados.
-2. Una sola función, usada en el registro y en el login (y, cuando exista, en F1-08 al cambiar la contraseña):
-   - `raw`: verificar solo la cadena recibida.
-   - `nfc`: verificar solo `password.normalize("NFC")`.
-3. **No** probar las dos. Si la marca es `nfc`, una cadena NFD entra porque se normaliza a la misma NFC antes de Argon2. Si la marca es `raw`, solo entra la forma original.
-4. Cuentas que ya existan se quedan en `raw` hasta que cambien la contraseña (F1-08), y ese cambio las pasa a `nfc`.
-5. Si PM aprueba esto **antes** de que Nacho se registre, el primer alta puede nacer ya en `nfc` y no hace falta convivir con hashes `raw` de personas reales. Hoy el único hash no válido es el del seed.
-
-Archivos a tocar cuando esté aceptada: `prisma/schema.prisma` y una migración, `src/server/auth/register.ts`, `src/server/auth/login.ts`, `src/server/auth/password.ts` (la función compartida), `docs/DECISIONS.md` (la decisión, la escribe PM), `docs/API_SPEC.md` y `docs/DATABASE_SCHEMA.md`. La prueba de `auth.test.ts` se invierte para el caso `nfc` y se añade otra que, con marca `raw`, sigue rechazando la otra forma.
-
-### C — Probar la cadena y, si falla, la NFC
-
-No la recomiendo. Acepta dos secretos distintos para la misma cuenta y no es lo que pide «de forma coherente con el registro»: el registro solo guardó una.
-
-## Qué hace falta de PM
-
-Elegir A o B y escribirlo en `docs/DECISIONS.md`. Hasta entonces F1-04 no puede pasar a COMPLETED por este criterio, aunque el resto del login esté implementado. La rama no debe declararse terminada mientras esta línea siga abierta.
+`scripts/backup.sh` hace `pg_dump -Fc` de toda la base, así que la marca viaja con el volcado. En este entorno no están `docker`, `age` ni `pg_dump` (el Postgres embebido solo trae `initdb`, `pg_ctl` y `postgres`), así que no se ha vuelto a ejecutar el script de copia. Lo que sí se probó, en una base aislada, es que la migración no cambia el hash ni las relaciones y que un segundo `prisma migrate deploy` tampoco.

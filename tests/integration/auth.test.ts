@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLogger } from "@/core/logger";
 import { loginUser } from "@/server/auth/login";
+import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { registerFirstUser } from "@/server/auth/register";
 import {
   hashSessionToken,
@@ -307,19 +308,77 @@ describe("login, logout y sesión (F1-04)", () => {
     expect(await prisma.user.count()).toBe(0);
   });
 
-  it("QA-28-5 sin decidir: NFC y NFD no entran la una por la otra", async () => {
-    const nfc = "caf\u00e9-clave-1234";
+  it("D-033: un alta nueva guarda nfc y entra con NFC o con NFD", async () => {
     const nfd = "cafe\u0301-clave-1234";
-    expect(nfc.normalize("NFC")).not.toBe(nfd);
-    await createOwner("unicode@example.test", nfd);
-    const other = await login(
+    const nfc = nfd.normalize("NFC");
+    expect(nfc).not.toBe(nfd);
+    let checked = "";
+    const printed: string[] = [];
+    const setup = new SetupTokenStore((line) => printed.push(line));
+    setup.ensure();
+    const setupToken = printed.at(-1)?.split(": ").at(-1) ?? "";
+    await registerFirstUser(
+      prisma,
+      { email: "unicode@example.test", password: nfd, displayName: "Ada", setupToken },
+      log,
+      setup,
+      {
+        clientIp: SOCKET,
+        isBreached: async (password) => {
+          checked = password;
+          return false;
+        },
+      },
+    );
+    expect(checked).toBe(nfc);
+    expect(checked).not.toBe(nfd);
+    const row = await prisma.user.findUniqueOrThrow({ where: { email: "unicode@example.test" } });
+    expect(row.passwordNormalization).toBe("nfc");
+    expect(await verifyPassword(row.passwordHash, nfc)).toBe(true);
+    expect(await verifyPassword(row.passwordHash, nfd)).toBe(false);
+    expect(row.passwordHash).not.toContain(nfd);
+    expect(row.passwordHash).not.toContain(nfc);
+
+    const asNfc = await login(
       request("/api/v1/auth/login", { email: "unicode@example.test", password: nfc }),
     );
-    expect(other.status).toBe(401);
-    const same = await login(
+    expect(asNfc.status).toBe(200);
+    expect(JSON.stringify(await asNfc.json())).not.toContain("passwordNormalization");
+    const asNfd = await login(
       request("/api/v1/auth/login", { email: "unicode@example.test", password: nfd }),
     );
+    expect(asNfd.status).toBe(200);
+    const still = await prisma.user.findUniqueOrThrow({ where: { email: "unicode@example.test" } });
+    expect(still.passwordNormalization).toBe("nfc");
+    expect(still.passwordHash).toBe(row.passwordHash);
+    expect(lines.join("\n")).not.toContain(nfd);
+    expect(lines.join("\n")).not.toContain(nfc);
+  });
+
+  it("D-033: una cuenta raw solo acepta la forma exacta y no pasa a nfc al entrar", async () => {
+    const nfd = "cafe\u0301-clave-1234";
+    const nfc = nfd.normalize("NFC");
+    const hash = await hashPassword(nfd);
+    await prisma.user.create({
+      data: {
+        email: "raw@example.test",
+        passwordHash: hash,
+        displayName: "Raw",
+        passwordNormalization: "raw",
+      },
+    });
+    const other = await login(
+      request("/api/v1/auth/login", { email: "raw@example.test", password: nfc }),
+    );
+    expect(other.status).toBe(401);
+    expect(JSON.stringify(await other.json())).not.toContain("passwordNormalization");
+    const same = await login(
+      request("/api/v1/auth/login", { email: "raw@example.test", password: nfd }),
+    );
     expect(same.status).toBe(200);
+    const row = await prisma.user.findUniqueOrThrow({ where: { email: "raw@example.test" } });
+    expect(row.passwordNormalization).toBe("raw");
+    expect(row.passwordHash).toBe(hash);
     expect(lines.join("\n")).not.toContain(nfd);
     expect(lines.join("\n")).not.toContain(nfc);
   });
