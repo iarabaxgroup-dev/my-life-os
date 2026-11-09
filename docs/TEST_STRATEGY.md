@@ -63,9 +63,11 @@ Tras la corrección se vuelve a probar y se ejecuta la regresión.
 - Regresión en verde en CI.
 - `TEST_REPORT.md` actualizado con lo ejecutado, superado, fallido y no ejecutado.
 
-## 7. Plan de QA para F1-04 (login y sesiones) — DISEÑADO, NO PROBABLE AÚN
+## 7. Plan de QA para F1-04 (login y sesiones) — histórico, ya fusionado
 
-F1-04 no está fusionado en `main`. Actualización 9 nov 2026 (PR #48): CR rechazó `a66cbcf` y QA no lo validó. Hay login, logout, cookie, rate limit por IP y por identidad de correo, IP, comprobación por prefijo y D-033 (`raw`/`nfc`). La protección de rutas y el aislamiento siguen en F1-05; la CSP con nonce y el CSRF común, en F1-06. Cuando se revise el SHA nuevo, QA exigirá:
+F1-04 está fusionado en `main` (`8382abf`, head `3fa2d76`, CI run 42646589060). CR lo aprobó con observaciones y QA lo validó sobre ese head (420 tests, 25 e2e; QA no ejecutó Docker en local). El texto de abajo se conserva: describe lo que QA exigió y los rechazos de `a66cbcf` y `812b2c0`, y el fallo e2e de CI en `a2e4cd2`. No se reescribe como si aquellos SHA hubieran quedado validados. La protección de rutas y el aislamiento son F1-05 (en revisión, no COMPLETED). La CSP con nonce y el CSRF común siguen en F1-06.
+
+Actualización que estaba vigente antes del merge (9 nov 2026, PR #48): CR rechazó `a66cbcf` y QA no lo validó. Hay login, logout, cookie, rate limit por IP y por identidad de correo, IP, comprobación por prefijo y D-033 (`raw`/`nfc`). Cuando se revisó el SHA nuevo, QA exigió:
 
 - **Login y cierre de sesión:** credenciales correctas, incorrectas, usuario inexistente (mismo mensaje y tiempo similar).
 - **Traducción 23001 → 409 (D-029):** test que demuestre que borrar un usuario/Space con dependencias no devuelve un 500 ni un error en bruto de PostgreSQL, sino 409.

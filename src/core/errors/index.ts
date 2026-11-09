@@ -134,7 +134,7 @@ function restrictVerdict(value: object): boolean | null {
 /**
  * Convierte cualquier error en {status, body} seguro para el cliente.
  * Los errores desconocidos nunca exponen mensaje, stack ni causa.
- * El servicio de baja de usuario sigue sin existir (F1-05): esto solo traduce el 23001
+ * No hay ruta HTTP de baja (propuesta D-035). Esto solo traduce el 23001
  * cuando alguna ruta lo deje salir.
  */
 export function toHttpError(err: unknown): {

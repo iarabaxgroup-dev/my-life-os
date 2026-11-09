@@ -163,6 +163,13 @@ test.describe.serial("registro, login y logout (F1-03 y F1-04)", () => {
     expect(loginRes.status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Sesión iniciada" })).toBeVisible();
     expect(await page.content()).not.toContain(PW);
+    await page.goto("/cuenta");
+    await expect(page).toHaveURL(/\/cuenta$/);
+    await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toHaveCount(0);
+    await expect(page.getByText("nacho@example.test")).toHaveCount(0);
+    await expect(page.getByText("No encontrado")).toBeVisible();
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { name: "Sesión iniciada" })).toBeVisible();
     // Chromium no muestra Set-Cookie al test; la cookie que guarda sí trae los atributos.
     const stored = (await page.context().cookies()).find((c) => c.name === "mlos_session");
     expect(stored?.httpOnly).toBe(true);
@@ -186,6 +193,9 @@ test.describe.serial("registro, login y logout (F1-03 y F1-04)", () => {
     expect(tokenB).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(tokenB).not.toBe(tokenA);
     await cerrarSesion(page);
+    await page.goto("/cuenta");
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
   });
 
   test("varios fallos bloquean el login, también con la contraseña buena", async ({ request }) => {

@@ -1,7 +1,12 @@
 // Login (F1-04, D-028, D-033). Una sola política, la que está guardada en la cuenta.
 import type { PrismaClient } from "@prisma/client";
 import { z } from "zod";
-import { RateLimitError, UnauthenticatedError, ValidationError } from "@/core/errors";
+import {
+  NotFoundError,
+  RateLimitError,
+  UnauthenticatedError,
+  ValidationError,
+} from "@/core/errors";
 import { logger as defaultLogger, type Logger } from "@/core/logger";
 import {
   checkStoredPassword,
@@ -17,6 +22,7 @@ import {
   overLimit,
   retryAfterSeconds,
 } from "./rate-limit";
+import { assertSameSpace, requireSpaceAccess } from "./access";
 import { createSession, sanitizeUserAgent, type CreatedSession } from "./session";
 
 /** El tope de abuso es el de la cadena recibida. La política de la cuenta se aplica después. */
@@ -106,34 +112,80 @@ export async function loginUser(
     throw new UnauthenticatedError(INVALID_CREDENTIALS);
   }
 
-  const session = await db.$transaction(async (tx) => {
-    await decrementRateLimit(tx, ipKey, now);
-    await decrementRateLimit(tx, identityKey, now);
-    // D-033: entrar no cambia la marca raw/nfc. El cambio de contraseña (F1-08) pondrá nfc.
-    await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: now } });
-    const created = await createSession(tx, {
-      userId: user.id,
-      ip: ctx.ip,
-      userAgent: sanitizeUserAgent(ctx.userAgent),
-      now,
-    });
-    const space = await tx.space.findFirst({
-      where: { ownerId: user.id, type: "personal" },
-      select: { id: true },
-    });
-    await tx.auditLog.create({
-      data: {
+  let session: CreatedSession;
+  try {
+    session = await db.$transaction(async (tx) => {
+      // La transición de cuenta bloquea la misma fila. Si gana ella, aquí ya no
+      // se crea sesión. Si gana este login, el trigger borra la fila al commitear
+      // la transición. D-033: entrar no cambia la marca raw/nfc.
+      const locked = await tx.$queryRaw<Array<{ status: string; deletedAt: Date | null }>>`
+        SELECT status::text AS status, "deletedAt"
+        FROM "User"
+        WHERE id = ${user.id}::uuid
+        FOR UPDATE
+      `;
+      const current = locked[0];
+      if (!current || current.deletedAt !== null || current.status !== "active") {
+        throw new UnauthenticatedError(INVALID_CREDENTIALS);
+      }
+      await decrementRateLimit(tx, ipKey, now);
+      await decrementRateLimit(tx, identityKey, now);
+      await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: now } });
+      const created = await createSession(tx, {
         userId: user.id,
-        spaceId: space?.id ?? null,
-        action: "auth.login.success",
-        entityType: "Session",
-        entityId: created.sessionId,
         ip: ctx.ip,
-        metadata: {},
-      },
+        userAgent: sanitizeUserAgent(ctx.userAgent),
+        now,
+      });
+      const personal = await tx.space.findFirst({
+        where: {
+          ownerId: user.id,
+          type: "personal",
+          deletedAt: null,
+          members: { some: { userId: user.id } },
+        },
+        select: { id: true },
+      });
+      let spaceId: string | null = null;
+      if (personal) {
+        try {
+          const access = await requireSpaceAccess(tx, { userId: user.id }, personal.id, "read");
+          await assertSameSpace(tx, access.spaceId, []);
+          spaceId = access.spaceId;
+        } catch (err) {
+          if (!(err instanceof NotFoundError)) throw err;
+        }
+      }
+      await tx.auditLog.create({
+        data: {
+          userId: user.id,
+          spaceId,
+          action: "auth.login.success",
+          entityType: "Session",
+          entityId: created.sessionId,
+          ip: ctx.ip,
+          metadata: {},
+        },
+      });
+      return created;
     });
-    return created;
-  });
+  } catch (err) {
+    if (err instanceof UnauthenticatedError) {
+      await db.auditLog.create({
+        data: {
+          userId: user.id,
+          action: "auth.login.failure",
+          entityType: "User",
+          entityId: user.id,
+          ip: ctx.ip,
+          metadata: { reason: "invalid_credentials" },
+        },
+      });
+      log.warn("auth.login.rejected", { reason: "invalid_credentials" });
+      throw err;
+    }
+    throw err;
+  }
 
   log.info("auth.login", { userId: user.id, sessionId: session.sessionId });
   return {

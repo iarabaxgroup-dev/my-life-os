@@ -44,6 +44,13 @@ describe("apariencia", () => {
     { theme: "dark", accent: "INDIGO" },
     { theme: "dark" },
     null,
+    {
+      theme: "dark",
+      accent: "indigo",
+      userId: "user-ajeno",
+      spaceId: "space-ajeno",
+      role: "owner",
+    },
   ])("rechaza %j con ValidationError → 400", (input) => {
     const e = rejection(input);
     expect(e).toBeInstanceOf(ValidationError);
@@ -51,5 +58,7 @@ describe("apariencia", () => {
     expect(http.status).toBe(400);
     expect(http.body.error.code).toBe("VALIDATION_ERROR");
     expect(JSON.stringify(http.body)).not.toContain("#123456");
+    expect(JSON.stringify(http.body)).not.toContain("user-ajeno");
+    expect(JSON.stringify(http.body)).not.toContain("space-ajeno");
   });
 });

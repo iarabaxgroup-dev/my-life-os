@@ -62,6 +62,7 @@ model User {
   displayName  String
   avatarFileId String?      @db.Uuid
   instanceRole InstanceRole @default(user)
+  /// D-034. Junto con `deletedAt`: si el valor cambia, el trigger de F1-05 borra las sesiones.
   status       UserStatus   @default(active)
   lastLoginAt  DateTime?    @db.Timestamptz(3)
   createdAt    DateTime     @default(now()) @db.Timestamptz(3)

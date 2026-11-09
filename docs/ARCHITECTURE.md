@@ -105,8 +105,8 @@ README.md en la raíz.
 5. **Sin borrados destructivos silenciosos.** Borrado lógico (`deletedAt`) en entidades de usuario principales con papelera de 30 días; importaciones nunca sobrescriben sin decisión explícita.
 
 ## 6. Seguridad
-- **Autenticación**: Argon2id (m=19 MiB, t=2, p=1 según OWASP), sesiones en BD con token opaco (solo su hash en BD), expiración 30 días deslizante, invalidación al cambiar contraseña, lista de sesiones activas. D-033: cada cuenta tiene marca `raw` o `nfc`; solo se hashea esa forma, sin fallback. D-034: observar una cuenta inactiva o borrada revoca sus sesiones; la transición no observada la revoca F1-05.
-- **Autorización**: `requireSpaceAccess(ctx, spaceId, permission)` en cada servicio; roles de Space `owner | editor | viewer`; rol de instancia `admin | user`. Tests de integración que intentan leer datos de otro usuario (deben dar 404).
+- **Autenticación**: Argon2id (m=19 MiB, t=2, p=1 según OWASP), sesiones en BD con token opaco (solo su hash en BD), expiración 30 días deslizante, invalidación al cambiar contraseña, lista de sesiones activas. D-033: cada cuenta tiene marca `raw` o `nfc`; solo se hashea esa forma, sin fallback. D-034: observar una cuenta inactiva o borrada revoca sus sesiones (F1-04). F1-05 revoca también la transición que nadie observa: el trigger borra las sesiones si cambia `status` o `deletedAt`, y el login solo inserta una sesión con la fila de la cuenta bloqueada.
+- **Autorización**: `requireSpaceAccess(ctx, spaceId, permission)` con el `userId` de la sesión y el rol de `SpaceMember`. `read` admite viewer, editor y owner; `write`, editor y owner. Sin membresía vigente, o con Space o cuenta borrados, la respuesta es 404. El rol de instancia `admin` no salta esa comprobación. D-035 acepta el alcance de F1-05 sin API ni script de baja; actor, permisos, cuerpos, rutas y operaciones de producto quedan diferidos y no son de F1-08. El 404 de arriba, y el 403 cuando el rol de la membresía no alcanza para escribir, no cambian. `assertSameSpace(ctx, refs)` rechaza un id que no sea de ese Space.
 - **Ids anidados (D-022)**: tablas hijas siempre a través del padre; todo id recibido (`fileId`, `categoryId`, `entityId`…) se valida como del mismo Space antes de escribir; tipos polimórficos en lista cerrada. Ayudante único `assertSameSpace(ctx, refs)`.
 - **IP de cliente (D-023)**: `X-Forwarded-For` solo desde `TRUSTED_PROXY`.
 - **URLs (D-024)**: solo `http(s)`. **SSRF (D-026)**: el servidor no descarga URLs en v1.
@@ -146,7 +146,7 @@ v1: local con `docker compose up -d`. Futuro servidor: misma imagen; cambiar `DA
 
 ## 12. Estrategia de GitHub
 - Repo privado `iarabaxgroup-dev/my-life-os`; rama `main` siempre estable.
-- Ramas `feature/<ID-tarea>-slug`, `fix/<ID>-slug`, `docs/…`, `chore/…`. Un PR por tarea de TASKS.md, pequeño.
+- Ramas `feature/<ID-tarea>-slug`, `fix/<ID>-slug`, `docs/…`, `chore/…`. Un PR por tarea de TASKS.md, pequeño. El entorno de algunos agentes solo acepta `cursor/<nombre>-<sufijo>`: si pasa, se documenta en el PR y no se abre otra rama para eludir la regla.
 - Commits Conventional Commits (`feat(desktops): …`).
 - CI en cada PR: install (pnpm, lockfile congelado) → lint → typecheck → unit → integración con PostgreSQL de servicio → build → e2e Playwright (Chromium; Firefox/WebKit en nightly) → gitleaks → `pnpm audit --audit-level=high`.
 - Merge: squash, solo con CI verde + comentario **APROBADO** de Code Reviewer + comentario de QA **VALIDADO** (TESTING → COMPLETED). Protección de rama según decisión D-016.

@@ -2,8 +2,10 @@
 // en la base se guarda su SHA-256. Cada login crea una fila nueva.
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { isSessionToken } from "./session-cookie";
 
-export const SESSION_COOKIE = "mlos_session";
+export { SESSION_COOKIE, isSessionToken, sessionTokenFromRequest } from "./session-cookie";
+
 /** 30 días deslizantes (ARCHITECTURE §6). */
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const SESSION_TTL_SECONDS = SESSION_TTL_MS / 1000;
@@ -15,11 +17,6 @@ type SessionDb = PrismaClient | Prisma.TransactionClient;
 
 export function hashSessionToken(token: string): string {
   return createHash("sha256").update(token, "utf8").digest("hex");
-}
-
-/** 32 bytes en base64url: 43 caracteres, sin `=` ni `+` ni `/`. */
-export function isSessionToken(token: string): boolean {
-  return /^[A-Za-z0-9_-]{43}$/.test(token);
 }
 
 export function newSessionToken(): string {
@@ -39,25 +36,6 @@ export function sessionCookieOptions(appUrl: string, maxAge = SESSION_TTL_SECOND
     path: "/",
     maxAge,
   };
-}
-
-/** Lee la cookie de sesión sin registrarla. Un valor mal codificado se ignora. */
-export function sessionTokenFromRequest(req: Request): string | null {
-  const header = req.headers.get("cookie");
-  if (!header) return null;
-  for (const part of header.split(";")) {
-    const eq = part.indexOf("=");
-    if (eq === -1) continue;
-    if (part.slice(0, eq).trim() !== SESSION_COOKIE) continue;
-    const raw = part.slice(eq + 1).trim();
-    if (raw.length > 128) return null;
-    try {
-      return decodeURIComponent(raw);
-    } catch {
-      return null;
-    }
-  }
-  return null;
 }
 
 export function sanitizeUserAgent(value: string | null): string | null {
@@ -103,7 +81,7 @@ export interface ActiveSession {
 
 /**
  * Sesión vigente: token con forma válida, hash presente, no caducada, usuario activo
- * y no borrado. Una caducada o revocada no da sesión (la redirección de rutas es F1-05).
+ * y no borrado. Una caducada o revocada no da sesión. La puerta de rutas usa este resultado.
  */
 export async function readSession(
   db: PrismaClient,
@@ -118,9 +96,10 @@ export async function readSession(
     },
   });
   if (!row) return null;
-  // D-034. Al observar la cuenta inactiva o borrada se revocan todas sus sesiones
-  // y no vuelven si el estado cambia después. Una transición que nadie observa
-  // no se revoca aquí: queda pendiente de F1-05, no está corregida.
+  // D-034, garantía de F1-04: si ESTA lectura observa la cuenta inactiva o borrada,
+  // revoca todas sus sesiones y no vuelven al reactivar. No cubre la transición que
+  // nadie observa (eso es el trigger de F1-05 al cambiar status o deletedAt). No
+  // tratar este camino como si F1-04 ya invalidara las sesiones sin una lectura.
   if (row.user.deletedAt !== null || row.user.status !== "active") {
     await db.session.deleteMany({ where: { userId: row.userId } });
     return null;
