@@ -19,6 +19,9 @@ const PW = "fake-e2e-owner-pass-01"; // valor de prueba
 const BREACHED = "fake-breached-pass-01"; // el doble local de e2e-server la marca; no sale a la red
 const headers = { origin: APP, "x-requested-with": "myos" };
 
+// El éxito de «Sesión iniciada» sigue en 5 s. Un fallo no se reintenta.
+test.describe.configure({ retries: 0 });
+
 /** El botón existe antes de hidratar; se reintenta el click hasta que el POST cierra la sesión. */
 async function cerrarSesion(page: Page) {
   await expect(async () => {

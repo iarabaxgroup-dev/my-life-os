@@ -13,7 +13,7 @@ type State =
 
 export function RegisterForm() {
   const [state, setState] = useState<State>({ kind: "idle" });
-  // Igual que el login: sin el manejador, el submit nativo pondría la contraseña en la URL.
+  // Igual que el login: method=post en el HTML. submit() no pasa por onSubmit.
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setReady(true);
@@ -79,7 +79,13 @@ export function RegisterForm() {
       <p className="mt-1 text-sm text-muted">
         La primera cuenta es la del administrador. Después, solo con invitación.
       </p>
-      <form className="mt-6 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
+      <form
+        className="mt-6 flex flex-col gap-4"
+        method="post"
+        action="/register"
+        onSubmit={onSubmit}
+        noValidate
+      >
         <Input
           label="Nombre"
           name="displayName"

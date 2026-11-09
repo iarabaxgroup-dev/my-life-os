@@ -9,8 +9,10 @@ type State =
 
 export function LoginForm() {
   const [state, setState] = useState<State>({ kind: "idle" });
-  // El HTML llega antes que el manejador. Hasta entonces el botón no envía:
-  // un submit nativo sería GET y dejaría la contraseña en la URL.
+  // El botón espera al manejador para que el click use fetch. No basta:
+  // HTMLFormElement.submit() no dispara el evento y, sin method, el navegador
+  // hace GET. method y action van en el HTML para que ese envío sea POST a
+  // esta página, sin query, también antes de hidratar y con JS apagado.
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setReady(true);
@@ -51,7 +53,13 @@ export function LoginForm() {
     <Card className="w-full max-w-md">
       <h1 className="text-2xl font-bold">Iniciar sesión</h1>
       <p className="mt-1 text-sm text-muted">Usa el correo y la contraseña de tu cuenta.</p>
-      <form className="mt-6 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
+      <form
+        className="mt-6 flex flex-col gap-4"
+        method="post"
+        action="/login"
+        onSubmit={onSubmit}
+        noValidate
+      >
         <Input
           label="Correo"
           name="email"
