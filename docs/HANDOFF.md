@@ -4,7 +4,7 @@
 **Retoma parcial T-1:** lunes 9 nov 2026. Nacho autorizó solo la corrección del test intermitente T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)). Ese arreglo está fusionado.
 **Retoma F1-04:** lunes 9 nov 2026, 14:21 (hora de Madrid). Nacho autoriza continuar. `main` incluye T-1 en `bc5a31ec60ef3bcbd4652c387b77a8d9291b8867` (PR #47, squash). QA-28-5 quedó cerrado con D-033 ([propuesta](proposals/QA-28-5-normalizacion-contrasenas.md)).
 **F1-04 fusionado:** lunes 9 nov 2026. Squash `8382abff0411d2ba2f9f5825341eac025f40fdca` desde el head `3fa2d769147ea94f5032cb8f1f1d158e787d12fa` (PR #48). CR APROBADO con observaciones (review 5828562917) y QA VALIDADO (comentario 6744589026) sobre ese head. CI verde: run 42646589060 (420 tests, 25 e2e). QA comprobó el log de CI, incluida la restauración, y no ejecutó Docker en local. Se conservan el rechazo de `a66cbcf` y `812b2c0` y el fallo e2e de CI en `a2e4cd211d36` (run 42641215146). D-034, si nadie presenta la cookie, no quedó resuelto en F1-04. La rama `cursor/f1-04-login-sessions-4fb7` fue una excepción del entorno; no se reutiliza.
-**F1-05 en revisión:** mismo día, rama nueva `cursor/f1-05-route-isolation-ff3e`. El entorno impone `cursor/*` y no acepta `feature/*`; no se elude ni se trabaja sobre `main`. No está COMPLETED. La propuesta de API de baja es [D-035](proposals/D-035-transiciones-cuenta.md) y sigue en borrador.
+**F1-05 en revisión:** mismo día, PR #49, rama nueva `cursor/f1-05-route-isolation-ff3e`. El entorno impone `cursor/*` y no acepta `feature/*`; no se elude ni se trabaja sobre `main`. No está COMPLETED. La propuesta de API de baja es [D-035](proposals/D-035-transiciones-cuenta.md) y sigue en borrador.
 **Actualizado:** 9 nov 2026, con el cierre de F1-04 y el estado de F1-05. La auditoría del 2 nov no se reescribe: [`AUDIT_2026-11-02.md`](AUDIT_2026-11-02.md). El código a medias sigue marcado con `TODO(<tarea>)` (ver §2).
 
 ## 1. Terminado (en `main`)
@@ -55,7 +55,7 @@
 ## 4. Cómo retomar (en este orden)
 1. **Nacho** avisa en el grupo. **PM** reactiva la vigilancia de uso (reactivada el 4 nov) y fusiona este traspaso cuando tenga el APROBADO de CR.
 2. **Senior Developer**: F1-04 ya está en `main` (PR #48). Lo que queda de esa historia, sin reabrirla: Argon2id sin bajar parámetros, sesión nueva por login, token solo hasheado, cookie HttpOnly y SameSite=Lax (`Secure` si `APP_URL` es `https://`), rate limit, D-033 y el POST nativo de los formularios. D-034 al **leer** una sesión inactiva quedó en ese merge. La transición que nadie lee es F1-05.
-   El trabajo abierto es **solo F1-05**, en `cursor/f1-05-route-isolation-ff3e`:
+   El trabajo abierto es **solo F1-05**, PR #49, en `cursor/f1-05-route-isolation-ff3e`:
    - Páginas fuera de la lista pública, sin sesión válida, redirigen a `/login`. La API privada responde 401 genérico.
    - `requireSpaceAccess` / `assertSameSpace`: otro Space o un id ajeno → 404, sin escribir.
    - Trigger: cambiar `status` o `deletedAt` borra las sesiones en la misma transacción. El login bloquea la fila y solo crea sesión si el contrato de F1-04 lo permite.

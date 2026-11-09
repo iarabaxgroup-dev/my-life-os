@@ -25,4 +25,4 @@ El 9 nov 2026 se quitó la fila de `tests/integration/register.test.ts` (T-1, is
 | `prisma/schema.prisma` | `UserPreference.startDesktopId` | Sin FK hasta que exista `Desktop` | Fase 2 |
 | `prisma/schema.prisma` | `AuditLog` | Sigue siendo modificable; falta REVOKE UPDATE/DELETE | F1-16 |
 
-F1-04 está fusionado (`8382abf`). F1-05 no está COMPLETED. No metáis datos reales hasta cerrar F1-05 y F1-06. No se borra la rama de T-1 desde aquí: ya está en `main`. La rama de este trabajo es `cursor/f1-05-route-isolation-ff3e` porque el entorno no acepta `feature/*`; no se reutiliza la del PR #48.
+F1-04 está fusionado (`8382abf`). F1-05 no está COMPLETED. No metáis datos reales hasta cerrar F1-05 y F1-06. No se borra la rama de T-1 desde aquí: ya está en `main`. La rama de este trabajo es `cursor/f1-05-route-isolation-ff3e` (PR #49) porque el entorno no acepta `feature/*`; no se reutiliza la del PR #48.
