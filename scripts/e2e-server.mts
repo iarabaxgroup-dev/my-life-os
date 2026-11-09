@@ -75,7 +75,9 @@ const next = spawn(
       ...process.env,
       DATABASE_URL: url,
       // En producción el esquema solo admite el host oficial. Estas pruebas no registran.
-      ...(production ? { NODE_ENV: "production" } : { NODE_ENV: "development", PWNED_RANGE_URL: pwned.url }),
+      ...(production
+        ? { NODE_ENV: "production" }
+        : { NODE_ENV: "development", PWNED_RANGE_URL: pwned.url }),
     },
     stdio: ["inherit", "pipe", "inherit"],
   },
