@@ -1,7 +1,8 @@
 # MY LIFE OS: traspaso (HANDOFF)
 
-**Pausa:** lunes 2 nov 2026, 18:30 (hora de Madrid), por orden de Nacho al acercarse al límite semanal de uso. El equipo está parado y **no se retoma hasta que Nacho lo diga**.
-**Actualizado:** miércoles 4 nov 2026 por orden de Nacho («actualizadlo todo, subidlo todo al GitHub»). Auditoría completa del 2 nov en [`AUDIT_2026-11-02.md`](AUDIT_2026-11-02.md).
+**Pausa:** lunes 2 nov 2026, 18:30 (hora de Madrid), por orden de Nacho al acercarse al límite semanal de uso. El equipo quedó parado hasta que Nacho lo dijera.
+**Retoma parcial:** lunes 9 nov 2026. Nacho autoriza retomar solo la corrección del test intermitente T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)). F1-04 no se ha empezado y sigue PENDING.
+**Actualizado:** lunes 9 nov 2026, solo las líneas de T-1. El resto de este traspaso sigue como el 4 nov. Auditoría completa del 2 nov en [`AUDIT_2026-11-02.md`](AUDIT_2026-11-02.md).
 **Estado de `main`:** `7dd078b` + los docs de este traspaso (PR #31). Todo el trabajo está subido. El código a medias está marcado con `TODO(<tarea>)` (ver §2).
 
 ## 1. Terminado (en `main`)
@@ -24,7 +25,7 @@
   - **D-029, F1-04/F1-05:** ninguna consulta filtra `deletedAt` y no hay servicio de baja de usuario; un borrado directo da 23001, que no se traduce a 409 y sale como 500.
   - **F1-04:** si falla la BD, `registrationOpen()` muestra el formulario, pero el POST sigue cerrado.
   - **F1-16:** AuditLog sigue siendo modificable. **Fase 2:** `startDesktopId` sin FK hasta que exista Desktop.
-  - **T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)):** test intermitente (1 de cada 64): el token «incorrecto» es `slice(0,-1)+"A"` y coincide con el real cuando este acaba en «A» (`tests/integration/register.test.ts:161`). Sin corregir.
+  - **T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)):** corregido el 9 nov 2026 solo en tests. `slice(0,-1)+"A"` coincidía con el token real cuando este acababa en «A»; en un token de 32 bytes en base64url eso ocurre 1 de cada 16 (el último carácter solo codifica 4 bits), no 1 de cada 64. El candidato nuevo cambia ese carácter («A»→«B», cualquier otro→«A») y el rechazo se comprueba con finales fijos, sin azar. F1-04 sigue PENDING y no se ha empezado.
   - La rama local `feature/f1-04-login-sessions` de Senior Developer está en `0e1dbae`, sin commits; se puede recrear desde `main`.
 - **PR abiertos:**
   - #4: estrategia de QA (P0-05, en REVIEW).
@@ -57,8 +58,10 @@
    - Una decisión sobre la normalización NFC de la contraseña (QA-28-5); PM la documenta.
    - Documentar el `Origin` exacto.
    - El test de 23001 → 409 y su traducción en `src` (las cabeceras base ya tienen test; la CSP con nonce es de F1-06).
-   - Arreglar el test intermitente T-1.
    - Mensajes genéricos (D-028).
+
+T-1 (issue #32) no forma parte de F1-04: se corrige en su propio PR (9 nov 2026). F1-04 sigue PENDING y no se ha empezado.
+
 3. **Code Reviewer y QA**: lo primero es el PR de F1-04.
 4. **Después**:
    - F1-06 (CSP con nonce, CSRF y el 415 por `Content-Type`). Tiene que fusionarse antes de cualquier PR que muestre contenido de usuarios.

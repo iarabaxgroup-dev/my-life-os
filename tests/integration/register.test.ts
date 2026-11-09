@@ -6,6 +6,7 @@ import { verifyPassword } from "@/server/auth/password";
 import { registerFirstUser as register } from "@/server/auth/register";
 import { SETUP_TOKEN_LINE_PREFIX, SetupTokenStore } from "@/server/auth/setup-token";
 import { startTestDatabase, type TestDatabase } from "../helpers/embedded-pg";
+import { invalidSetupTokenCandidate } from "../helpers/invalid-setup-token";
 
 let db: TestDatabase;
 let prisma: PrismaClient;
@@ -157,12 +158,14 @@ describe("setupToken (D-032)", () => {
 
   it("sin token, con token incorrecto o de otra longitud → mismo 403, sin crear nada", async () => {
     setup.ensure();
+    const real = token();
+    // T-1 (issue #32): el candidato de la misma longitud cambia el último carácter
+    // («A»→«B», cualquier otro→«A»), así que no coincide aunque el real acabe en «A».
+    const mismaLongitud = invalidSetupTokenCandidate(real);
+    expect(mismaLongitud).not.toBe(real);
+    expect(mismaLongitud).toHaveLength(real.length);
     const msgs: string[] = [];
-    // TODO(F1-03, test intermitente T-1, issue #32): `token().slice(0, -1) + "A"` pretende
-    // ser un token incorrecto, pero si el token real (base64url aleatorio) ya acaba en "A" — 1 de
-    // cada 64 ejecuciones — es idéntico al real, el registro se acepta y el test falla. Pendiente de
-    // corregir (p. ej. cambiar el último carácter por uno distinto al actual); no se toca ahora.
-    for (const t of [undefined, "", "x", token().slice(0, -1) + "A", token() + "x"]) {
+    for (const t of [undefined, "", "x", mismaLongitud, real + "x"]) {
       const inp = t === undefined ? input() : { ...input(), setupToken: t };
       const e = await register(prisma, inp, log, setup).catch((err: Error) => err);
       expect(e).toBeInstanceOf(ForbiddenError);
@@ -170,6 +173,56 @@ describe("setupToken (D-032)", () => {
     }
     expect(new Set(msgs).size).toBe(1);
     expect(await prisma.user.count()).toBe(0);
+  });
+
+  it("rechaza el candidato de la misma longitud si el token acaba en A o en otro final", async () => {
+    // Finales que sí genera randomBytes(32) en base64url, más otros que el azar no produce.
+    // El token se planta con restore(): no cambia la comprobación de register, solo fija el valor.
+    const finales = [
+      "A",
+      "E",
+      "I",
+      "M",
+      "Q",
+      "U",
+      "Y",
+      "c",
+      "g",
+      "k",
+      "o",
+      "s",
+      "w",
+      "0",
+      "4",
+      "8",
+      "B",
+      "a",
+      "z",
+      "9",
+      "-",
+      "_",
+    ];
+    const msgs: string[] = [];
+    for (const [i, fin] of finales.entries()) {
+      const real = `${"A".repeat(42)}${fin}`;
+      setup.restore(real);
+      const wrong = invalidSetupTokenCandidate(real);
+      expect(wrong).not.toBe(real);
+      expect(wrong).toHaveLength(real.length);
+      expect(setup.matches(real)).toBe(true);
+      expect(setup.matches(wrong)).toBe(false);
+      const e = await register(
+        prisma,
+        { ...input(`edge${i}`), setupToken: wrong },
+        log,
+        setup,
+      ).catch((err: Error) => err);
+      expect(e).toBeInstanceOf(ForbiddenError);
+      msgs.push((e as Error).message);
+      expect(setup.matches(real)).toBe(true);
+      expect(await prisma.user.count()).toBe(0);
+    }
+    expect(new Set(msgs).size).toBe(1);
   });
 
   it("con el token correcto funciona y después el token ya no vale (ni tras borrar los usuarios)", async () => {
