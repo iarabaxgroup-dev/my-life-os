@@ -14,6 +14,8 @@ const lines: string[] = [];
 const log = createLogger({ level: "debug", sink: (l) => lines.push(l) });
 
 const PW = "fake-first-user-pass-01"; // valor de prueba
+/** Doble local: estos tests no consultan la red. La comprobación real está en la ruta. */
+const notBreached = { isBreached: async () => false };
 
 beforeAll(async () => {
   db = await startTestDatabase();
@@ -31,7 +33,9 @@ const token = () => printed.at(-1)?.split(": ").at(-1) ?? "";
 /** Llama al servicio añadiendo el setupToken válido salvo que la entrada ya traiga uno. */
 const registerFirstUser = (p: PrismaClient, inp: Record<string, unknown>, l = log) => {
   setup.ensure();
-  return register(p, "setupToken" in inp ? inp : { ...inp, setupToken: token() }, l, setup);
+  return register(p, "setupToken" in inp ? inp : { ...inp, setupToken: token() }, l, setup, {
+    ...notBreached,
+  });
 };
 
 beforeEach(async () => {
@@ -167,7 +171,7 @@ describe("setupToken (D-032)", () => {
     const msgs: string[] = [];
     for (const t of [undefined, "", "x", mismaLongitud, real + "x"]) {
       const inp = t === undefined ? input() : { ...input(), setupToken: t };
-      const e = await register(prisma, inp, log, setup).catch((err: Error) => err);
+      const e = await register(prisma, inp, log, setup, notBreached).catch((err: Error) => err);
       expect(e).toBeInstanceOf(ForbiddenError);
       msgs.push((e as Error).message);
     }
@@ -216,6 +220,7 @@ describe("setupToken (D-032)", () => {
         { ...input(`edge${i}`), setupToken: wrong },
         log,
         setup,
+        notBreached,
       ).catch((err: Error) => err);
       expect(e).toBeInstanceOf(ForbiddenError);
       msgs.push((e as Error).message);
@@ -228,14 +233,14 @@ describe("setupToken (D-032)", () => {
   it("con el token correcto funciona y después el token ya no vale (ni tras borrar los usuarios)", async () => {
     setup.ensure();
     const t = token();
-    await register(prisma, { ...input(1), setupToken: t }, log, setup);
+    await register(prisma, { ...input(1), setupToken: t }, log, setup, notBreached);
     expect(setup.peek()).toBeNull();
     expect(setup.matches(t)).toBe(false);
     await prisma.$executeRawUnsafe(
       'TRUNCATE "AuditLog", "UserPreference", "SpaceMember", "Space", "User" CASCADE',
     );
     await expect(
-      register(prisma, { ...input(2), setupToken: t }, log, setup),
+      register(prisma, { ...input(2), setupToken: t }, log, setup, notBreached),
     ).rejects.toBeInstanceOf(ForbiddenError);
     expect(printed).toHaveLength(1); // no se regenera en el mismo proceso
   });
@@ -245,7 +250,7 @@ describe("setupToken (D-032)", () => {
     const t = token();
     const rs = await Promise.allSettled(
       Array.from({ length: 6 }, (_, i) =>
-        register(prisma, { ...input(`t${i}`), setupToken: t }, log, setup),
+        register(prisma, { ...input(`t${i}`), setupToken: t }, log, setup, notBreached),
       ),
     );
     expect(rs.filter((r) => r.status === "fulfilled")).toHaveLength(1);
@@ -268,17 +273,19 @@ describe("setupToken (D-032)", () => {
           },
         }),
     } as unknown as PrismaClient;
-    await expect(register(broken, { ...input(), setupToken: t }, log, setup)).rejects.toThrow(
-      "boom",
-    );
+    await expect(
+      register(broken, { ...input(), setupToken: t }, log, setup, notBreached),
+    ).rejects.toThrow("boom");
     expect(setup.matches(t)).toBe(true);
   });
 
   it("el token no aparece en ninguna línea del logger", async () => {
     setup.ensure();
     const t = token();
-    await register(prisma, { ...input(), setupToken: "mal" }, log, setup).catch(() => {});
-    await register(prisma, { ...input(), setupToken: t }, log, setup);
+    await register(prisma, { ...input(), setupToken: "mal" }, log, setup, notBreached).catch(
+      () => {},
+    );
+    await register(prisma, { ...input(), setupToken: t }, log, setup, notBreached);
     expect(lines.join("\n")).not.toContain(t);
   });
 });

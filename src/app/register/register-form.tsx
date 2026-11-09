@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { LogoutButton } from "@/app/login/logout-button";
 import { Button, Card, Input } from "@/ui/components";
 
 type FieldErrors = Partial<Record<"email" | "password" | "displayName" | "setupToken", string>>;
@@ -12,6 +13,11 @@ type State =
 
 export function RegisterForm() {
   const [state, setState] = useState<State>({ kind: "idle" });
+  // Igual que el login: method=post en el HTML. submit() no pasa por onSubmit.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+  }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -55,9 +61,13 @@ export function RegisterForm() {
       <Card className="w-full max-w-md" role="status">
         <h1 className="text-2xl font-bold">Cuenta creada</h1>
         <p className="mt-2 text-muted">
-          Hola, {state.displayName}. Tu cuenta de administrador y tu espacio personal están listos.
+          Hola, {state.displayName}. Tu cuenta de administrador y tu espacio personal están listos,
+          y ya has iniciado sesión en este navegador.
         </p>
-        {/* TODO(F1-04): iniciar sesión automáticamente y redirigir al escritorio. */}
+        {/* TODO(F1-11): redirigir al escritorio cuando exista el app shell. */}
+        <div className="mt-6">
+          <LogoutButton />
+        </div>
       </Card>
     );
   }
@@ -69,7 +79,13 @@ export function RegisterForm() {
       <p className="mt-1 text-sm text-muted">
         La primera cuenta es la del administrador. Después, solo con invitación.
       </p>
-      <form className="mt-6 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
+      <form
+        className="mt-6 flex flex-col gap-4"
+        method="post"
+        action="/register"
+        onSubmit={onSubmit}
+        noValidate
+      >
         <Input
           label="Nombre"
           name="displayName"
@@ -112,7 +128,7 @@ export function RegisterForm() {
             {state.message}
           </p>
         )}
-        <Button type="submit" disabled={state.kind === "sending"}>
+        <Button type="submit" disabled={!ready || state.kind === "sending"}>
           {state.kind === "sending" ? "Creando…" : "Crear cuenta"}
         </Button>
       </form>

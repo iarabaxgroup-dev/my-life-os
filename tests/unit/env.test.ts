@@ -53,6 +53,32 @@ describe("parseEnv", () => {
     ).toBe(true);
   });
 
+  it("PWNED_RANGE_URL solo admite el host oficial o un doble local", () => {
+    expect(parseEnv(valid).PWNED_RANGE_URL).toBe("https://api.pwnedpasswords.com/range");
+    expect(
+      parseEnv({ ...valid, NODE_ENV: "test", PWNED_RANGE_URL: "http://127.0.0.1:9/range" })
+        .PWNED_RANGE_URL,
+    ).toBe("http://127.0.0.1:9/range");
+    expect(
+      problems({
+        ...valid,
+        NODE_ENV: "production",
+        PWNED_RANGE_URL: "https://evil.example/range",
+      })[0],
+    ).toMatch(/^PWNED_RANGE_URL/);
+    expect(
+      problems({
+        ...valid,
+        NODE_ENV: "production",
+        PWNED_RANGE_URL: "http://127.0.0.1:9/range",
+      })[0],
+    ).toMatch(/^PWNED_RANGE_URL/);
+    const leaked = "https://user:secreto-de-url@evil.example/range";
+    expect(problems({ ...valid, PWNED_RANGE_URL: leaked }).join("\n")).not.toContain(
+      "secreto-de-url",
+    );
+  });
+
   it("nunca incluye los valores en el mensaje de error", () => {
     const secret = "mysql://admin:SuperSecreta123@host/db";
     let msg = "";

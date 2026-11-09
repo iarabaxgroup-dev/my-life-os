@@ -23,6 +23,12 @@ enum UserStatus {
   disabled
 }
 
+/// D-033. `raw`: UTF-8 exacto. `nfc`: forma NFC. No se guarda la contraseña.
+enum PasswordNormalization {
+  raw
+  nfc
+}
+
 enum SpaceType {
   personal
   shared
@@ -51,6 +57,8 @@ model User {
   id           String       @id @default(uuid(7)) @db.Uuid
   email        String       @unique @db.Citext
   passwordHash String
+  /// D-033. Default `raw` para no reescribir hashes ya creados. El registro pone `nfc`.
+  passwordNormalization PasswordNormalization @default(raw)
   displayName  String
   avatarFileId String?      @db.Uuid
   instanceRole InstanceRole @default(user)

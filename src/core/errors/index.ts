@@ -92,17 +92,62 @@ export class RateLimitError extends AppError {
 
 const INTERNAL_MESSAGE = "Error interno del servidor";
 
-// TODO(F1-04/F1-05, D-029): traducir el 23001 de Postgres (FK `Restrict`, p. ej. borrar el owner de
-// un Space) a ConflictError 409; hoy sale como 500 genérico — ver docs/DEV_NOTES.md.
+/** D-029: el 23001 de Postgres (Restrict) se explica sin volcar el error de la base. */
+export const RESTRICT_CONFLICT_MESSAGE =
+  "No se puede borrar porque otros datos dependen de este registro. Transfiere la propiedad o elimínalos antes.";
+
+/**
+ * `23001` (`restrict_violation`). Prisma 6 no lo convierte en P2003.
+ * `$executeRaw` lo envuelve como P2010 con `meta.code === "23001"`.
+ * `user.delete()` lo deja en el mensaje como `code: "23001"`.
+ * Un P2010 con otro SQLSTATE, o un texto que solo menciona el número, sigue siendo 500.
+ */
+export function isRestrictViolation(err: unknown): boolean {
+  const seen = new Set<unknown>();
+  let current: unknown = err;
+  for (
+    let depth = 0;
+    depth < 5 && current && typeof current === "object" && !seen.has(current);
+    depth++
+  ) {
+    seen.add(current);
+    const verdict = restrictVerdict(current);
+    if (verdict !== null) return verdict;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/** `true`/`false` si este nivel decide; `null` si no dice nada y hay que mirar `cause`. */
+function restrictVerdict(value: object): boolean | null {
+  const rec = value as { code?: unknown; message?: unknown; meta?: unknown };
+  const metaCode =
+    rec.meta && typeof rec.meta === "object" ? (rec.meta as { code?: unknown }).code : undefined;
+  if (metaCode === "23001") return true;
+  // Otro SQLSTATE explícito (p. ej. P2010 + 23505) no se convierte, aunque el texto cite 23001.
+  if (typeof metaCode === "string") return false;
+  if (rec.code === "23001") return true;
+  if (typeof rec.message === "string" && /code:\s*"23001"/.test(rec.message)) return true;
+  return null;
+}
+
 /**
  * Convierte cualquier error en {status, body} seguro para el cliente.
  * Los errores desconocidos nunca exponen mensaje, stack ni causa.
+ * El servicio de baja de usuario sigue sin existir (F1-05): esto solo traduce el 23001
+ * cuando alguna ruta lo deje salir.
  */
 export function toHttpError(err: unknown): {
   status: number;
   body: ErrorBody;
   headers?: Record<string, string>;
 } {
+  if (isRestrictViolation(err)) {
+    return {
+      status: 409,
+      body: { error: { code: "CONFLICT", message: RESTRICT_CONFLICT_MESSAGE } },
+    };
+  }
   if (err instanceof AppError) {
     const body: ErrorBody = { error: { code: err.code, message: err.message } };
     if (err.details !== undefined) body.error.details = err.details;

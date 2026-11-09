@@ -4,30 +4,35 @@ import { z } from "zod";
 import { ForbiddenError, ValidationError } from "@/core/errors";
 import { logger as defaultLogger, type Logger } from "@/core/logger";
 import { hasNoControlChars, isCleanDisplayText } from "@/core/validation/text";
+import { BreachCheckError, isPasswordBreached } from "./breached-password";
 import { hashPassword } from "./password";
+import { PASSWORD_INPUT_MAX, PASSWORD_MAX, PASSWORD_MIN, preparePassword } from "./password-policy";
 import { setupTokenStore, type SetupTokenStore } from "./setup-token";
 
-export const PASSWORD_MIN = 12;
-/** Tope para no hashear entradas enormes (DoS con Argon2). */
-export const PASSWORD_MAX = 128;
+export { PASSWORD_INPUT_MAX, PASSWORD_MAX, PASSWORD_MIN };
 
 /**
  * Los mensajes son fijos: nunca incluyen el valor recibido. `ValidationError.fromZod`
  * solo copia path/code/message, así que la contraseña no vuelve al cliente.
+ * El correo se recorta y se pasa a minúsculas. La contraseña se lleva a NFC en
+ * `parseRegisterInput` (D-033); aquí el tope es solo el de abuso, antes de normalizar.
  */
+export const emailSchema = z
+  .string({ error: "El correo es obligatorio" })
+  .trim()
+  .toLowerCase()
+  .max(254, "El correo es demasiado largo")
+  .refine(hasNoControlChars, "El correo contiene caracteres no permitidos")
+  .pipe(z.email({ error: "El correo no es válido" }));
+
+/** Tope de abuso de la cadena recibida. El 12–128 se aplica a la forma NFC (D-033). */
+export const passwordSchema = z
+  .string({ error: "La contraseña es obligatoria" })
+  .max(PASSWORD_INPUT_MAX, `La contraseña no puede superar ${PASSWORD_INPUT_MAX} caracteres`);
+
 export const registerSchema = z.strictObject({
-  email: z
-    .string({ error: "El correo es obligatorio" })
-    .trim()
-    .toLowerCase()
-    .max(254, "El correo es demasiado largo")
-    .refine(hasNoControlChars, "El correo contiene caracteres no permitidos")
-    .pipe(z.email({ error: "El correo no es válido" })),
-  password: z
-    .string({ error: "La contraseña es obligatoria" })
-    .min(PASSWORD_MIN, `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`)
-    .max(PASSWORD_MAX, `La contraseña no puede superar ${PASSWORD_MAX} caracteres`)
-    .refine(hasNoControlChars, "La contraseña contiene caracteres no permitidos"),
+  email: emailSchema,
+  password: passwordSchema,
   displayName: z
     .string({ error: "El nombre es obligatorio" })
     .trim()
@@ -55,10 +60,57 @@ export const REGISTRATION_CLOSED = "El registro está cerrado. Necesitas una inv
 /** Clave fija del advisory lock que serializa el registro del primer usuario. */
 const FIRST_USER_LOCK = 7_310_301;
 
+export interface RegisterDeps {
+  /** Si no se pasa, se consulta el corpus por prefijo. Los tests inyectan un doble. */
+  isBreached?: (password: string) => Promise<boolean>;
+  /** IP ya resuelta (D-023). `undefined` deja el AuditLog a null (solo tests antiguos). */
+  clientIp?: string | null;
+}
+
+const BREACH_REJECTED =
+  "Elige otra contraseña: es demasiado común o ha aparecido en una filtración";
+const BREACH_UNAVAILABLE = "No se ha podido comprobar la contraseña. Inténtalo más tarde";
+
+function canonicalPasswordIssue(
+  input: unknown,
+): { path: ["password"]; code: "custom"; message: string } | null {
+  if (!input || typeof input !== "object") return null;
+  const password = (input as { password?: unknown }).password;
+  // El tope de abuso ya lo informa el schema. Aquí solo la forma NFC.
+  if (typeof password !== "string" || password.length > PASSWORD_INPUT_MAX) return null;
+  try {
+    preparePassword(password, "nfc");
+    return null;
+  } catch (err) {
+    if (!(err instanceof ValidationError) || !Array.isArray(err.details)) throw err;
+    const message = (err.details[0] as { message?: string } | undefined)?.message;
+    return {
+      path: ["password"],
+      code: "custom",
+      message: message ?? "La contraseña no es válida",
+    };
+  }
+}
+
 export function parseRegisterInput(input: unknown): RegisterInput {
   const r = registerSchema.safeParse(input);
-  if (!r.success) throw ValidationError.fromZod(r.error.issues, "Datos de registro no válidos");
-  return r.data;
+  const passwordIssue = canonicalPasswordIssue(input);
+  if (!r.success || passwordIssue) {
+    const err = r.success
+      ? new ValidationError("Datos de registro no válidos")
+      : ValidationError.fromZod(r.error.issues, "Datos de registro no válidos");
+    if (!passwordIssue) throw err;
+    const details = Array.isArray(err.details) ? err.details : [];
+    const rest = details.filter((item) => {
+      const path = (item as { path?: unknown[] }).path;
+      return path?.[0] !== "password";
+    });
+    throw new ValidationError("Datos de registro no válidos", {
+      details: [...rest, passwordIssue],
+    });
+  }
+  // Orden D-033: NFC, luego 12–128 y controles. Lo que sigue (filtro y hash) usa esa forma.
+  return { ...r.data, password: preparePassword(r.data.password, "nfc") };
 }
 
 /**
@@ -71,13 +123,15 @@ export function parseRegisterInput(input: unknown): RegisterInput {
  * Exige el `setupToken` de un solo uso (D-032), que se invalida dentro de la misma
  * transacción que crea el usuario.
  *
- * No crea sesión: TODO(F1-04).
+ * La sesión y la cookie las pone la ruta (F1-04), no esta función.
+ * D-033: `parseRegisterInput` deja la contraseña en NFC y aquí se guarda la marca `nfc`.
  */
 export async function registerFirstUser(
   db: PrismaClient,
   input: unknown,
   log: Logger = defaultLogger,
   setup: SetupTokenStore = setupTokenStore,
+  deps: RegisterDeps = {},
 ): Promise<RegisteredUser> {
   const data = parseRegisterInput(input);
 
@@ -101,6 +155,8 @@ export async function registerFirstUser(
     throw new ForbiddenError(REGISTRATION_CLOSED);
   }
 
+  await rejectIfBreached(data.password, log, deps);
+
   const passwordHash = await hashPassword(data.password);
   let consumedToken: string | null = null;
 
@@ -118,6 +174,7 @@ export async function registerFirstUser(
           data: {
             email: data.email,
             passwordHash,
+            passwordNormalization: "nfc",
             displayName: data.displayName,
             instanceRole: "admin",
           },
@@ -129,7 +186,6 @@ export async function registerFirstUser(
           data: { spaceId: space.id, userId: user.id, role: "owner" },
         });
         await tx.userPreference.create({ data: { userId: user.id } });
-        // TODO(D-023/F1-04): guardar la IP del cliente resuelta según TRUSTED_PROXY.
         await tx.auditLog.create({
           data: {
             userId: user.id,
@@ -137,6 +193,7 @@ export async function registerFirstUser(
             action: "auth.register",
             entityType: "User",
             entityId: user.id,
+            ip: deps.clientIp ?? null,
             metadata: { firstUser: true },
           },
         });
@@ -156,4 +213,24 @@ export async function registerFirstUser(
   }
   log.info("auth.register", { userId: created.id, spaceId: created.spaceId, firstUser: true });
   return created;
+}
+
+/** Antes de Argon2. No registra la contraseña ni el prefijo del hash. */
+async function rejectIfBreached(password: string, log: Logger, deps: RegisterDeps): Promise<void> {
+  let breached = false;
+  try {
+    breached = deps.isBreached
+      ? await deps.isBreached(password)
+      : await isPasswordBreached(password);
+  } catch (err) {
+    if (err instanceof BreachCheckError) {
+      log.warn("auth.register.rejected", { reason: "breach_check_unavailable" });
+      throw new ValidationError(BREACH_UNAVAILABLE);
+    }
+    throw err;
+  }
+  if (breached) {
+    log.warn("auth.register.rejected", { reason: "breached_password" });
+    throw new ValidationError(BREACH_REJECTED);
+  }
 }

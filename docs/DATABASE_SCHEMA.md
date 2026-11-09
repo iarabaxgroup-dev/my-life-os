@@ -6,7 +6,7 @@ Convenciones: ids `uuid` (v7, ordenables) · `createdAt`, `updatedAt` en todas �
 ## 1. Identidad, espacios y seguridad (Fase 1)
 | Tabla | Campos clave | Notas |
 |---|---|---|
-| User | id, email (único, citext), passwordHash, displayName, avatarFileId?, instanceRole (`admin`/`user`), status, lastLoginAt | Hash Argon2id. |
+| User | id, email (único, citext), passwordHash, passwordNormalization (`raw`/`nfc`, default `raw`), displayName, avatarFileId?, instanceRole (`admin`/`user`), status, lastLoginAt | Hash Argon2id. D-033: la marca dice si el hash es del UTF-8 exacto o de la forma NFC. No se guarda la contraseña. |
 | Session | id, userId, tokenHash (único), expiresAt, ip, userAgent, lastSeenAt | Token nunca en claro. |
 | RecoveryCode | id, userId, codeHash, usedAt? | 10 códigos de un uso. |
 | Invitation | id, email, tokenHash, invitedById, role (`InstanceRole`), expiresAt, acceptedAt? | Registro tras el primer owner. |
@@ -98,3 +98,5 @@ Trips: `Trip`, `Destination`, `ItineraryItem`, `Booking`, `Accommodation`, `Tran
 
 
 > **Pendiente conocido (auditoría 2 nov 2026):** los registros con `deletedAt` todavía no se filtran en ninguna consulta; no existe servicio de borrado de usuario (el 23001 de `Restrict` llega sin traducir a 409, D-029); `AuditLog` aún admite UPDATE/DELETE hasta el REVOKE de F1-16; `startDesktopId` no tiene FK hasta que exista `Desktop` (Fase 2).
+>
+> **Actualización 9 nov 2026 (F1-04, sin fusionar):** `toHttpError` traduce el 23001 a 409, también cuando Prisma lo entrega como P2010 con `meta.code` igual a `23001`. Otro SQLSTATE sigue siendo 500. Siguen sin existir el servicio de baja y el filtro de `deletedAt` en los listados (F1-05). D-034: leer una sesión de una cuenta inactiva o borrada revoca todas las suyas. Si esa transición no se observa, las sesiones siguen; F1-05 tiene que revocarlas al dar de baja, reactivar o restaurar aunque nadie presente la cookie. El conteo del registro no filtra `deletedAt` (D-031). `AuditLog` sigue siendo modificable hasta F1-16.

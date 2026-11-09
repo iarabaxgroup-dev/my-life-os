@@ -105,7 +105,7 @@ README.md en la raíz.
 5. **Sin borrados destructivos silenciosos.** Borrado lógico (`deletedAt`) en entidades de usuario principales con papelera de 30 días; importaciones nunca sobrescriben sin decisión explícita.
 
 ## 6. Seguridad
-- **Autenticación**: Argon2id (m=19 MiB, t=2, p=1 según OWASP), sesiones en BD con token opaco (solo su hash en BD), expiración 30 días deslizante, invalidación al cambiar contraseña, lista de sesiones activas.
+- **Autenticación**: Argon2id (m=19 MiB, t=2, p=1 según OWASP), sesiones en BD con token opaco (solo su hash en BD), expiración 30 días deslizante, invalidación al cambiar contraseña, lista de sesiones activas. D-033: cada cuenta tiene marca `raw` o `nfc`; solo se hashea esa forma, sin fallback. D-034: observar una cuenta inactiva o borrada revoca sus sesiones; la transición no observada la revoca F1-05.
 - **Autorización**: `requireSpaceAccess(ctx, spaceId, permission)` en cada servicio; roles de Space `owner | editor | viewer`; rol de instancia `admin | user`. Tests de integración que intentan leer datos de otro usuario (deben dar 404).
 - **Ids anidados (D-022)**: tablas hijas siempre a través del padre; todo id recibido (`fileId`, `categoryId`, `entityId`…) se valida como del mismo Space antes de escribir; tipos polimórficos en lista cerrada. Ayudante único `assertSameSpace(ctx, refs)`.
 - **IP de cliente (D-023)**: `X-Forwarded-For` solo desde `TRUSTED_PROXY`.
@@ -115,7 +115,7 @@ README.md en la raíz.
 - **CSRF**: Server Actions ya validan `Origin`; los Route Handlers mutantes exigen `Origin`/`Host` coincidentes + cabecera `X-Requested-With` con `SameSite=Lax`. Sin GET mutantes.
 - **XSS**: React escapa por defecto; contenido enriquecido (Tiptap JSON → HTML) y Markdown sanitizados con DOMPurify; CSP estricta con nonce; SVG subido no se sirve inline.
 - **Inyección**: solo Prisma parametrizado; `$queryRaw` solo con plantillas etiquetadas (búsqueda full-text) revisadas.
-- **Rate limiting**: login, registro, recuperación y subida de archivos (tabla en BD, por IP + usuario; bloqueo progresivo).
+- **Rate limiting**: login, registro, recuperación y subida de archivos (tabla en BD). Concreción F1-04 (9 nov 2026): 5 fallos de login por IP y por la identidad del correo ya normalizado (se cuenta igual si no hay fila; la clave es un hash) y 5 altas ya validadas por IP, en una ventana fija de 15 minutos. El contador sube en una sola sentencia. No hay penalización exponencial porque no hay más cifras escritas. Recuperación y subidas siguen pendientes.
 - **Archivos**: guardados en `data/uploads/<spaceId>/<uuid>` fuera de `public/`, servidos por `/api/v1/files/:id` tras comprobar permisos, con `Content-Disposition` y tipo verificado por *magic bytes*; límite de tamaño configurable.
 - **Secretos**: solo en `.env` (gitignored); `.env.example` sin valores reales; gitleaks en CI.
 - **Bitwarden**: la app guarda URL, usuario/correo (no secreto) y, opcionalmente, el nombre del elemento en Bitwarden. Los enlaces se abren con `target=_blank rel="noopener noreferrer"`. Sin acceso a contraseñas desde JS.

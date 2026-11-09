@@ -138,11 +138,46 @@ jobs:
           q() { docker compose exec -T db psql -U mylifeos -d mylifeos -v ON_ERROR_STOP=1 -tAc "$1"; }
           # Datos de prueba: un usuario y un archivo subido
           q "INSERT INTO \"User\"(id,email,\"passwordHash\",\"displayName\",\"updatedAt\") VALUES (gen_random_uuid(),'ci-backup@example.com','x','CI',now())"
-          docker compose exec -T web sh -c 'mkdir -p /app/data/uploads/s1 && echo contenido-ci > /app/data/uploads/s1/f1'
+          # Cuentas sintéticas raw/nfc. Las contraseñas no se imprimen. El hash usa los mismos parámetros que el código.
+          RAW_PW="$(printf 'cafe\xcc\x81-clave-ci-01')"
+          NFC_PW="$(printf 'caf\xc3\xa9-clave-ci-01')"
+          test "$RAW_PW" != "$NFC_PW"
+          hashes="$(docker compose run --rm --no-deps -T -e CI_RAW_PW="$RAW_PW" -e CI_NFC_PW="$NFC_PW" migrate node -e '
+            const { hash } = require("@node-rs/argon2");
+            const opt = { algorithm: 2, memoryCost: 19456, timeCost: 2, parallelism: 1 };
+            (async () => {
+              const raw = await hash(process.env.CI_RAW_PW, opt);
+              const nfc = await hash(process.env.CI_NFC_PW.normalize("NFC"), opt);
+              process.stdout.write("CIHASH_RAW\t" + raw + "\nCIHASH_NFC\t" + nfc + "\n");
+            })().catch((e) => { console.error(e && e.name); process.exit(1); });
+          ')"
+          raw_hash="$(printf '%s\n' "$hashes" | awk -F'\t' '$1=="CIHASH_RAW"{print $2}')"
+          nfc_hash="$(printf '%s\n' "$hashes" | awk -F'\t' '$1=="CIHASH_NFC"{print $2}')"
+          case "$raw_hash" in \$argon2id\$*) ;; *) echo "hash raw inesperado"; exit 1 ;; esac
+          case "$nfc_hash" in \$argon2id\$*) ;; *) echo "hash nfc inesperado"; exit 1 ;; esac
+          docker compose exec -T db psql -U mylifeos -d mylifeos -v ON_ERROR_STOP=1 \
+            -v raw_hash="$raw_hash" -v nfc_hash="$nfc_hash" <<'SQL'
+            INSERT INTO "User" (id, email, "passwordHash", "displayName", "passwordNormalization", "updatedAt")
+            VALUES
+              ('018f3a3e-7c2a-7b2a-8f2a-0000000000a1', 'raw-ci@example.test', :'raw_hash', 'Raw', 'raw', now()),
+              ('018f3a3e-7c2a-7b2a-8f2a-0000000000a2', 'nfc-ci@example.test', :'nfc_hash', 'Nfc', 'nfc', now());
+            INSERT INTO "Space" (id, name, type, "ownerId", "updatedAt")
+            VALUES
+              ('018f3a3e-7c2a-7b2a-8f2a-0000000000b1', 'Personal raw', 'personal', '018f3a3e-7c2a-7b2a-8f2a-0000000000a1', now()),
+              ('018f3a3e-7c2a-7b2a-8f2a-0000000000b2', 'Personal nfc', 'personal', '018f3a3e-7c2a-7b2a-8f2a-0000000000a2', now());
+            INSERT INTO "SpaceMember" ("spaceId", "userId", role, "updatedAt")
+            VALUES
+              ('018f3a3e-7c2a-7b2a-8f2a-0000000000b1', '018f3a3e-7c2a-7b2a-8f2a-0000000000a1', 'owner', now()),
+              ('018f3a3e-7c2a-7b2a-8f2a-0000000000b2', '018f3a3e-7c2a-7b2a-8f2a-0000000000a2', 'owner', now());
+            INSERT INTO "Session" (id, "userId", "tokenHash", "expiresAt", "updatedAt")
+            VALUES ('018f3a3e-7c2a-7b2a-8f2a-0000000000c1', '018f3a3e-7c2a-7b2a-8f2a-0000000000a1', 'ci-session-hash-not-a-token', now() + interval '1 day', now());
+          SQL
+          docker compose exec -T web sh -c 'mkdir -p /app/data/uploads/s1 /app/data/uploads/s2 && echo contenido-ci > /app/data/uploads/s1/f1 && echo contenido-ci-dos > /app/data/uploads/s2/f2'
           scripts/backup.sh --keep 2
           B="$(ls -d data/backups/*/ | tail -1)"; B="${B%/}"; N="$(basename "$B")"
           # Nada en claro en la copia
           if grep -rq "ci-backup@example.com\|contenido-ci" "$B"; then echo "datos en claro en la copia"; exit 1; fi
+          if grep -rqF "$RAW_PW" "$B" || grep -rqF "$NFC_PW" "$B"; then echo "contraseña en claro en la copia"; exit 1; fi
           # Se niega en una instancia con usuarios
           if RESTORE_CONFIRM="$N" scripts/restore.sh "$B" -i "$RUNNER_TEMP/key.txt"; then echo "restauró sobre datos existentes"; exit 1; fi
           # Se niega con una copia alterada
@@ -173,9 +208,36 @@ jobs:
           if RESTORE_CONFIRM=otra scripts/restore.sh "$B" -i "$RUNNER_TEMP/key.txt"; then echo "restauró sin confirmación"; exit 1; fi
           RESTORE_CONFIRM="$N" scripts/restore.sh "$B" -i "$RUNNER_TEMP/key.txt"
           test "$(q "SELECT count(*) FROM \"User\" WHERE email='ci-backup@example.com'")" = "1"
+          test "$(q "SELECT \"passwordHash\" FROM \"User\" WHERE email='raw-ci@example.test'")" = "$raw_hash"
+          test "$(q "SELECT \"passwordHash\" FROM \"User\" WHERE email='nfc-ci@example.test'")" = "$nfc_hash"
+          test "$(q "SELECT \"passwordNormalization\" FROM \"User\" WHERE email='raw-ci@example.test'")" = "raw"
+          test "$(q "SELECT \"passwordNormalization\" FROM \"User\" WHERE email='nfc-ci@example.test'")" = "nfc"
+          test "$(q 'SELECT count(*) FROM "Space"')" = "2"
+          test "$(q 'SELECT count(*) FROM "SpaceMember"')" = "2"
+          test "$(q "SELECT count(*) FROM \"Session\" WHERE \"tokenHash\"='ci-session-hash-not-a-token'")" = "1"
           test "$(docker compose exec -T web cat /app/data/uploads/s1/f1)" = "contenido-ci"
+          test "$(docker compose exec -T web cat /app/data/uploads/s2/f2)" = "contenido-ci-dos"
           curl -fsS -o /dev/null http://127.0.0.1:3000/
-          echo "Copia cifrada y restauración verificadas"
+          login_code() {
+            local email="$1" pass="$2" body
+            body="$(mktemp)"
+            local code
+            code="$(E="$email" P="$pass" python3 -c 'import json,os; print(json.dumps({"email":os.environ["E"],"password":os.environ["P"]}))' \
+              | curl -sS -o "$body" -w "%{http_code}" \
+                -H "Origin: http://127.0.0.1:3000" \
+                -H "X-Requested-With: myos" \
+                -H "Content-Type: application/json" \
+                --data-binary @- \
+                http://127.0.0.1:3000/api/v1/auth/login)"
+            if grep -F -q -- "$pass" "$body"; then echo "la respuesta de login incluye la contraseña"; rm -f "$body"; exit 1; fi
+            rm -f "$body"
+            printf '%s' "$code"
+          }
+          test "$(login_code raw-ci@example.test "$RAW_PW")" = "200"
+          test "$(login_code raw-ci@example.test "$NFC_PW")" = "401"
+          test "$(login_code nfc-ci@example.test "$NFC_PW")" = "200"
+          test "$(login_code nfc-ci@example.test "$RAW_PW")" = "200"
+          echo "Copia cifrada, restauración con web en marcha y login raw/nfc verificados"
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 200

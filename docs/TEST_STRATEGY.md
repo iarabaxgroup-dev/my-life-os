@@ -65,12 +65,12 @@ Tras la corrección se vuelve a probar y se ejecuta la regresión.
 
 ## 7. Plan de QA para F1-04 (login y sesiones) — DISEÑADO, NO PROBABLE AÚN
 
-F1-04 no tiene código en `main`. Cuando exista, QA exigirá:
+F1-04 no está fusionado en `main`. Actualización 9 nov 2026 (PR #48): CR rechazó `a66cbcf` y QA no lo validó. Hay login, logout, cookie, rate limit por IP y por identidad de correo, IP, comprobación por prefijo y D-033 (`raw`/`nfc`). La protección de rutas y el aislamiento siguen en F1-05; la CSP con nonce y el CSRF común, en F1-06. Cuando se revise el SHA nuevo, QA exigirá:
 
 - **Login y cierre de sesión:** credenciales correctas, incorrectas, usuario inexistente (mismo mensaje y tiempo similar).
 - **Traducción 23001 → 409 (D-029):** test que demuestre que borrar un usuario/Space con dependencias no devuelve un 500 ni un error en bruto de PostgreSQL, sino 409.
 - **Limitación de intentos:** N fallos bloquean; el contador se reinicia como indique la especificación.
-- **Contraseñas Unicode (QA-28-5):** una contraseña registrada en NFC debe funcionar al introducirla en NFD y viceversa, de forma coherente con el registro.
+- **Contraseñas Unicode (QA-28-5, D-033):** un alta nueva (NFC) entra igual en NFC o en NFD. Una cuenta `raw` solo entra con la forma exacta, sin fallback y sin cambiar de marca al iniciar sesión.
 - **Caducidad de sesión:** la sesión caducada redirige al login y no da acceso a la API.
 - **Protección de rutas:** sin sesión no se accede a nada privado, ni en la UI ni en la API.
 - **Aislamiento entre usuarios (IDOR):** el usuario B no puede leer, editar ni borrar nada de A cambiando IDs; esperado 404 y BD sin cambios.
@@ -84,6 +84,8 @@ F1-04 no tiene código en `main`. Cuando exista, QA exigirá:
 ## 8. Pendiente
 
 - Docker no se puede ejecutar en el equipo de QA; la parte Docker solo la cubre el CI.
-- Test intermitente T-1 (registro, ~1 de cada 64 ejecuciones): [issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32).
+- T-1 (issue #32) quedó corregido y fusionado el 9 nov 2026 (PR #47, `bc5a31e`). La nota anterior («~1 de cada 64») no describía el fallo real: era 1 de cada 16.
+- QA, PR #48, SHA `a66cbcf`: la primera ejecución e2e fue 15 pasadas, 1 fallida y 1 no ejecutada (el segundo login tras logout no cambió de pantalla en 5 s). La segunda fue 17/17. El CI de `a2e4cd2` lo repitió: el mismo `toBeVisible` de 5 s falló y Playwright reintentó el archivo; ese reintento chocó con «Crear cuenta» porque la base ya tenía el usuario. No se sube el timeout. El botón espera al manejador; eso no cubre `HTMLFormElement.submit()`.
+- QA no validó `812b2c0` (CR-48-6): `submit()` hace GET y la query lleva la contraseña y, en el registro, el código de instalación. Click, Enter y `requestSubmit` ya eran POST. No es un ataque remoto por sí solo: hace falta script en la página. El CI verde y la restauración de ese SHA son solo de ese SHA.
 - Escenarios de fases 2 a 7 (escritorios, organización, segundo cerebro, alimentación, finanzas, identidad digital): **DISEÑADOS, NO PROBABLES AÚN**. Se mantienen los del borrador del PR #4 como base y se detallarán al especificar cada tarea.
 - Seed: no ejecutado en la auditoría.
