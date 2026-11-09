@@ -8,10 +8,41 @@
  * archivo temporal que lee el spec. No hay ningún mecanismo dentro de la app para leerlo.
  */
 import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createServer } from "node:http";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import EmbeddedPostgres from "embedded-postgres";
+
+// Contraseña sintética que el doble local marca como filtrada. No sale de esta máquina.
+const BREACHED_FOR_TESTS = ["fake-breached-pass-01"];
+
+function startPwnedStub(passwords: readonly string[]): Promise<{ url: string; close: () => void }> {
+  const byPrefix = new Map<string, string[]>();
+  for (const password of passwords) {
+    const hex = createHash("sha1").update(password, "utf8").digest("hex").toUpperCase();
+    const prefix = hex.slice(0, 5);
+    const list = byPrefix.get(prefix) ?? [];
+    list.push(`${hex.slice(5)}:1`);
+    byPrefix.set(prefix, list);
+  }
+  const server = createServer((req, res) => {
+    const prefix = (req.url ?? "").split("/").pop()?.toUpperCase() ?? "";
+    const lines = [...(byPrefix.get(prefix) ?? []), "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF:0"];
+    res.writeHead(200, { "content-type": "text/plain" });
+    res.end(lines.join("\r\n"));
+  });
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      resolve({ url: `http://127.0.0.1:${port}/range`, close: () => server.close() });
+    });
+  });
+}
+
+const pwned = await startPwnedStub(BREACHED_FOR_TESTS);
 
 const port = Number(process.env.E2E_PG_PORT ?? 54329);
 const appPort = process.env.E2E_APP_PORT ?? "3100";
@@ -38,7 +69,10 @@ execFileSync(path.resolve("node_modules/.bin/prisma"), ["migrate", "deploy"], {
 const next = spawn(
   path.resolve("node_modules/.bin/next"),
   ["dev", "-H", "127.0.0.1", "-p", appPort],
-  { env: { ...process.env, DATABASE_URL: url }, stdio: ["inherit", "pipe", "inherit"] },
+  {
+    env: { ...process.env, DATABASE_URL: url, PWNED_RANGE_URL: pwned.url, NODE_ENV: "development" },
+    stdio: ["inherit", "pipe", "inherit"],
+  },
 );
 
 export const tokenFile = path.join(tmpdir(), `mylifeos-e2e-setup-token-${appPort}`);
@@ -61,6 +95,7 @@ const stop = async (code = 0) => {
   if (stopping) return;
   stopping = true;
   next.kill("SIGTERM");
+  pwned.close();
   await pg.stop().catch(() => {});
   rmSync(dir, { recursive: true, force: true });
   rmSync(tokenFile, { force: true });

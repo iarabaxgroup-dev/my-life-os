@@ -1,0 +1,61 @@
+// Rate limit atómico en la tabla RateLimit (F1-04).
+// Cifras que sí están escritas: 5 fallos y un bloqueo temporal. La ventana de 15 minutos
+// es la concreción de «temporal» (API_SPEC). No hay castigo exponencial: la arquitectura
+// dice «bloqueo progresivo» sin más cifras, y aquí el contador avanza hasta el tope.
+import type { PrismaClient } from "@prisma/client";
+
+export const AUTH_ATTEMPT_LIMIT = 5;
+export const AUTH_WINDOW_MS = 15 * 60 * 1000;
+
+type RateDb = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
+
+export function rateWindowStart(now: Date): Date {
+  const t = now.getTime();
+  return new Date(t - (t % AUTH_WINDOW_MS));
+}
+
+/** Segundos hasta el final de la ventana actual (mínimo 1, para `Retry-After`). */
+export function retryAfterSeconds(now: Date): number {
+  const end = rateWindowStart(now).getTime() + AUTH_WINDOW_MS;
+  return Math.max(1, Math.ceil((end - now.getTime()) / 1000));
+}
+
+function asCount(value: unknown): number {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "bigint") return Number(value);
+  throw new Error("rate_limit_count_missing");
+}
+
+/**
+ * Suma 1 en una sola sentencia. Dos peticiones a la vez no pueden leer el mismo
+ * valor y perder un incremento: `INSERT … ON CONFLICT DO UPDATE` es atómico.
+ */
+export async function incrementRateLimit(db: RateDb, key: string, now: Date): Promise<number> {
+  const windowStart = rateWindowStart(now);
+  const rows = await db.$queryRaw<Array<{ count: number | bigint }>>`
+    INSERT INTO "RateLimit" ("key", "windowStart", "count", "createdAt", "updatedAt")
+    VALUES (${key}, ${windowStart}, 1, NOW(), NOW())
+    ON CONFLICT ("key", "windowStart")
+    DO UPDATE SET "count" = "RateLimit"."count" + 1, "updatedAt" = NOW()
+    RETURNING "count"
+  `;
+  return asCount(rows[0]?.count);
+}
+
+/** Deshace un incremento (un login correcto no cuenta como fallo). Nunca baja de 0. */
+export async function decrementRateLimit(db: RateDb, key: string, now: Date): Promise<void> {
+  const windowStart = rateWindowStart(now);
+  await db.$executeRaw`
+    UPDATE "RateLimit"
+    SET "count" = GREATEST("count" - 1, 0), "updatedAt" = NOW()
+    WHERE "key" = ${key} AND "windowStart" = ${windowStart}
+  `;
+}
+
+export const loginIpKey = (ip: string) => `login:ip:${ip}`;
+export const loginUserKey = (userId: string) => `login:user:${userId}`;
+export const registerIpKey = (ip: string) => `register:ip:${ip}`;
+
+export function overLimit(count: number): boolean {
+  return count > AUTH_ATTEMPT_LIMIT;
+}

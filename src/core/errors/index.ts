@@ -92,17 +92,49 @@ export class RateLimitError extends AppError {
 
 const INTERNAL_MESSAGE = "Error interno del servidor";
 
-// TODO(F1-04/F1-05, D-029): traducir el 23001 de Postgres (FK `Restrict`, p. ej. borrar el owner de
-// un Space) a ConflictError 409; hoy sale como 500 genérico — ver docs/DEV_NOTES.md.
+/** D-029: el 23001 de Postgres (Restrict) se explica sin volcar el error de la base. */
+export const RESTRICT_CONFLICT_MESSAGE =
+  "No se puede borrar porque otros datos dependen de este registro. Transfiere la propiedad o elimínalos antes.";
+
+/**
+ * Prisma 6 no convierte el `23001` (`restrict_violation`) en P2003. El mensaje trae
+ * `code: "23001"`, o el driver deja el SQLSTATE en `code`. No miramos el texto libre
+ * para no tratar como conflicto un 500 que solo mencione ese número.
+ */
+export function isRestrictViolation(err: unknown): boolean {
+  const seen = new Set<unknown>();
+  let current: unknown = err;
+  for (
+    let depth = 0;
+    depth < 5 && current && typeof current === "object" && !seen.has(current);
+    depth++
+  ) {
+    seen.add(current);
+    const rec = current as { code?: unknown; message?: unknown; cause?: unknown };
+    if (rec.code === "23001") return true;
+    if (typeof rec.message === "string" && /code:\s*"23001"/.test(rec.message)) return true;
+    current = rec.cause;
+  }
+  return false;
+}
+
 /**
  * Convierte cualquier error en {status, body} seguro para el cliente.
  * Los errores desconocidos nunca exponen mensaje, stack ni causa.
+ * El servicio de baja de usuario sigue sin existir (F1-05): esto solo traduce el 23001
+ * cuando alguna ruta lo deje salir.
  */
 export function toHttpError(err: unknown): {
   status: number;
   body: ErrorBody;
   headers?: Record<string, string>;
 } {
+  if (isRestrictViolation(err)) {
+    return {
+      status: 409,
+      body: { error: { code: "CONFLICT", message: RESTRICT_CONFLICT_MESSAGE } },
+    };
+  }
   if (err instanceof AppError) {
     const body: ErrorBody = { error: { code: err.code, message: err.message } };
     if (err.details !== undefined) body.error.details = err.details;

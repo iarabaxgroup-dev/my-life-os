@@ -7,8 +7,8 @@ export const REQUESTED_WITH = "myos";
  * Comprobación mínima anti-CSRF de API_SPEC para route handlers mutantes:
  * `Origin` igual al origen de `APP_URL` y `X-Requested-With: myos`.
  * TODO(F1-06): sustituir por el middleware CSRF común — ver docs/DEV_NOTES.md.
- *   Hoy solo lo usa el registro; no hay protección CSRF general (token por sesión) para el
- *   resto de mutaciones porque aún no existen sesiones (F1-04).
+ *   Lo usan registro, login y logout. Sigue faltando el middleware común (token por sesión
+ *   y 415 por Content-Type). La protección de rutas es F1-05.
  * @throws {ForbiddenError} (403) si falta alguna de las dos o no coincide.
  */
 export function assertSameOrigin(headers: Headers, appUrl: string): void {

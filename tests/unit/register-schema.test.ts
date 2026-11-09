@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ForbiddenError, ValidationError, toHttpError } from "@/core/errors";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
-import { parseRegisterInput } from "@/server/auth/register";
+import { parseRegisterInput, passwordSchema } from "@/server/auth/register";
 import { assertSameOrigin } from "@/server/http/same-origin";
 
 const PW = "fake-test-pass-0123"; // valor de prueba, no es un secreto
@@ -14,6 +14,15 @@ describe("validación del registro (F1-03)", () => {
       displayName: " N ",
     });
     expect(r).toEqual({ email: "nacho@example.test", password: PW, displayName: "N" });
+  });
+
+  it("no recorta ni pasa a NFC la contraseña (QA-28-5 sigue abierto; D-031 permite 12 espacios)", () => {
+    const nfc = "caf\u00e9-clave-12";
+    const nfd = "cafe\u0301-clave-12";
+    expect(nfc.normalize("NFC")).not.toBe(nfd);
+    expect(passwordSchema.parse(nfc)).toBe(nfc);
+    expect(passwordSchema.parse(nfd)).toBe(nfd);
+    expect(passwordSchema.parse(" ".repeat(12))).toBe(" ".repeat(12));
   });
 
   it.each([

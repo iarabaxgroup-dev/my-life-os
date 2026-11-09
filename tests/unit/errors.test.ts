@@ -4,6 +4,7 @@ import {
   ForbiddenError,
   NotFoundError,
   RateLimitError,
+  RESTRICT_CONFLICT_MESSAGE,
   UnauthenticatedError,
   ValidationError,
   toHttpError,
@@ -30,6 +31,20 @@ describe("toHttpError", () => {
       field: "title",
     });
     expect(toHttpError(new RateLimitError(30)).headers).toEqual({ "Retry-After": "30" });
+  });
+
+  it("el 23001 de Postgres es 409 sin el error en bruto (D-029)", () => {
+    const prismaLike = new Error(
+      'Foreign key violation on "Space_ownerId_fkey". code: "23001" restrict_violation',
+    );
+    const http = toHttpError(prismaLike);
+    expect(http.status).toBe(409);
+    expect(http.body.error).toEqual({ code: "CONFLICT", message: RESTRICT_CONFLICT_MESSAGE });
+    expect(JSON.stringify(http.body)).not.toMatch(/23001|Space_ownerId|restrict_violation/);
+    const wrapped = new Error("wrapper");
+    (wrapped as Error & { cause?: unknown }).cause = { code: "23001" };
+    expect(toHttpError(wrapped).status).toBe(409);
+    expect(toHttpError(new Error("el ticket 23001 no es un SQLSTATE")).status).toBe(500);
   });
 
   it("los errores desconocidos son 500 genéricos sin stack ni mensaje interno", () => {

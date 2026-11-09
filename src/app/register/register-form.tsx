@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { LogoutButton } from "@/app/login/logout-button";
 import { Button, Card, Input } from "@/ui/components";
 
 type FieldErrors = Partial<Record<"email" | "password" | "displayName" | "setupToken", string>>;
@@ -55,9 +56,13 @@ export function RegisterForm() {
       <Card className="w-full max-w-md" role="status">
         <h1 className="text-2xl font-bold">Cuenta creada</h1>
         <p className="mt-2 text-muted">
-          Hola, {state.displayName}. Tu cuenta de administrador y tu espacio personal están listos.
+          Hola, {state.displayName}. Tu cuenta de administrador y tu espacio personal están listos,
+          y ya has iniciado sesión en este navegador.
         </p>
-        {/* TODO(F1-04): iniciar sesión automáticamente y redirigir al escritorio. */}
+        {/* TODO(F1-11): redirigir al escritorio cuando exista el app shell. */}
+        <div className="mt-6">
+          <LogoutButton />
+        </div>
       </Card>
     );
   }

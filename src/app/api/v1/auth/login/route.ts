@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { toHttpError } from "@/core/errors";
+import { getEnv } from "@/core/env";
+import { logger } from "@/core/logger";
+import { attachSessionCookie } from "@/server/auth/http-cookie";
+import { loginUser } from "@/server/auth/login";
+import { sanitizeUserAgent } from "@/server/auth/session";
+import { prisma } from "@/server/db";
+import { clientIpFrom } from "@/server/http/request-ip";
+import { readJsonBody } from "@/server/http/read-json";
+import { assertSameOrigin } from "@/server/http/same-origin";
+
+export const runtime = "nodejs";
+
+/** POST /api/v1/auth/login — cookie de sesión. El token no va en el JSON. */
+export async function POST(req: Request): Promise<NextResponse> {
+  const env = getEnv();
+  try {
+    assertSameOrigin(req.headers, env.APP_URL);
+    const body = await readJsonBody(req);
+    const ip = clientIpFrom(req.headers, env.TRUSTED_PROXY);
+    const result = await loginUser(prisma, body, {
+      ip,
+      userAgent: sanitizeUserAgent(req.headers.get("user-agent")),
+    });
+    const res = NextResponse.json(
+      {
+        user: {
+          id: result.user.id,
+          email: result.user.email,
+          displayName: result.user.displayName,
+        },
+      },
+      { status: 200 },
+    );
+    return attachSessionCookie(res, result.session.token, env.APP_URL);
+  } catch (err) {
+    const { status, body, headers } = toHttpError(err);
+    if (status >= 500) logger.error("auth.login.failed", { error: (err as Error)?.name });
+    return NextResponse.json(body, { status, headers });
+  }
+}

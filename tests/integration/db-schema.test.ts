@@ -1,5 +1,6 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { toHttpError } from "@/core/errors";
 import { DEMO_EMAIL, seed } from "../../prisma/seed";
 import { startTestDatabase, type TestDatabase } from "../helpers/embedded-pg";
 
@@ -140,11 +141,20 @@ describe("migración inicial (F1-01)", () => {
 
     // ON DELETE RESTRICT da `23001 restrict_violation` en PostgreSQL. Prisma 6 no lo traduce
     // a P2003 (solo 23503), así que llega como PrismaClientUnknownRequestError.
-    await expect(prisma.user.delete({ where: { id: owner.id } })).rejects.toSatisfy(
-      (e) =>
-        e instanceof Prisma.PrismaClientUnknownRequestError &&
-        e.message.includes('code: "23001"') &&
-        e.message.includes("Space_ownerId_fkey"),
+    let caught: unknown;
+    try {
+      await prisma.user.delete({ where: { id: owner.id } });
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(Prisma.PrismaClientUnknownRequestError);
+    expect((caught as Error).message).toContain('code: "23001"');
+    expect((caught as Error).message).toContain("Space_ownerId_fkey");
+    const http = toHttpError(caught);
+    expect(http.status).toBe(409);
+    expect(http.body.error.code).toBe("CONFLICT");
+    expect(JSON.stringify(http.body)).not.toMatch(
+      /23001|Space_ownerId|restrict_violation|postgres/i,
     );
 
     // No se ha borrado nada: ni el usuario, ni el Space, ni sus miembros, ni las sesiones.
