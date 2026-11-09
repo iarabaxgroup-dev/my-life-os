@@ -112,8 +112,8 @@ README.md en la raíz.
 - **URLs (D-024)**: solo `http(s)`. **SSRF (D-026)**: el servidor no descarga URLs en v1.
 - **Reautenticación (D-025)** para exportar, copias, permisos y códigos.
 - **Endurecimiento (D-028)**: anti-inyección de fórmulas en exportaciones, `pdfjs-dist` ≥ 4.2.67, `sharp` con `limitInputPixels`, mensajes de auth genéricos, AuditLog solo inserción.
-- **CSRF**: Server Actions ya validan `Origin`; los Route Handlers mutantes exigen `Origin`/`Host` coincidentes + cabecera `X-Requested-With` con `SameSite=Lax`. Sin GET mutantes.
-- **XSS**: React escapa por defecto; contenido enriquecido (Tiptap JSON → HTML) y Markdown sanitizados con DOMPurify; CSP estricta con nonce; SVG subido no se sirve inline.
+- **CSRF**: las acciones de servidor siguen con la comprobación de `Origin` de Next (no usan el contrato JSON; propuesta F1-06). Los route handlers de login, registro y logout exigen `Origin` exacto de `APP_URL`, `Host` igual al de esa URL (sin fiarse de `X-Forwarded-Host`) y `X-Requested-With: myos`, con la cookie `SameSite=Lax`. El `Content-Type` que no es JSON responde 415. Sin GET mutantes. El mismo criterio corre en el middleware y en el handler.
+- **XSS**: React escapa por defecto; contenido enriquecido (Tiptap JSON → HTML) y Markdown sanitizados con DOMPurify; CSP con nonce por petición en `script-src`, sin `unsafe-inline` en scripts. `style-src` mantiene `'unsafe-inline'` porque un atributo `style` no admite nonce. SVG subido no se sirve inline.
 - **Inyección**: solo Prisma parametrizado; `$queryRaw` solo con plantillas etiquetadas (búsqueda full-text) revisadas.
 - **Rate limiting**: login, registro, recuperación y subida de archivos (tabla en BD). Concreción F1-04 (9 nov 2026): 5 fallos de login por IP y por la identidad del correo ya normalizado (se cuenta igual si no hay fila; la clave es un hash) y 5 altas ya validadas por IP, en una ventana fija de 15 minutos. El contador sube en una sola sentencia. No hay penalización exponencial porque no hay más cifras escritas. Recuperación y subidas siguen pendientes.
 - **Archivos**: guardados en `data/uploads/<spaceId>/<uuid>` fuera de `public/`, servidos por `/api/v1/files/:id` tras comprobar permisos, con `Content-Disposition` y tipo verificado por *magic bytes*; límite de tamaño configurable.
@@ -121,7 +121,7 @@ README.md en la raíz.
 - **Bitwarden**: la app guarda URL, usuario/correo (no secreto) y, opcionalmente, el nombre del elemento en Bitwarden. Los enlaces se abren con `target=_blank rel="noopener noreferrer"`. Sin acceso a contraseñas desde JS.
 - **Auditoría**: tabla `AuditLog` (login, fallos, cambios de contraseña, sesiones, exportaciones, restauraciones, cambios de permisos, borrados masivos, importaciones).
 - **Red**: Compose publica `web` solo en `127.0.0.1:3000`; con `LAN_ACCESS=true` el acceso LAN pasa obligatoriamente por Caddy con HTTPS local y cookies `Secure` (D-015). `db` no publica puertos. Nada se expone a Internet.
-- **Cabeceras**: HSTS (si HTTPS), X-Content-Type-Options, Referrer-Policy, frame-ancestors 'none'.
+- **Cabeceras**: HSTS (`max-age=31536000`, sin includeSubDomains ni preload) solo si `APP_URL` es `https://`; `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` y CSP con nonce. También en errores y en la puerta reescrita. El nonce lo genera el middleware; no se acepta el que mande el cliente.
 
 ## 7. Escritorios y widgets (diseño técnico)
 - `Desktop` (por usuario): nombre, orden, fondo (JSON tipado), `isDefault`, `layoutVersion`.
