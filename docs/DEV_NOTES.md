@@ -3,6 +3,8 @@
 Estado a 4 nov 2026 sobre `main` (`7dd078b`). Solo comentarios en el código; ningún cambio de comportamiento.
 Formato de los comentarios: `TODO(<tarea>): <qué falta> — ver docs/TASKS.md`.
 
+El 9 nov 2026 se quitó la fila de `tests/integration/register.test.ts` (T-1, issue #32): el test ya no construye el token «incorrecto» con `slice(0, -1) + "A"`. El resto de la tabla sigue igual.
+
 | Archivo | Línea / símbolo | Qué falta | Tarea |
 | --- | --- | --- | --- |
 | `src/server/http/same-origin.ts` | `assertSameOrigin` | Solo Origin=`APP_URL` + `X-Requested-With`; falta el middleware CSRF común para todas las mutaciones | F1-06 |
@@ -17,6 +19,5 @@ Formato de los comentarios: `TODO(<tarea>): <qué falta> — ver docs/TASKS.md`.
 | `src/app/register/page.tsx` | `registrationOpen` | Fail-open: si falla la consulta a BD devuelve `true` (el POST sigue cerrado) | F1-04 |
 | `prisma/schema.prisma` | `UserPreference.startDesktopId` | Sin FK hasta que exista `Desktop` | Fase 2 |
 | `prisma/schema.prisma` | `AuditLog` | Sigue siendo modificable; falta REVOKE UPDATE/DELETE | F1-16 |
-| `tests/integration/register.test.ts` | test «token incorrecto…» | T-1: el token «incorrecto» `slice(0,-1)+"A"` coincide con el real si este acaba en "A" (1/64) | Issue #32 |
 
 Además, no hay login ni sesiones (F1-04): no metáis datos reales todavía.
