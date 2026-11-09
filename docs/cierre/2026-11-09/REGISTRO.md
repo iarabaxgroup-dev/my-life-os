@@ -26,7 +26,7 @@ La columna «Contraste de esta pasada» es lo que PM leyó por git o por la API,
 | Pieza | Dato de partida | Contraste de esta pasada |
 | --- | --- | --- |
 | `main` | `862e7e184c7bf1ef9c17dc6db508741a76c5d075` | Confirmado en `origin/main`. Mensaje: squash del PR #49. Fecha del commit: 2026-11-09 18:21:17 +0100. |
-| PR #48 | Merge `8382abff0411d2ba2f9f5825341eac025f40fdca`. CR, QA y CI sobre `3fa2d76`. | MERGED. `mergedAt` 2026-11-09T15:56:39Z. Head de la API: `3fa2d769147ea94f5032cb8f1f1d158e787d12fa`. Ese objeto no está en este clon. El run 42646589060 no se ha vuelto a abrir; sigue como registro ya escrito en `HANDOFF.md`. |
+| PR #48 | Merge `8382abff0411d2ba2f9f5825341eac025f40fdca`. CR, QA y CI sobre `3fa2d76`. | MERGED. `mergedAt` 2026-11-09T15:56:39Z. Head confirmado en [el commit](https://github.com/iarabaxgroup-dev/my-life-os/commit/3fa2d769147ea94f5032cb8f1f1d158e787d12fa). Ese objeto no está en este clon. El run 42646589060 no se ha vuelto a abrir; sigue como registro ya escrito en `HANDOFF.md`. |
 | PR #49 | COMPLETED. Squash `862e7e1`. Head `2c3b78c679d81357d287eed8148b5fb6680a6b3f`. | MERGED en ese squash. Head remoto de la rama restaurada: el mismo `2c3b78c`. La política de borrado al fusionar no se cambia. Comentarios existentes: [CR](https://github.com/iarabaxgroup-dev/my-life-os/pull/49#issuecomment-6746613642) y [QA](https://github.com/iarabaxgroup-dev/my-life-os/pull/49#issuecomment-6746616077). CI [42660262496](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/42660262496): `success`, tres jobs en verde, `headSha` `2c3b78c`. |
 | PR #50 | Abierto, sin merge. HEAD `ef2f7ddca14288194494de9671b2ffffb4a09ee3`. Código en `deed61a0fd448bae5ca944cc9bcade9f6411edf0`. | Sigue OPEN, base `862e7e1`, rama `cursor/f1-06-csrf-csp-6a9c`, mismo HEAD. Esta pasada no lo mueve. `git diff` entre `deed61a` y `ef2f7dd` no tiene archivos. Los dos árboles son `cc806b3b5511cb84ee9cf305f8a6f6d41bdeb821`. Esa identidad no se extiende a ningún commit posterior. El árbol de `26f5921042a0584ac74da48f83a56b197e8f9188` es otro: `943442ea00fdfe37261cb311b032afebfd160666`. La API del PR no tiene comentarios de issue, reviews ni comentarios de revisión. |
 | PR #51 | DevOps afirma que solo cambia `docs/OPERATIONS.md`, que `git diff --check` no avisa y que no hay merge ni pruebas nuevas. PM no lo había contrastado. | Contrastado. OPEN, sin `mergedAt`. Un commit, padre `862e7e1`, SHA `7b2f93f8148de389db69a4090df7517d05ad9d13`, rama `cursor/ops-parada-9nov-4f13`. `git diff --name-only` y la API de ficheros: solo `docs/OPERATIONS.md` (62 inserciones, 3 supresiones). `git diff --check`: salida vacía, código 0. No se ha fusionado ni se ha editado desde aquí. Queda subido y pendiente de integración. |
@@ -70,9 +70,13 @@ Ninguna prueba llegó a ejecutarse en esos runs. No es un fallo demostrado de te
 
 ## 6. Code Reviewer, capturas y auditoría
 
-Code Reviewer ha conservado su informe en Page, según la coordinación de este cierre. Esta pasada no abre Page. La publicación definitiva en GitHub y los artefactos de CR de este cierre no constan en el PR #50. No se dan por publicados. Los comentarios ya existentes del PR #49 y del PR #48 sí constan y se citan donde corresponden.
+La fuente de Code Reviewer dice «Informe preparado, no publicado». Esa frase se conserva en el archivo y describe el momento en que se escribió. PM lo incorpora en este PR como archivo documental, a partir de la exportación ya leída del Page [da6f00ee](https://cursor.com/canvas/store-70a53a17-3ddb-4702-815e-14619046681f/da6f00ee-4755-4af4-9406-bb4c4015253a). No es un comentario ni una review del PR #50, y no es una aprobación. La API de ese PR seguía sin comentarios de issue, reviews ni comentarios de revisión en la lectura anterior; este archivo no los crea.
 
-Las capturas finales y la auditoría nueva siguen pendientes. No se arrancan aquí y no se afirman hechas.
+Según ese informe, CR50-1 queda corregido técnicamente en el árbol final y la integración sigue bloqueada porque el CI del head no está verde. Code Reviewer contó 27 tests en `tests/unit/mutation-guard.test.ts`. QA contó 474 tests de Vitest en otra ejecución del mismo árbol. No son la misma cifra. La acción real solo está demostrada en desarrollo. La CSP y la hidratación de producción local constan en el informe. La acción en producción no está probada. El rechazo de `26f5921` se conserva.
+
+El run natural del commit `5cf4f6c` ([42698318301](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/42698318301)) marcó la fila del PR #48 con la regla `generic-api-key`. El texto era el identificador público de ese commit, no una credencial. La fila visible queda como enlace al commit y el identificador íntegro sigue en la URL. No se toca el workflow, ni una lista de permitidos, ni se quita el hecho. El commit `5cf4f6c` conserva la frase anterior. El escáner lee el historial, así que esa aparición antigua sigue en el recorrido. No se reescribe el commit. Si el job sigue en rojo por ella, el bloqueo queda constatado.
+
+Las capturas no forman parte de este commit. La auditoría nueva no está iniciada.
 
 ## 7. Fuentes incorporadas
 
@@ -83,6 +87,8 @@ Autor de los informes: QA. PM los copia sin reescribirlos. Las frases de esos ar
 | `fuentes/QA_CIERRE_2026-11-09.md` | `b52fc63c70ac63c2ca2f6b1d6069676fefd0600043adadead7b580fead14b4d2` | Cierre de QA. El archivo conservado tiene 43 líneas y acaba en el hash del paquete. Es idéntico al adjunto recibido. |
 | `fuentes/QA_PR50_ef2f7dd_PRUEBAS_CONFORMES_CI_PENDIENTE.md` | `14846504415acee642a26ddb4ea00d775c5d8488b45365f5bf35953b6f76c158` | Informe consolidado. Idéntico al que va dentro del paquete. |
 | `fuentes/QA_PR50_ef2f7dd_EVIDENCIAS_CONSOLIDADAS.zip` | `6354d8856e5ed6c9ecf17aef3070721016c05c7b09b3be791e6131b1740127cc` | Paquete que QA ya identificó con este hash. |
+| `fuentes/CR_PR50_canvas_da6f00ee.txt` | `3b2a6ab79c66f4a7afc0f0382df10d1735c3843f98d3ac6045c5e065180a1779` | Exportación recibida, 141 líneas, sin salto final. Las marcas de transporte rodean el JSX. No se ejecuta. Idéntica al adjunto. |
+| `fuentes/CR_PR50_lectura.md` | `e69a6bfd96fb92c67d2de3c997de67a4408d1e6401cebf01662e9b4f39afea63` | Lectura en Markdown del mismo JSX. No añade hechos. |
 
 Contenido del paquete, con el hash de cada miembro, calculado al inventariarlo. No son pruebas nuevas.
 

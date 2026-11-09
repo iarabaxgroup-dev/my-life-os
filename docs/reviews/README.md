@@ -19,7 +19,7 @@ La auditoría de seguridad del 2 nov 2026, hecha sobre `main` en `7dd078b`, est�
 
 ## Estado al cierre documental del 9 nov 2026
 
-F1-04 y F1-05 están en `main`. F1-06 sigue fuera de `main`, en el PR #50, sin integrar. **No se deben meter datos reales.** El informe de CR de este cierre está conservado en Page y no está publicado en GitHub: este directorio no añade un `PR-50` ni un artefacto nuevo de CR. Los comentarios ya publicados del PR #49 se citan desde [`../cierre/2026-11-09/REGISTRO.md`](../cierre/2026-11-09/REGISTRO.md). `docs/OPERATIONS.md` no se toca aquí; la entrega de DevOps es el [PR #51](https://github.com/iarabaxgroup-dev/my-life-os/pull/51).
+F1-04 y F1-05 están en `main`. F1-06 sigue fuera de `main`, en el PR #50, sin integrar. **No se deben meter datos reales.** El informe de este cierre decía, en su texto, que estaba preparado y no publicado. Esa exportación queda archivada en [`../cierre/2026-11-09/fuentes/CR_PR50_canvas_da6f00ee.txt`](../cierre/2026-11-09/fuentes/CR_PR50_canvas_da6f00ee.txt). No es un comentario ni una review del PR #50, y este directorio no añade un `PR-50`. Los comentarios ya publicados del PR #49 se citan desde [`../cierre/2026-11-09/REGISTRO.md`](../cierre/2026-11-09/REGISTRO.md). `docs/OPERATIONS.md` no se toca aquí; la entrega de DevOps es el [PR #51](https://github.com/iarabaxgroup-dev/my-life-os/pull/51).
 
 ## Pendiente (fotografía del 4 nov 2026, conservada)
 
