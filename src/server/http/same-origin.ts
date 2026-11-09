@@ -8,7 +8,7 @@ export const REQUESTED_WITH = "myos";
  * `Origin` igual al origen de `APP_URL` y `X-Requested-With: myos`.
  * TODO(F1-06): sustituir por el middleware CSRF común — ver docs/DEV_NOTES.md.
  *   Lo usan registro, login y logout. Sigue faltando el middleware común (token por sesión
- *   y 415 por Content-Type). La protección de rutas es F1-05.
+ *   y 415 por Content-Type). La protección de rutas es el middleware de F1-05, no este archivo.
  * @throws {ForbiddenError} (403) si falta alguna de las dos o no coincide.
  */
 export function assertSameOrigin(headers: Headers, appUrl: string): void {
