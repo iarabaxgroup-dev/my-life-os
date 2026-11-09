@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { LogoutButton } from "@/app/login/logout-button";
 import { Button, Card, Input } from "@/ui/components";
 
@@ -13,6 +13,11 @@ type State =
 
 export function RegisterForm() {
   const [state, setState] = useState<State>({ kind: "idle" });
+  // Igual que el login: sin el manejador, el submit nativo pondría la contraseña en la URL.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+  }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -117,7 +122,7 @@ export function RegisterForm() {
             {state.message}
           </p>
         )}
-        <Button type="submit" disabled={state.kind === "sending"}>
+        <Button type="submit" disabled={!ready || state.kind === "sending"}>
           {state.kind === "sending" ? "Creando…" : "Crear cuenta"}
         </Button>
       </form>

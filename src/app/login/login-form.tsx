@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button, Card, Input } from "@/ui/components";
 
 type FieldErrors = Partial<Record<"email" | "password", string>>;
@@ -9,6 +9,12 @@ type State =
 
 export function LoginForm() {
   const [state, setState] = useState<State>({ kind: "idle" });
+  // El HTML llega antes que el manejador. Hasta entonces el botón no envía:
+  // un submit nativo sería GET y dejaría la contraseña en la URL.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+  }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -69,7 +75,7 @@ export function LoginForm() {
             {state.message}
           </p>
         )}
-        <Button type="submit" disabled={state.kind === "sending"}>
+        <Button type="submit" disabled={!ready || state.kind === "sending"}>
           {state.kind === "sending" ? "Entrando…" : "Entrar"}
         </Button>
       </form>

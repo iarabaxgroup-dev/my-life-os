@@ -85,6 +85,6 @@ F1-04 no está fusionado en `main`. Actualización 9 nov 2026 (PR #48): CR recha
 
 - Docker no se puede ejecutar en el equipo de QA; la parte Docker solo la cubre el CI.
 - T-1 (issue #32) quedó corregido y fusionado el 9 nov 2026 (PR #47, `bc5a31e`). La nota anterior («~1 de cada 64») no describía el fallo real: era 1 de cada 16.
-- QA, PR #48, SHA `a66cbcf`: la primera ejecución e2e fue 15 pasadas, 1 fallida y 1 no ejecutada (el segundo login tras logout no cambió de pantalla en 5 s). La segunda fue 17/17. No se sube el timeout para ocultarlo.
+- QA, PR #48, SHA `a66cbcf`: la primera ejecución e2e fue 15 pasadas, 1 fallida y 1 no ejecutada (el segundo login tras logout no cambió de pantalla en 5 s). La segunda fue 17/17. El CI de `a2e4cd2` lo repitió: el mismo `toBeVisible` de 5 s falló y Playwright reintentó el archivo; ese reintento chocó con «Crear cuenta» porque la base ya tenía el usuario. No se sube el timeout. El botón de entrar permanece deshabilitado hasta que el manejador existe, para no enviar la contraseña en la URL.
 - Escenarios de fases 2 a 7 (escritorios, organización, segundo cerebro, alimentación, finanzas, identidad digital): **DISEÑADOS, NO PROBABLES AÚN**. Se mantienen los del borrador del PR #4 como base y se detallarán al especificar cada tarea.
 - Seed: no ejecutado en la auditoría.

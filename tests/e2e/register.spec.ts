@@ -172,7 +172,11 @@ test.describe.serial("registro, login y logout (F1-03 y F1-04)", () => {
 
     await page.getByLabel("Correo").fill("nacho@example.test");
     await page.getByLabel("Contraseña").fill(PW);
-    await page.getByRole("button", { name: "Entrar" }).click();
+    // Tras location.assign el HTML ya muestra el botón, pero el POST solo existe
+    // cuando está habilitado. La cabecera sigue teniendo el timeout por defecto (5 s).
+    const entrar = page.getByRole("button", { name: "Entrar" });
+    await expect(entrar).toBeEnabled();
+    await entrar.click();
     await expect(page.getByRole("heading", { name: "Sesión iniciada" })).toBeVisible();
     const tokenB =
       (await page.context().cookies()).find((c) => c.name === "mlos_session")?.value ?? "";
