@@ -9,13 +9,13 @@ Convenciones: ids `uuid` (v7, ordenables) · `createdAt`, `updatedAt` en todas �
 | User | id, email (único, citext), passwordHash, displayName, avatarFileId?, instanceRole (`admin`/`user`), status, lastLoginAt | Hash Argon2id. |
 | Session | id, userId, tokenHash (único), expiresAt, ip, userAgent, lastSeenAt | Token nunca en claro. |
 | RecoveryCode | id, userId, codeHash, usedAt? | 10 códigos de un uso. |
-| Invitation | id, email, tokenHash, invitedById, role, expiresAt, acceptedAt? | Registro tras el primer owner. |
-| Space | id, name, type (`personal`/`shared`), ownerId | Un personal por usuario. |
+| Invitation | id, email, tokenHash, invitedById, role (`InstanceRole`), expiresAt, acceptedAt? | Registro tras el primer owner. |
+| Space | id, name, type (`personal`/`shared`), ownerId, deletedAt? | Un personal por usuario. |
 | SpaceMember | spaceId, userId, role (`owner`/`editor`/`viewer`) | PK compuesta. |
 | UserPreference | userId (PK), theme (`dark`/`light`/`system`), accentColor (una de las claves de `ACCENTS` en `src/ui/tokens.ts`, validada con Zod y con CHECK en BD sobre las 6 claves; def `indigo`), locale, timezone, startDesktopId?, maxDesktops (1..10, def 3; no puede fijarse por debajo del número de escritorios actuales, DSK-3), reducedMotion, notificationSettings JSON | CHECK maxDesktops BETWEEN 1 AND 10. |
 | AuditLog | id, userId?, spaceId?, action, entityType?, entityId?, ip, metadata JSON, createdAt | Solo inserción. |
 | RateLimit | key, windowStart, count | O caché en memoria con respaldo BD. |
-| FileObject | id, spaceId, uploaderId, storageKey, originalName, mimeType, sizeBytes, sha256, kind (`background`/`attachment`/`document`/`image`) | Archivo fuera de public. |
+| FileObject | id, spaceId, uploaderId, storageKey, originalName, mimeType, sizeBytes, sha256, kind (`background`/`attachment`/`document`/`image`), deletedAt? | Archivo fuera de public. |
 
 ## 2. Escritorios y widgets (Fase 2)
 | Tabla | Campos clave | Notas |
@@ -84,7 +84,7 @@ Convenciones: ids `uuid` (v7, ordenables) · `createdAt`, `updatedAt` en todas �
 ## 8. Notificaciones (Fase 1 base, se alimenta en cada fase)
 | Tabla | Campos clave |
 |---|---|
-| Notification | id, userId, spaceId, type, title, body, entityType?, entityId?, dueAt?, readAt?, dedupeKey (UNIQUE) |
+| Notification | id, userId, spaceId, type, title, body, entityType?, entityId?, dueAt?, readAt?, dedupeKey (UNIQUE por `(userId, dedupeKey)`) |
 | NotificationPreference | userId, type, enabled, leadDays? |
 
 ## 9. Hogar y Viajes (Fase 8, esbozo)
@@ -95,3 +95,6 @@ Trips: `Trip`, `Destination`, `ItineraryItem`, `Booking`, `Accommodation`, `Tran
 - FKs con `ON DELETE CASCADE` desde Space; `SET NULL` para categorías.
 - Migraciones Prisma versionadas; ninguna migración destructiva sin copia previa y aprobación (regla del equipo).
 - Seeds idempotentes.
+
+
+> **Pendiente conocido (auditoría 2 nov 2026):** los registros con `deletedAt` todavía no se filtran en ninguna consulta; no existe servicio de borrado de usuario (el 23001 de `Restrict` llega sin traducir a 409, D-029); `AuditLog` aún admite UPDATE/DELETE hasta el REVOKE de F1-16; `startDesktopId` no tiene FK hasta que exista `Desktop` (Fase 2).

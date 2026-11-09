@@ -54,6 +54,8 @@ Servicios Compose: `db` (postgres:18-alpine, volumen persistente), `web` (Next.j
 | Paquetes | pnpm (verificado en el entorno) | Rápido, lockfile estricto. |
 | Infra | Docker Compose, GitHub, GitHub Actions | Pedido. |
 
+> **Estado (4 nov 2026):** Radix UI, Lucide, Framer Motion, TanStack Query, Zustand, react-grid-layout y dnd-kit todavía no están instaladas; cada una se añade en la tarea que la necesite (hoy `Dialog` usa `<dialog>` nativo).
+
 ## 4. Estructura de carpetas
 ```
 my-life-os/
@@ -137,7 +139,7 @@ El worker evalúa cada 5 minutos reglas por tipo (eventos/tareas/recordatorios c
 Columna `searchVector tsvector` generada (config `spanish` + `unaccent`) en notas, documentos (nombre + texto extraído de TXT/MD), enlaces, proyectos, recetas, tareas; índices GIN + `pg_trgm` para coincidencias parciales. Endpoint único que hace UNION filtrado por `spaceId` y tipo.
 
 ## 10. Copias de seguridad
-`scripts/backup.sh`: `pg_dump -Fc` + tar de `data/uploads` + manifiesto JSON, todo cifrado con `age` (D-027), (versión de esquema, fecha, sumas SHA-256) en `data/backups/AAAAMMDD-HHMM/`. `scripts/restore.sh` pide confirmación, restaura en BD vacía y verifica sumas. Programable desde el worker (diaria, retención 14). Exportaciones por módulo desde la UI.
+`scripts/backup.sh`: `pg_dump -Fc` + tar de `data/uploads` + manifiesto JSON, todo cifrado con `age` (D-027), (versión de esquema, fecha, sumas SHA-256) en `data/backups/AAAAMMDD-HHMMSS/`. `scripts/restore.sh` pide confirmación, restaura en BD vacía y verifica sumas. **Estado (4 nov 2026):** implementado en `scripts/` (F1-15). Programable desde el worker (diaria, retención 14). Exportaciones por módulo desde la UI.
 
 ## 11. Despliegue
 v1: local con `docker compose up -d`. Futuro servidor: misma imagen; cambiar `DATABASE_URL`, `APP_URL`, almacenamiento (la capa `core/files` admite otro backend) y poner HTTPS delante. Detalle en DEPLOYMENT.md (DevOps).
