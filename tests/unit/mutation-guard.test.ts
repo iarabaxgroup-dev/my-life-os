@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { ForbiddenError, UnsupportedMediaTypeError } from "@/core/errors";
 import {
+  evaluateActionMutation,
   evaluateApiMutation,
   isGuardedApiMutation,
   isJsonContentType,
+  usesNativeActionProtocol,
 } from "@/server/http/mutation-guard";
-import { assertApiMutation, assertSameOrigin } from "@/server/http/same-origin";
+import {
+  assertActionMutation,
+  assertApiMutation,
+  assertSameOrigin,
+} from "@/server/http/same-origin";
 
 const APP = "http://127.0.0.1:3000";
 
@@ -107,5 +113,64 @@ describe("evaluateApiMutation", () => {
     expect(
       evaluateApiMutation(headers({ "content-type": "application/json; charset=utf-8" }), APP),
     ).toEqual({ ok: true });
+  });
+
+  it("Next-Action no exime a la API ni convierte un text/plain en JSON", () => {
+    expect(evaluateApiMutation(headers({ "next-action": "abc123" }), APP)).toEqual({ ok: true });
+    expect(
+      evaluateApiMutation(headers({ "next-action": "abc123", origin: "null" }), APP),
+    ).toMatchObject({ status: 403 });
+    expect(
+      evaluateApiMutation(headers({ "next-action": "abc123", "x-requested-with": "" }), APP),
+    ).toMatchObject({ status: 403 });
+    expect(
+      evaluateApiMutation(headers({ "next-action": "abc123", "content-type": "text/plain" }), APP),
+    ).toMatchObject({ status: 415 });
+  });
+});
+
+describe("evaluateActionMutation", () => {
+  it("acepta Origin y Host exactos con el Content-Type nativo y sin X-Requested-With", () => {
+    const h = new Headers({
+      origin: APP,
+      host: "127.0.0.1:3000",
+      "content-type": "text/plain;charset=UTF-8",
+      "next-action": "no-es-un-permiso",
+    });
+    expect(evaluateActionMutation(h, APP)).toEqual({ ok: true });
+    expect(() => assertActionMutation(h, APP)).not.toThrow();
+  });
+
+  it.each([
+    ["Origin ausente", { origin: "" }],
+    ["Origin null", { origin: "null" }],
+    ["Origin ajeno", { origin: "http://evil.test" }],
+    ["Origin malformado", { origin: "://no" }],
+    ["Host ajeno", { host: "evil.test" }],
+  ])("403 antes de mutar: %s", (_name, extra) => {
+    const value = evaluateActionMutation(headers(extra), APP);
+    expect(value).toMatchObject({ ok: false, status: 403, code: "FORBIDDEN" });
+    expect(() => assertActionMutation(headers(extra), APP)).toThrow(ForbiddenError);
+  });
+
+  it("X-Forwarded-Host y Next-Action no reparan un Host incoherente", () => {
+    const value = evaluateActionMutation(
+      headers({
+        host: "web:3000",
+        "x-forwarded-host": "127.0.0.1:3000",
+        "x-forwarded-proto": "https",
+        "next-action": "forjado",
+      }),
+      APP,
+    );
+    expect(value).toMatchObject({ status: 403 });
+  });
+
+  it("el protocolo nativo es un POST con id; un GET o un id vacío no lo son", () => {
+    const h = new Headers({ "next-action": "abc" });
+    expect(usesNativeActionProtocol("POST", h)).toBe(true);
+    expect(usesNativeActionProtocol("GET", h)).toBe(false);
+    expect(usesNativeActionProtocol("POST", new Headers({ "next-action": "  " }))).toBe(false);
+    expect(usesNativeActionProtocol("POST", new Headers())).toBe(false);
   });
 });

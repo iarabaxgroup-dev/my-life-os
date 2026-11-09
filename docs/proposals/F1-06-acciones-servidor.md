@@ -1,10 +1,33 @@
-# F1-06 — Las acciones de servidor no entran en el contrato JSON de la API
+# F1-06 — Acciones de servidor y contrato JSON
 
-**Propuesta al Product Manager.** 9 nov 2026. No es una decisión de producto ni una aprobación técnica. No cambia `API_SPEC`. No completa F1-12.
+## CR50-1 (transmitido por PM, 9 nov 2026, 18:20, Londres)
 
-## Hecho medido
+Hallazgo independiente de CR sobre el head `26f5921042a0584ac74da48f83a56b197e8f9188`: **RECHAZADO**, CR50-1, MEDIO. No es una revisión escrita aquí ni una ejecución de su `next start`. El CI de ese SHA no se transfiere.
 
-En Chromium, contra `next dev` de esta rama, cambiar el tema en `/dev/ui` llama a `setAppearance`. La cookie `mlos-theme` pasa a `dark`. La petición que observa el navegador es:
+Lo que CR reportó, sin ampliarlo a CSRF de navegador, a autenticación ni a la base: un replay HTTP a `setAppearance` con `Content-Type: text/plain`, `Next-Action` válido, sin `X-Requested-With`, Origin exacto de `APP_URL`, `Host: evil.example` y `X-Forwarded-Host` igual al host esperado respondió 200 y cambió `mlos-theme`. Con Origin malo, ausente o `null` observó 500 y la cookie no cambió. En el código de Next, el manejador de la acción compara el Origin con `X-Forwarded-Host` si viene, y si no encaja responde 500 sin ejecutar la acción.
+
+El guardia de este cambio responde 403 `Petición no permitida` antes de `cookies().set`, también en esa variante, y no escribe la cookie. `X-Forwarded-Host` y `X-Forwarded-Proto` no reparan el Host.
+
+## Decisión de PM (9 nov 2026, 18:11, Londres)
+
+Aceptada **solo con las condiciones de abajo**. No es la propuesta íntegra. No es una aprobación técnica. CR y QA tienen que verificar el SHA en el que se implementa. El CI verde de `26f5921` (run 42670159264) y el fallo de format de `5e4d39d` (run 42669469940) pertenecen a esos SHA y no se trasladan.
+
+Condiciones:
+
+- La API JSON conserva Origin exacto de `APP_URL`, Host de esa URL y `X-Requested-With: myos`. El 403 va antes del cuerpo. El 415 solo llega si esas precondiciones ya valen y el contrato pide JSON.
+- `Next-Action` no es un bypass de la API, ni autenticación, ni una exención, ni prueba de que la petición es legítima.
+- Ningún GET muta.
+- La acción nativa de Next conserva su protocolo y su `Content-Type`. No se le imponen JSON ni `X-Requested-With`, incompatibles con lo medido.
+- Antes de mutar, la acción pasa una comprobación común y explícita de Origin exacto y Host coherente. Se rechazan Origin ausente, el literal `null`, ajeno o malformado, y un Host que no es el de `APP_URL`.
+- `X-Forwarded-Host` y `X-Forwarded-Proto` enviados por el cliente no cuentan.
+- La comprobación de Origin que ya hace Next complementa esta. No la sustituye.
+- El guardia no depende del nombre de la acción.
+- `setAppearance` sigue escribiendo solo cookies. No hay base ni endpoint nuevo. No es F1-12.
+- `style-src 'unsafe-inline'` queda fuera del criterio «`script-src` sin `unsafe-inline`». No se debilita ninguna otra directiva.
+
+## Hecho medido (se conserva)
+
+En Chromium, contra `next dev`, cambiar el tema en `/dev/ui` llama a `setAppearance`. La cookie `mlos-theme` pasa a `dark`. La petición es:
 
 | Campo | Valor medido |
 | --- | --- |
@@ -15,21 +38,15 @@ En Chromium, contra `next dev` de esta rama, cambiar el tema en `/dev/ui` llama 
 | `Next-Action` | presente (identificador de la acción; no es un secreto de cuenta) |
 | Cuerpo | protocolo de Next, no JSON de la API |
 
-No es una ruta de `/api/`. El guardia de F1-06 no la nombra y no la exime con un `if`.
+Imponerle el 415 o `X-Requested-With: myos` la rompe. Por eso el JSON no se extiende a la acción.
 
-## Choque si se le aplicara el contrato de la API
+## Cómo queda implementado
 
-`API_SPEC` exige, en las mutaciones JSON, `Origin` exacto, `X-Requested-With: myos` y `Content-Type: application/json` (si no, 415). Esta petición cumple el Origin y falla las otras dos. Con ese criterio devolvería 403 o 415, la cookie no se guardaría y el catálogo de F1-10 dejaría de persistir el tema. Next no ofrece, en este código, un sitio donde añadir `X-Requested-With: myos` al protocolo de la acción sin sustituir el cliente.
+- `evaluateApiMutation` sigue siendo el contrato JSON. Si la ruta es login, registro o logout, se aplica aunque venga `Next-Action`.
+- `evaluateActionMutation` es el mismo Origin y el mismo Host, sin JSON y sin `X-Requested-With`. El middleware lo ejecuta en un POST con `Next-Action` que no sea una ruta JSON, antes de dejar seguir a Next. `setAppearance` lo vuelve a ejecutar antes de `cookies().set`. El id de la acción no se lee para decidir.
+- Un id de `Next-Action` forjado, con Origin y Host correctos, no escribe la cookie: el header no autoriza. Next puede rechazar el id; eso no sustituye al guardia.
+- `/dev/ui` en producción responde 404 (`NODE_ENV === "production"`). La acción real se prueba en desarrollo. No se añade una ruta para poder llamarla en el build de producción.
 
-La arquitectura ya separa las dos cosas: las acciones de servidor comprueban `Origin`; los route handlers mutantes exigen `Origin`, `Host` y `X-Requested-With`.
+## Propuesta original (9 nov 2026, anterior a las 18:11)
 
-## Alternativas
-
-1. **Dejar el límite donde está.** El guardia común cubre `POST /api/v1/auth/login`, `register` y `logout`. Las acciones siguen con la comprobación de Origin de Next. No se toca `API_SPEC`. Recomendado.
-2. **Exigir JSON y `X-Requested-With` a toda acción.** Rompe `setAppearance` con el protocolo medido. Hace falta un cliente que Next no expone aquí, o reescribir la acción. Eso es F1-12 si se convierte en `PATCH /preferences`, y ese endpoint no existe.
-3. **Saltarse el guardia cuando llega `Next-Action`.** Sería una excepción silenciosa para la acción de apariencia. No se hace.
-4. **Inventar `POST /api/v1/preferences` en este PR.** Completaría parte de F1-12 y crearía un endpoint que el encargo no pide.
-
-## Alcance que sigue
-
-F1-06 implementa la opción 1. No pide a PM que cambie el contrato. Si más adelante las acciones tuvieran que cumplir el JSON de la API, eso es otra decisión de producto y no autoriza a rebajar login, registro o logout. F1-12 sigue pendiente: `setAppearance` no lee la sesión ni escribe en la base.
+La opción que se recomendó entonces era dejar la acción solo con la comprobación de Origin de Next. PM no la aceptó así. Las alternativas descartadas siguen descartadas: exigir JSON a la acción, saltarse el guardia cuando llega `Next-Action`, o inventar `POST /api/v1/preferences`.

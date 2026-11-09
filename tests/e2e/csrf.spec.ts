@@ -145,6 +145,40 @@ test("el Host tiene que ser el de APP_URL y X-Forwarded-Host no lo sustituye", a
   expect(ignored.body).not.toContain("short");
 });
 
+function cookieHeader(headers: IncomingHttpHeaders): string {
+  const value = headers["set-cookie"];
+  return Array.isArray(value) ? value.join("\n") : (value ?? "");
+}
+
+test("Next-Action no exime a la API ni muta con un GET", async ({ request }) => {
+  const probe = { email: "probe-action@example.test", password: "short" };
+  const missing = await request.post("/api/v1/auth/login", {
+    headers: { ...okHeaders, "x-requested-with": "otro", "next-action": "forjado" },
+    data: probe,
+  });
+  expect(missing.status()).toBe(403);
+  expect(cookieHeader(missing.headers())).not.toMatch(/mlos_session=/);
+
+  const plain = await request.post("/api/v1/auth/login", {
+    headers: { ...okHeaders, "content-type": "text/plain", "next-action": "forjado" },
+    data: "no-json",
+  });
+  expect(plain.status()).toBe(415);
+  expect(cookieHeader(plain.headers())).not.toMatch(/mlos_session=/);
+
+  const stillApi = await request.post("/api/v1/auth/login", {
+    headers: { ...okHeaders, "next-action": "forjado" },
+    data: probe,
+  });
+  expect(stillApi.status()).toBe(400);
+  expect(await stillApi.text()).not.toContain("short");
+  expect(cookieHeader(stillApi.headers())).not.toMatch(/mlos_session=/);
+
+  const getAction = await request.get("/login", { headers: { "next-action": "forjado" } });
+  expect(getAction.status()).toBe(200);
+  expect(cookieHeader(getAction.headers())).not.toMatch(/mlos-theme=/);
+});
+
 test("un GET no cierra sesión y una API privada sigue en 401", async ({ request }) => {
   const getLogout = await request.get("/api/v1/auth/logout");
   expect(getLogout.status()).toBe(405);

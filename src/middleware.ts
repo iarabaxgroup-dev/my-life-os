@@ -3,7 +3,12 @@ import { buildCsp, generateNonce, HSTS_VALUE, baseSecurityHeaders } from "@/core
 import { ACCESS_GATE_PATH, edgeDecision, normalizePath } from "@/server/auth/route-policy";
 import { denyUnauthenticated } from "@/server/auth/route-guard";
 import { sessionTokenFromRequest } from "@/server/auth/session-cookie";
-import { evaluateApiMutation, isGuardedApiMutation } from "@/server/http/mutation-guard";
+import {
+  evaluateActionMutation,
+  evaluateApiMutation,
+  isGuardedApiMutation,
+  usesNativeActionProtocol,
+} from "@/server/http/mutation-guard";
 
 /**
  * F1-05: sin cookie de forma válida, la página privada va a /login y la API privada
@@ -79,7 +84,13 @@ export function middleware(req: NextRequest) {
 
   const appUrl = process.env.APP_URL ?? "";
   if (isGuardedApiMutation(req.nextUrl.pathname, req.method)) {
+    // Next-Action no exime a la API: el contrato JSON se evalúa igual.
     const verdict = evaluateApiMutation(requestHeaders, appUrl);
+    if (!verdict.ok) return mutationRejected(verdict, csp, https);
+  } else if (usesNativeActionProtocol(req.method, requestHeaders)) {
+    // Protocolo nativo (text/plain). Origin y Host se comprueban antes de la acción.
+    // El id de Next-Action no se acepta como prueba.
+    const verdict = evaluateActionMutation(requestHeaders, appUrl);
     if (!verdict.ok) return mutationRejected(verdict, csp, https);
   }
 

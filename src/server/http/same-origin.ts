@@ -1,7 +1,9 @@
 import { ForbiddenError, UnsupportedMediaTypeError } from "@/core/errors";
 import {
+  evaluateActionMutation,
   evaluateApiMutation,
   exactOriginAndRequestedWith,
+  type HeaderSource,
   REQUESTED_WITH,
 } from "@/server/http/mutation-guard";
 
@@ -12,7 +14,7 @@ export { REQUESTED_WITH };
  * El criterio completo (también Host y Content-Type) es `assertApiMutation`.
  * @throws {ForbiddenError} (403) si falta alguna de las dos o no coincide.
  */
-export function assertSameOrigin(headers: Headers, appUrl: string): void {
+export function assertSameOrigin(headers: HeaderSource, appUrl: string): void {
   if (!exactOriginAndRequestedWith(headers, appUrl)) {
     throw new ForbiddenError("Petición no permitida");
   }
@@ -24,9 +26,19 @@ export function assertSameOrigin(headers: Headers, appUrl: string): void {
  * @throws {ForbiddenError} 403 si fallan Origin, X-Requested-With o Host.
  * @throws {UnsupportedMediaTypeError} 415 si el Content-Type no es JSON.
  */
-export function assertApiMutation(headers: Headers, appUrl: string): void {
+export function assertApiMutation(headers: HeaderSource, appUrl: string): void {
   const verdict = evaluateApiMutation(headers, appUrl);
   if (verdict.ok) return;
   if (verdict.status === 415) throw new UnsupportedMediaTypeError(verdict.message);
   throw new ForbiddenError(verdict.message);
+}
+
+/**
+ * Acciones de servidor, antes de escribir. Mismo Origin y Host que la API.
+ * No mira el nombre de la acción ni trata `Next-Action` como permiso.
+ * @throws {ForbiddenError} 403 si Origin o Host no son los de `APP_URL`.
+ */
+export function assertActionMutation(headers: HeaderSource, appUrl: string): void {
+  const verdict = evaluateActionMutation(headers, appUrl);
+  if (!verdict.ok) throw new ForbiddenError(verdict.message);
 }

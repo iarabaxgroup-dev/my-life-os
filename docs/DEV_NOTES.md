@@ -7,9 +7,9 @@ El 9 nov 2026 se quitó la fila de `tests/integration/register.test.ts` (T-1, is
 
 | Archivo | Línea / símbolo | Qué falta | Tarea |
 | --- | --- | --- | --- |
-| `src/server/http/mutation-guard.ts` | `evaluateApiMutation` | Login, registro y logout: Origin exacto, Host de `APP_URL`, `X-Requested-With: myos`, JSON o 415. Lo llaman el middleware y el handler. `X-Forwarded-Host` no es autoridad. `POST /files` y las acciones de servidor no están en la lista | F1-06, en revisión |
+| `src/server/http/mutation-guard.ts` | `evaluateApiMutation`, `evaluateActionMutation` | La API JSON exige Origin, Host, `X-Requested-With` y JSON. La acción nativa exige el mismo Origin y Host antes de mutar, sin JSON ni `X-Requested-With` (D-036, 18:11). `Next-Action` no autoriza. La verificación de CR/QA sigue pendiente | F1-06, en revisión |
 | `src/core/security-headers.ts` | `buildCsp` | `script-src` con nonce y sin `unsafe-inline`. `style-src` sigue con `'unsafe-inline'` (el atributo style no admite nonce; Chromium lo aplicaba en desarrollo). El nonce lo genera el middleware | F1-06, en revisión |
-| `src/app/actions/appearance.ts` | `setAppearance` | Sigue sin leer la sesión y solo guarda cookies. El esquema estricto rechaza `userId`, `spaceId` y `role`. No persiste en BD | F1-12 |
+| `src/app/actions/appearance.ts` | `setAppearance` | Sigue sin leer la sesión y solo guarda cookies, después de `assertActionMutation`. El esquema estricto rechaza `userId`, `spaceId` y `role`. No persiste en BD. `/dev/ui` no está en producción | F1-12; el guardia es F1-06 |
 | `src/server/preferences/appearance.ts` | `saveAppearance`, lectura | Sin llamar todavía desde la acción (`userId` tiene que salir de la sesión) | F1-12 |
 | `src/server/auth/register.ts` | invitaciones | El alta ya guarda la IP y comprueba filtraciones. La invitación sigue en 403 | F1-09 |
 | `src/app/login/page.tsx` | escritorio | Tras entrar no hay app shell al que ir. La página de login sigue siendo pública | F1-11 |

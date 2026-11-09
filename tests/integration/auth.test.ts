@@ -223,6 +223,25 @@ describe("login, logout y sesión (F1-04)", () => {
     expect(wrongHost.status).toBe(403);
     expect(await readSession(prisma, first.token)).not.toBeNull();
 
+    const withAction = await logout(
+      request("/api/v1/auth/logout", undefined, {
+        "next-action": "forjado",
+        origin: "https://evil.test",
+        cookie: `${SESSION_COOKIE}=${first.token}`,
+      }),
+    );
+    expect(withAction.status).toBe(403);
+    expect(await readSession(prisma, first.token)).not.toBeNull();
+    const actionNotJson = await logout(
+      request("/api/v1/auth/logout", undefined, {
+        "next-action": "forjado",
+        "content-type": "text/plain",
+        cookie: `${SESSION_COOKIE}=${first.token}`,
+      }),
+    );
+    expect(actionNotJson.status).toBe(415);
+    expect(await readSession(prisma, first.token)).not.toBeNull();
+
     const gone = await logout(
       request("/api/v1/auth/logout", undefined, { cookie: `${SESSION_COOKIE}=${first.token}` }),
     );
