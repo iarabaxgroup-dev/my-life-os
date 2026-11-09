@@ -98,3 +98,5 @@ Trips: `Trip`, `Destination`, `ItineraryItem`, `Booking`, `Accommodation`, `Tran
 
 
 > **Pendiente conocido (auditoría 2 nov 2026):** los registros con `deletedAt` todavía no se filtran en ninguna consulta; no existe servicio de borrado de usuario (el 23001 de `Restrict` llega sin traducir a 409, D-029); `AuditLog` aún admite UPDATE/DELETE hasta el REVOKE de F1-16; `startDesktopId` no tiene FK hasta que exista `Desktop` (Fase 2).
+>
+> **Actualización 9 nov 2026 (F1-04, sin fusionar):** `toHttpError` traduce el 23001 a 409. Siguen sin existir el servicio de baja y el filtro de `deletedAt` en los listados (F1-05). El conteo del registro no filtra `deletedAt` (D-031). `AuditLog` sigue siendo modificable hasta F1-16.

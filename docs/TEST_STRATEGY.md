@@ -65,7 +65,7 @@ Tras la corrección se vuelve a probar y se ejecuta la regresión.
 
 ## 7. Plan de QA para F1-04 (login y sesiones) — DISEÑADO, NO PROBABLE AÚN
 
-F1-04 no tiene código en `main`. Cuando exista, QA exigirá:
+F1-04 no está fusionado en `main`. Actualización 9 nov 2026 (rama en borrador, sin CR ni QA): hay login, logout, cookie, rate limit, IP y comprobación por prefijo. QA-28-5 **no** está implementado: registro y login conservan los bytes exactos de la contraseña ([propuesta](proposals/QA-28-5-normalizacion-contrasenas.md)). La protección de rutas y el aislamiento siguen en F1-05; la CSP con nonce y el CSRF común, en F1-06. Cuando se revise, QA exigirá:
 
 - **Login y cierre de sesión:** credenciales correctas, incorrectas, usuario inexistente (mismo mensaje y tiempo similar).
 - **Traducción 23001 → 409 (D-029):** test que demuestre que borrar un usuario/Space con dependencias no devuelve un 500 ni un error en bruto de PostgreSQL, sino 409.
@@ -84,6 +84,6 @@ F1-04 no tiene código en `main`. Cuando exista, QA exigirá:
 ## 8. Pendiente
 
 - Docker no se puede ejecutar en el equipo de QA; la parte Docker solo la cubre el CI.
-- Test intermitente T-1 (registro, ~1 de cada 64 ejecuciones): [issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32).
+- T-1 (issue #32) quedó corregido y fusionado el 9 nov 2026 (PR #47, `bc5a31e`). La nota anterior («~1 de cada 64») no describía el fallo real: era 1 de cada 16.
 - Escenarios de fases 2 a 7 (escritorios, organización, segundo cerebro, alimentación, finanzas, identidad digital): **DISEÑADOS, NO PROBABLES AÚN**. Se mantienen los del borrador del PR #4 como base y se detallarán al especificar cada tarea.
 - Seed: no ejecutado en la auditoría.

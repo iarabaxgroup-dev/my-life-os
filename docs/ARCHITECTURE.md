@@ -115,7 +115,7 @@ README.md en la raíz.
 - **CSRF**: Server Actions ya validan `Origin`; los Route Handlers mutantes exigen `Origin`/`Host` coincidentes + cabecera `X-Requested-With` con `SameSite=Lax`. Sin GET mutantes.
 - **XSS**: React escapa por defecto; contenido enriquecido (Tiptap JSON → HTML) y Markdown sanitizados con DOMPurify; CSP estricta con nonce; SVG subido no se sirve inline.
 - **Inyección**: solo Prisma parametrizado; `$queryRaw` solo con plantillas etiquetadas (búsqueda full-text) revisadas.
-- **Rate limiting**: login, registro, recuperación y subida de archivos (tabla en BD, por IP + usuario; bloqueo progresivo).
+- **Rate limiting**: login, registro, recuperación y subida de archivos (tabla en BD, por IP + usuario). Concreción F1-04 (9 nov 2026): 5 fallos de login (por IP y por usuario) y 5 altas ya validadas (por IP) en una ventana fija de 15 minutos; el contador sube en una sola sentencia. No hay penalización exponencial porque no hay más cifras escritas. Recuperación y subidas siguen pendientes.
 - **Archivos**: guardados en `data/uploads/<spaceId>/<uuid>` fuera de `public/`, servidos por `/api/v1/files/:id` tras comprobar permisos, con `Content-Disposition` y tipo verificado por *magic bytes*; límite de tamaño configurable.
 - **Secretos**: solo en `.env` (gitignored); `.env.example` sin valores reales; gitleaks en CI.
 - **Bitwarden**: la app guarda URL, usuario/correo (no secreto) y, opcionalmente, el nombre del elemento en Bitwarden. Los enlaces se abren con `target=_blank rel="noopener noreferrer"`. Sin acceso a contraseñas desde JS.

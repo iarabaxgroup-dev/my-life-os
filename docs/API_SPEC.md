@@ -20,12 +20,30 @@ Regla de autorización: recurso de otro Space o usuario → **404** (no revela e
 
 ### Detalle de `POST /auth/register`
 `POST /auth/register` (F1-03, D-031). Recibe `{email, password, displayName, setupToken?, invitationToken?}`. El primer registro exige `setupToken`, que aparece en el log del servidor (D-032). Cualquier campo desconocido da 400.
-- **201:** `{user:{id,email,displayName}}`. La sesión y la cookie llegarán en F1-04.
+- **201:** `{user:{id,email,displayName}}` y cookie `mlos_session` (F1-04). El token no va en el JSON.
+- **429:** `RATE_LIMITED` tras 5 peticiones ya validadas en 15 minutos, por IP (D-023). El cuerpo no dice si el registro está abierto.
 - **403:** `{error:{code:"FORBIDDEN",message:"El registro está cerrado. Necesitas una invitación"}}`. Es la misma respuesta para cualquier rechazo: ya existe un usuario (aunque esté borrado con soft-delete), carrera con otro registro, `setupToken` ausente o incorrecto, o `invitationToken` antes de F1-09.
 - **400:** validación. Nunca devuelve la contraseña.
 - **413:** `PAYLOAD_TOO_LARGE` si el cuerpo pasa de 16 KB, comprobando tanto `Content-Length` como los bytes que llegan.
 - Los emails con dominio internacional (IDN) se aceptan en punycode (`xn--…`), no en Unicode.
 - Que el `Content-Type` no sea JSON (415) se comprobará en el middleware común de F1-06 para todas las mutaciones.
+
+### `Origin` exacto
+Toda mutación (`register`, `login`, `logout`, y las que vengan) exige que la cabecera `Origin` sea **exactamente** el origen de `APP_URL`: esquema, host y puerto. `http://localhost:3000` no vale si `APP_URL` es `http://127.0.0.1:3000`. Tampoco vale otro esquema (`http` frente a `https`) ni un puerto explícito que la URL no lleva. Falta además `X-Requested-With: myos`. Si falla cualquiera de las dos, la respuesta es 403 `Petición no permitida` y no se crea ni se borra una sesión. El middleware CSRF común y el 415 siguen siendo de F1-06.
+
+### Detalle de `POST /auth/login`
+`POST /auth/login` (F1-04, D-028). Recibe `{email, password}`. Cualquier campo desconocido da 400. El correo se recorta y se pasa a minúsculas. La contraseña no se recorta ni se normaliza (QA-28-5, pendiente de PM: `docs/proposals/QA-28-5-normalizacion-contrasenas.md`).
+- **200:** `{user:{id,email,displayName}}` y `Set-Cookie: mlos_session=…; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000`. `Secure` solo cuando `APP_URL` empieza por `https://` (D-015: la LAN ya obliga a HTTPS). Sin atributo `Domain` (solo el host). Cada login crea una fila `Session` nueva; el valor de la cookie es un token de 256 bits que **no** se guarda: en BD está su SHA-256. La sesión dura 30 días y se alarga como mucho una vez por hora mientras se usa.
+- **401:** `{error:{code:"UNAUTHENTICATED",message:"Credenciales no válidas"}}`. Es el mismo cuerpo si el correo no existe, la contraseña no coincide, el usuario está desactivado o borrado con soft-delete. No crea cookie.
+- **400:** validación, sin repetir la contraseña. Doce espacios cumplen D-031; no hay regla de composición.
+- **429:** a la petición siguiente al 5.º fallo de esa IP o de ese usuario, en una ventana fija de 15 minutos. `Retry-After` son los segundos que quedan de ventana. Un acierto no cuenta como fallo. No hay castigo exponencial: la documentación no fija más cifras que los 5 fallos y el bloqueo temporal. La IP es la de D-023 (`X-Forwarded-For` solo si el peer es `TRUSTED_PROXY`; si no, la del socket). La comprobación de filtraciones no se repite en el login (solo al elegir contraseña). Cambiar la contraseña y listar sesiones son F1-08.
+- La caducidad deja la sesión inservible. La redirección de rutas privadas es F1-05; este endpoint no protege el resto de la API.
+
+### Detalle de `POST /auth/logout`
+`POST /auth/logout` borra la fila de la cookie actual y envía `Set-Cookie` con `Max-Age=0` y los mismos `HttpOnly` / `SameSite` / `Secure`. **204** sin cuerpo, también si no había sesión (no dice si existía). Un `Origin` distinto da 403 y **no** borra la sesión. Otras sesiones del mismo usuario siguen vivas (cerrarlas una a una es F1-08).
+
+### Contraseñas filtradas
+Al registrarse, antes de Argon2id, se consulta un corpus por k-anonimato: SHA-1 local y solo los 5 primeros caracteres hexadecimales salen en la URL (`PWNED_RANGE_URL`, por defecto `https://api.pwnedpasswords.com/range`). No se envía la contraseña ni el hash completo, y no se sigue una redirección. Si el sufijo está en la respuesta con cuenta mayor que cero, **400** «Elige otra contraseña: es demasiado común o ha aparecido en una filtración» (el texto no incluye la contraseña). Si el servicio no responde, **400** «No se ha podido comprobar la contraseña. Inténtalo más tarde» (no se crea la cuenta). En tests el URL apunta a un doble en `127.0.0.1`; en producción solo se admite el host oficial.
 
 ## Preferencias y archivos
 | Método | Ruta | Descripción |
