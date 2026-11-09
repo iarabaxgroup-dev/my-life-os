@@ -138,6 +138,7 @@ describe("POST /api/v1/auth/register", () => {
       req({ email: "Owner@B.test", password: PW, displayName: "Owner", setupToken: setupToken() }),
     );
     expect(r1.status).toBe(201);
+    expect(r1.headers.get("cache-control")).toBe("no-store");
     const j1 = await r1.json();
     expect(j1.user).toMatchObject({ email: "owner@b.test", displayName: "Owner" });
     expect(JSON.stringify(j1)).not.toMatch(/argon2|passwordHash/);
@@ -159,6 +160,7 @@ describe("POST /api/v1/auth/register", () => {
       req({ email: "otro@b.test", password: PW, displayName: "O", setupToken: setupToken() }),
     );
     expect(r2.status).toBe(403);
+    expect(r2.headers.get("cache-control")).toBe("no-store");
     expect((await r2.json()).error.code).toBe("FORBIDDEN");
   });
 

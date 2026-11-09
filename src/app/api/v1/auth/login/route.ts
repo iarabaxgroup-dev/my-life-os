@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { toHttpError } from "@/core/errors";
 import { getEnv } from "@/core/env";
 import { logger } from "@/core/logger";
-import { attachSessionCookie } from "@/server/auth/http-cookie";
+import { attachSessionCookie, sealAuthResponse } from "@/server/auth/http-cookie";
 import { loginUser } from "@/server/auth/login";
 import { sanitizeUserAgent } from "@/server/auth/session";
 import { prisma } from "@/server/db";
@@ -33,10 +33,10 @@ export async function POST(req: Request): Promise<NextResponse> {
       },
       { status: 200 },
     );
-    return attachSessionCookie(res, result.session.token, env.APP_URL);
+    return sealAuthResponse(attachSessionCookie(res, result.session.token, env.APP_URL));
   } catch (err) {
     const { status, body, headers } = toHttpError(err);
     if (status >= 500) logger.error("auth.login.failed", { error: (err as Error)?.name });
-    return NextResponse.json(body, { status, headers });
+    return sealAuthResponse(NextResponse.json(body, { status, headers }));
   }
 }

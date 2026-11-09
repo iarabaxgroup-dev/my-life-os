@@ -45,6 +45,22 @@ describe("toHttpError", () => {
     (wrapped as Error & { cause?: unknown }).cause = { code: "23001" };
     expect(toHttpError(wrapped).status).toBe(409);
     expect(toHttpError(new Error("el ticket 23001 no es un SQLSTATE")).status).toBe(500);
+    const p2010 = Object.assign(new Error('raw query failed message: "update or delete"'), {
+      code: "P2010",
+      meta: { code: "23001", message: 'violates "User_secret_fkey"' },
+    });
+    const limited = toHttpError(p2010);
+    expect(limited.status).toBe(409);
+    expect(limited.body.error).toEqual({ code: "CONFLICT", message: RESTRICT_CONFLICT_MESSAGE });
+    expect(JSON.stringify(limited.body)).not.toMatch(/23001|P2010|User_secret|violates/);
+    const other = Object.assign(new Error('duplicate code: "23001" in the text only'), {
+      code: "P2010",
+      meta: { code: "23505", message: "duplicate SECRET-23505" },
+    });
+    const notRestrict = toHttpError(other);
+    expect(notRestrict.status).toBe(500);
+    expect(JSON.stringify(notRestrict.body)).not.toMatch(/23505|SECRET|23001|duplicate/);
+    expect(toHttpError(Object.assign(new Error("sin meta"), { code: "P2010" })).status).toBe(500);
   });
 
   it("los errores desconocidos son 500 genéricos sin stack ni mensaje interno", () => {

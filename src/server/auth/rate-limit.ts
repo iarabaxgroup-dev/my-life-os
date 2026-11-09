@@ -2,6 +2,7 @@
 // Cifras que sí están escritas: 5 fallos y un bloqueo temporal. La ventana de 15 minutos
 // es la concreción de «temporal» (API_SPEC). No hay castigo exponencial: la arquitectura
 // dice «bloqueo progresivo» sin más cifras, y aquí el contador avanza hasta el tope.
+import { createHash } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 
 export const AUTH_ATTEMPT_LIMIT = 5;
@@ -32,6 +33,8 @@ function asCount(value: unknown): number {
  */
 export async function incrementRateLimit(db: RateDb, key: string, now: Date): Promise<number> {
   const windowStart = rateWindowStart(now);
+  // Ventanas ya cerradas no cuentan: se borran para no acumular una clave por intento viejo.
+  await db.$executeRaw`DELETE FROM "RateLimit" WHERE "windowStart" < ${windowStart}`;
   const rows = await db.$queryRaw<Array<{ count: number | bigint }>>`
     INSERT INTO "RateLimit" ("key", "windowStart", "count", "createdAt", "updatedAt")
     VALUES (${key}, ${windowStart}, 1, NOW(), NOW())
@@ -53,7 +56,15 @@ export async function decrementRateLimit(db: RateDb, key: string, now: Date): Pr
 }
 
 export const loginIpKey = (ip: string) => `login:ip:${ip}`;
-export const loginUserKey = (userId: string) => `login:user:${userId}`;
+/**
+ * Identidad de login (CR-48-1). El correo ya normalizado (trim + minúsculas, el mismo
+ * criterio que el schema) se guarda solo como SHA-256: la tabla no contiene el correo,
+ * exista o no la fila de usuario.
+ */
+export function loginIdentityKey(normalizedEmail: string): string {
+  const digest = createHash("sha256").update(normalizedEmail, "utf8").digest("hex");
+  return `login:id:${digest}`;
+}
 export const registerIpKey = (ip: string) => `register:ip:${ip}`;
 
 export function overLimit(count: number): boolean {

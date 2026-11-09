@@ -65,7 +65,7 @@ Tras la corrección se vuelve a probar y se ejecuta la regresión.
 
 ## 7. Plan de QA para F1-04 (login y sesiones) — DISEÑADO, NO PROBABLE AÚN
 
-F1-04 no está fusionado en `main`. Actualización 9 nov 2026 (PR #48, sin CR ni QA): hay login, logout, cookie, rate limit, IP, comprobación por prefijo y D-033 (`raw`/`nfc`). La protección de rutas y el aislamiento siguen en F1-05; la CSP con nonce y el CSRF común, en F1-06. Cuando se revise, QA exigirá:
+F1-04 no está fusionado en `main`. Actualización 9 nov 2026 (PR #48): CR rechazó `a66cbcf` y QA no lo validó. Hay login, logout, cookie, rate limit por IP y por identidad de correo, IP, comprobación por prefijo y D-033 (`raw`/`nfc`). La protección de rutas y el aislamiento siguen en F1-05; la CSP con nonce y el CSRF común, en F1-06. Cuando se revise el SHA nuevo, QA exigirá:
 
 - **Login y cierre de sesión:** credenciales correctas, incorrectas, usuario inexistente (mismo mensaje y tiempo similar).
 - **Traducción 23001 → 409 (D-029):** test que demuestre que borrar un usuario/Space con dependencias no devuelve un 500 ni un error en bruto de PostgreSQL, sino 409.
@@ -85,5 +85,6 @@ F1-04 no está fusionado en `main`. Actualización 9 nov 2026 (PR #48, sin CR ni
 
 - Docker no se puede ejecutar en el equipo de QA; la parte Docker solo la cubre el CI.
 - T-1 (issue #32) quedó corregido y fusionado el 9 nov 2026 (PR #47, `bc5a31e`). La nota anterior («~1 de cada 64») no describía el fallo real: era 1 de cada 16.
+- QA, PR #48, SHA `a66cbcf`: la primera ejecución e2e fue 15 pasadas, 1 fallida y 1 no ejecutada (el segundo login tras logout no cambió de pantalla en 5 s). La segunda fue 17/17. No se sube el timeout para ocultarlo.
 - Escenarios de fases 2 a 7 (escritorios, organización, segundo cerebro, alimentación, finanzas, identidad digital): **DISEÑADOS, NO PROBABLES AÚN**. Se mantienen los del borrador del PR #4 como base y se detallarán al especificar cada tarea.
 - Seed: no ejecutado en la auditoría.

@@ -6,6 +6,7 @@ import {
   AUTH_WINDOW_MS,
   decrementRateLimit,
   incrementRateLimit,
+  loginIdentityKey,
   overLimit,
   rateWindowStart,
 } from "@/server/auth/rate-limit";
@@ -66,5 +67,20 @@ describe("rate limit atómico (F1-04)", () => {
     await decrementRateLimit(prisma, key, now);
     const row = await prisma.rateLimit.findFirstOrThrow({ where: { key } });
     expect(row.count).toBe(0);
+  });
+
+  it("la clave de identidad no guarda el correo y la ventana vieja se borra", async () => {
+    const email = "Ada@Example.TEST";
+    const key = loginIdentityKey(email.trim().toLowerCase());
+    expect(key).not.toContain("ada@");
+    expect(key).not.toContain("Ada");
+    expect(key).toBe(loginIdentityKey("ada@example.test"));
+    const now = new Date("2026-11-09T14:00:00.000Z");
+    await incrementRateLimit(prisma, key, now);
+    const later = new Date(now.getTime() + AUTH_WINDOW_MS);
+    await incrementRateLimit(prisma, key, later);
+    const rows = await prisma.rateLimit.findMany({ where: { key } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.windowStart.toISOString()).toBe(rateWindowStart(later).toISOString());
   });
 });

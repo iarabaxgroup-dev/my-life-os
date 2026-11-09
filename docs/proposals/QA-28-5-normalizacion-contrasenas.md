@@ -30,4 +30,4 @@ Doce espacios siguen siendo válidos (D-031). No es una regla de composición.
 
 ## Copias
 
-`scripts/backup.sh` hace `pg_dump -Fc` de toda la base, así que la marca viaja con el volcado. En este entorno no están `docker`, `age` ni `pg_dump` (el Postgres embebido solo trae `initdb`, `pg_ctl` y `postgres`), así que no se ha vuelto a ejecutar el script de copia. Lo que sí se probó, en una base aislada, es que la migración no cambia el hash ni las relaciones y que un segundo `prisma migrate deploy` tampoco.
+`scripts/backup.sh` hace `pg_dump -Fc` de toda la base. QA, sobre `a66cbcf`, ejecutó `backup.sh` (exit 0) y un `pg_restore` real con un shim de Compose, sin Docker: se conservaron marcas, hashes, relaciones, sesión y uploads. `restore.sh` salió 1 porque el shim no arranca `web`. Eso no es una restauración completa. El job Docker del CI, que sí usa Compose real, incluye ahora el `restore.sh` completo y el login raw/nfc. Hasta que ese job esté verde en el SHA nuevo, no se da por hecha.

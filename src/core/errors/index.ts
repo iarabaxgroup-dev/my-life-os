@@ -97,9 +97,10 @@ export const RESTRICT_CONFLICT_MESSAGE =
   "No se puede borrar porque otros datos dependen de este registro. Transfiere la propiedad o elimínalos antes.";
 
 /**
- * Prisma 6 no convierte el `23001` (`restrict_violation`) en P2003. El mensaje trae
- * `code: "23001"`, o el driver deja el SQLSTATE en `code`. No miramos el texto libre
- * para no tratar como conflicto un 500 que solo mencione ese número.
+ * `23001` (`restrict_violation`). Prisma 6 no lo convierte en P2003.
+ * `$executeRaw` lo envuelve como P2010 con `meta.code === "23001"`.
+ * `user.delete()` lo deja en el mensaje como `code: "23001"`.
+ * Un P2010 con otro SQLSTATE, o un texto que solo menciona el número, sigue siendo 500.
  */
 export function isRestrictViolation(err: unknown): boolean {
   const seen = new Set<unknown>();
@@ -110,12 +111,24 @@ export function isRestrictViolation(err: unknown): boolean {
     depth++
   ) {
     seen.add(current);
-    const rec = current as { code?: unknown; message?: unknown; cause?: unknown };
-    if (rec.code === "23001") return true;
-    if (typeof rec.message === "string" && /code:\s*"23001"/.test(rec.message)) return true;
-    current = rec.cause;
+    const verdict = restrictVerdict(current);
+    if (verdict !== null) return verdict;
+    current = (current as { cause?: unknown }).cause;
   }
   return false;
+}
+
+/** `true`/`false` si este nivel decide; `null` si no dice nada y hay que mirar `cause`. */
+function restrictVerdict(value: object): boolean | null {
+  const rec = value as { code?: unknown; message?: unknown; meta?: unknown };
+  const metaCode =
+    rec.meta && typeof rec.meta === "object" ? (rec.meta as { code?: unknown }).code : undefined;
+  if (metaCode === "23001") return true;
+  // Otro SQLSTATE explícito (p. ej. P2010 + 23505) no se convierte, aunque el texto cite 23001.
+  if (typeof metaCode === "string") return false;
+  if (rec.code === "23001") return true;
+  if (typeof rec.message === "string" && /code:\s*"23001"/.test(rec.message)) return true;
+  return null;
 }
 
 /**

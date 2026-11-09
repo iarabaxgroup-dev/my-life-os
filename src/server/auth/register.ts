@@ -124,7 +124,7 @@ export function parseRegisterInput(input: unknown): RegisterInput {
  * transacción que crea el usuario.
  *
  * La sesión y la cookie las pone la ruta (F1-04), no esta función.
- * La contraseña se hashea tal cual llega (sin NFC): QA-28-5 no está decidido.
+ * D-033: `parseRegisterInput` deja la contraseña en NFC y aquí se guarda la marca `nfc`.
  */
 export async function registerFirstUser(
   db: PrismaClient,

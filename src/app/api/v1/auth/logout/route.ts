@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { toHttpError } from "@/core/errors";
 import { getEnv } from "@/core/env";
 import { logger } from "@/core/logger";
-import { clearSessionCookie } from "@/server/auth/http-cookie";
+import { clearSessionCookie, sealAuthResponse } from "@/server/auth/http-cookie";
 import { revokeSessionByToken, sessionTokenFromRequest } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { clientIpFrom } from "@/server/http/request-ip";
@@ -21,10 +21,10 @@ export async function POST(req: Request): Promise<NextResponse> {
     const ip = clientIpFrom(req.headers, env.TRUSTED_PROXY);
     await revokeSessionByToken(prisma, sessionTokenFromRequest(req), { ip });
     const res = new NextResponse(null, { status: 204 });
-    return clearSessionCookie(res, env.APP_URL);
+    return sealAuthResponse(clearSessionCookie(res, env.APP_URL));
   } catch (err) {
     const { status, body, headers } = toHttpError(err);
     if (status >= 500) logger.error("auth.logout.failed", { error: (err as Error)?.name });
-    return NextResponse.json(body, { status, headers });
+    return sealAuthResponse(NextResponse.json(body, { status, headers }));
   }
 }

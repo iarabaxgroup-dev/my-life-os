@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getEnv } from "@/core/env";
 import { RateLimitError, toHttpError } from "@/core/errors";
 import { logger } from "@/core/logger";
-import { attachSessionCookie } from "@/server/auth/http-cookie";
+import { attachSessionCookie, sealAuthResponse } from "@/server/auth/http-cookie";
 import {
   incrementRateLimit,
   overLimit,
@@ -45,11 +45,11 @@ export async function POST(req: Request): Promise<NextResponse> {
       { user: { id: user.id, email: user.email, displayName: user.displayName } },
       { status: 201 },
     );
-    return attachSessionCookie(res, session.token, env.APP_URL);
+    return sealAuthResponse(attachSessionCookie(res, session.token, env.APP_URL));
   } catch (err) {
     const { status, body, headers } = toHttpError(err);
     // Solo el tipo del error: nunca el cuerpo de la petición.
     if (status >= 500) logger.error("auth.register.failed", { error: (err as Error)?.name });
-    return NextResponse.json(body, { status, headers });
+    return sealAuthResponse(NextResponse.json(body, { status, headers }));
   }
 }

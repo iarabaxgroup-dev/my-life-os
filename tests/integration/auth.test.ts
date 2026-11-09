@@ -1,10 +1,13 @@
 import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { RateLimitError, UnauthenticatedError, toHttpError } from "@/core/errors";
 import { createLogger } from "@/core/logger";
 import { loginUser } from "@/server/auth/login";
+import { loginIdentityKey } from "@/server/auth/rate-limit";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 import { registerFirstUser } from "@/server/auth/register";
 import {
+  createSession,
   hashSessionToken,
   readSession,
   sanitizeUserAgent,
@@ -415,5 +418,128 @@ describe("login, logout y sesión (F1-04)", () => {
     );
     expect(badOrigin.status).toBe(403);
     expect(await prisma.session.count()).toBe(0);
+  });
+
+  it("CR-48-1: el 429 por correo no distingue si la cuenta existe", async () => {
+    await createOwner("ada@example.test");
+    const bad = `${PW}-no`;
+    const ipA = "203.0.113.90";
+    const ipB = "198.51.100.10";
+    for (let i = 0; i < 5; i++) {
+      const err = await loginUser(
+        prisma,
+        { email: " Ada@Example.TEST ", password: bad },
+        { ip: ipA, userAgent: null, log },
+      ).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(UnauthenticatedError);
+      expect(toHttpError(err).status).toBe(401);
+    }
+    const locked = await loginUser(
+      prisma,
+      { email: "ada@example.test", password: bad },
+      { ip: ipB, userAgent: null, log },
+    ).catch((e: unknown) => e);
+    expect(locked).toBeInstanceOf(RateLimitError);
+    const lockedHttp = toHttpError(locked);
+    expect(lockedHttp.status).toBe(429);
+    expect(lockedHttp.headers?.["Retry-After"]).toMatch(/^\d+$/);
+    expect(JSON.stringify(lockedHttp.body)).not.toContain("ada@example.test");
+
+    const missing = await loginUser(
+      prisma,
+      { email: "nobody-xyz@example.test", password: bad },
+      { ip: ipB, userAgent: null, log },
+    ).catch((e: unknown) => e);
+    expect(missing).toBeInstanceOf(UnauthenticatedError);
+    expect(toHttpError(missing).status).toBe(401);
+    expect(toHttpError(missing).headers?.["Retry-After"]).toBeUndefined();
+
+    const ipC = "203.0.113.91";
+    const ipD = "198.51.100.11";
+    for (let i = 0; i < 5; i++) {
+      const err = await loginUser(
+        prisma,
+        { email: "ghost@example.test", password: bad },
+        { ip: ipC, userAgent: null, log },
+      ).catch((e: unknown) => e);
+      expect(toHttpError(err).status).toBe(401);
+    }
+    const ghostLocked = await loginUser(
+      prisma,
+      { email: "Ghost@Example.test", password: bad },
+      { ip: ipD, userAgent: null, log },
+    ).catch((e: unknown) => e);
+    expect(toHttpError(ghostLocked).status).toBe(429);
+    expect(toHttpError(ghostLocked).headers?.["Retry-After"]).toMatch(/^\d+$/);
+
+    const keys = await prisma.rateLimit.findMany();
+    const blob = keys.map((k) => k.key).join("\n");
+    expect(blob).not.toContain("ada@");
+    expect(blob).not.toContain("ghost@");
+    expect(blob).not.toContain(PW);
+    expect(lines.join("\n")).not.toContain("ada@example.test");
+    expect(lines.join("\n")).not.toContain("ghost@example.test");
+    expect(loginIdentityKey("ada@example.test")).not.toContain("ada@");
+  }, 60_000);
+
+  it("CR-48-1: ocho identidades a la vez no pierden incrementos", async () => {
+    await createOwner("race@example.test");
+    const outcomes = await Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        loginUser(
+          prisma,
+          { email: "race@example.test", password: `${PW}-no` },
+          { ip: `198.51.100.${i + 1}`, userAgent: null, log },
+        ).catch((e: unknown) => e),
+      ),
+    );
+    const limited = outcomes.filter((e) => e instanceof RateLimitError);
+    expect(limited).toHaveLength(3);
+    const row = await prisma.rateLimit.findFirstOrThrow({
+      where: { key: loginIdentityKey("race@example.test") },
+    });
+    expect(row.count).toBe(8);
+  }, 60_000);
+
+  it("CR-48-2: desactivar o borrar invalida todas las sesiones y no vuelven", async () => {
+    const owner = await createOwner("toggle@example.test");
+    const a = await createSession(prisma, { userId: owner.id, ip: SOCKET, userAgent: null });
+    const b = await createSession(prisma, { userId: owner.id, ip: SOCKET, userAgent: null });
+    expect(await readSession(prisma, a.token)).not.toBeNull();
+    await prisma.user.update({ where: { id: owner.id }, data: { status: "disabled" } });
+    expect(await readSession(prisma, a.token)).toBeNull();
+    expect(await readSession(prisma, b.token)).toBeNull();
+    expect(await prisma.session.count({ where: { userId: owner.id } })).toBe(0);
+    await prisma.user.update({ where: { id: owner.id }, data: { status: "active" } });
+    expect(await readSession(prisma, a.token)).toBeNull();
+    expect(await readSession(prisma, b.token)).toBeNull();
+
+    const c = await createSession(prisma, { userId: owner.id, ip: SOCKET, userAgent: null });
+    const d = await createSession(prisma, { userId: owner.id, ip: SOCKET, userAgent: null });
+    await prisma.user.update({ where: { id: owner.id }, data: { deletedAt: new Date() } });
+    expect(await readSession(prisma, c.token)).toBeNull();
+    expect(await prisma.session.count({ where: { userId: owner.id } })).toBe(0);
+    await prisma.user.update({ where: { id: owner.id }, data: { deletedAt: null } });
+    expect(await readSession(prisma, c.token)).toBeNull();
+    expect(await readSession(prisma, d.token)).toBeNull();
+    const fresh = await createSession(prisma, { userId: owner.id, ip: SOCKET, userAgent: null });
+    expect(await readSession(prisma, fresh.token)).not.toBeNull();
+  });
+
+  it("CR-48-3: login y logout envían Cache-Control no-store", async () => {
+    await createOwner("cache@example.test");
+    const ok = await login(
+      request("/api/v1/auth/login", { email: "cache@example.test", password: PW }),
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("cache-control")).toBe("no-store");
+    const bad = await login(
+      request("/api/v1/auth/login", { email: "cache@example.test", password: `${PW}-no` }),
+    );
+    expect(bad.status).toBe(401);
+    expect(bad.headers.get("cache-control")).toBe("no-store");
+    const out = await logout(request("/api/v1/auth/logout", undefined));
+    expect(out.status).toBe(204);
+    expect(out.headers.get("cache-control")).toBe("no-store");
   });
 });

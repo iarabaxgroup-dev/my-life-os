@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BreachCheckError,
   isPasswordBreached,
+  readBoundedBody,
   rangeContainsSuffix,
   sha1Hex,
 } from "@/server/auth/breached-password";
@@ -54,4 +55,47 @@ describe("contraseñas filtradas (prefijo, sin la contraseña)", () => {
     expect(err).toBeInstanceOf(BreachCheckError);
     expect((err as Error).message).not.toContain(PASSWORD);
   });
+
+  it("lee el cuerpo por trozos y cancela al pasar el tope", async () => {
+    const pulls = { n: 0 };
+    const cancelled = { v: false };
+    const parts = ["aaaa", "bbbb", "cccc", "dddd-SECRETO"];
+    const response = chunked(parts, pulls, cancelled);
+    await expect(readBoundedBody(response, 8)).rejects.toBeInstanceOf(BreachCheckError);
+    expect(cancelled.v).toBe(true);
+    expect(pulls.n).toBe(3);
+    expect(parts[3]).toContain("SECRETO");
+
+    const okPulls = { n: 0 };
+    const okCancel = { v: false };
+    const exact = await readBoundedBody(chunked(["aaaa", "bbbb"], okPulls, okCancel), 8);
+    expect(exact).toBe("aaaabbbb");
+    expect(okCancel.v).toBe(false);
+
+    const underPulls = { n: 0 };
+    const underCancel = { v: false };
+    const under = await readBoundedBody(chunked(["aa", "bb"], underPulls, underCancel), 8);
+    expect(under).toBe("aabb");
+    expect(underCancel.v).toBe(false);
+    expect(underPulls.n).toBeGreaterThan(1);
+  });
 });
+
+function chunked(parts: string[], pulls: { n: number }, cancelled: { v: boolean }): Response {
+  const remaining = [...parts];
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pulls.n += 1;
+      const next = remaining.shift();
+      if (next === undefined) {
+        controller.close();
+        return;
+      }
+      controller.enqueue(new TextEncoder().encode(next));
+    },
+    cancel() {
+      cancelled.v = true;
+    },
+  });
+  return new Response(stream, { status: 200 });
+}

@@ -12,8 +12,8 @@ import { emailSchema, passwordSchema } from "./register";
 import {
   decrementRateLimit,
   incrementRateLimit,
+  loginIdentityKey,
   loginIpKey,
-  loginUserKey,
   overLimit,
   retryAfterSeconds,
 } from "./rate-limit";
@@ -66,6 +66,8 @@ export async function loginUser(
   const now = ctx.now ?? new Date();
   const log = ctx.log ?? defaultLogger;
   const ipKey = loginIpKey(ctx.ip);
+  // Misma clave para el correo normalizado, haya fila o no (CR-48-1). No se registra el correo.
+  const identityKey = loginIdentityKey(data.email);
 
   const ipCount = await incrementRateLimit(db, ipKey, now);
   if (overLimit(ipCount)) {
@@ -73,15 +75,13 @@ export async function loginUser(
     throw new RateLimitError(retryAfterSeconds(now));
   }
 
-  const user = await db.user.findUnique({ where: { email: data.email } });
-  const userKey = user ? loginUserKey(user.id) : null;
-  if (userKey) {
-    const userCount = await incrementRateLimit(db, userKey, now);
-    if (overLimit(userCount)) {
-      log.warn("auth.login.rejected", { reason: "rate_limited" });
-      throw new RateLimitError(retryAfterSeconds(now));
-    }
+  const identityCount = await incrementRateLimit(db, identityKey, now);
+  if (overLimit(identityCount)) {
+    log.warn("auth.login.rejected", { reason: "rate_limited" });
+    throw new RateLimitError(retryAfterSeconds(now));
   }
+
+  const user = await db.user.findUnique({ where: { email: data.email } });
 
   // Marca ausente o distinta de raw/nfc: un solo verify de relleno, sin probar las dos formas.
   const passwordOk = await checkStoredPassword(
@@ -108,7 +108,7 @@ export async function loginUser(
 
   const session = await db.$transaction(async (tx) => {
     await decrementRateLimit(tx, ipKey, now);
-    if (userKey) await decrementRateLimit(tx, userKey, now);
+    await decrementRateLimit(tx, identityKey, now);
     // D-033: entrar no cambia la marca raw/nfc. El cambio de contraseña (F1-08) pondrá nfc.
     await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: now } });
     const created = await createSession(tx, {

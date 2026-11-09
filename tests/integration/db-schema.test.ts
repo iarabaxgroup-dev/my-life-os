@@ -157,6 +157,47 @@ describe("migración inicial (F1-01)", () => {
       /23001|Space_ownerId|restrict_violation|postgres/i,
     );
 
+    const ownerRaw = await makeUser("owner-raw@example.invalid");
+    const otherRaw = await makeUser("member-raw@example.invalid");
+    const sharedRaw = await prisma.space.create({
+      data: { name: "Compartido raw", type: "shared", ownerId: ownerRaw.id },
+    });
+    await prisma.spaceMember.create({
+      data: { spaceId: sharedRaw.id, userId: otherRaw.id, role: "editor" },
+    });
+    let rawCaught: unknown;
+    try {
+      await prisma.$executeRaw`DELETE FROM "User" WHERE id = ${ownerRaw.id}::uuid`;
+    } catch (err) {
+      rawCaught = err;
+    }
+    expect(rawCaught).toMatchObject({ code: "P2010", meta: { code: "23001" } });
+    const rawHttp = toHttpError(rawCaught);
+    expect(rawHttp.status).toBe(409);
+    expect(rawHttp.body.error.code).toBe("CONFLICT");
+    expect(JSON.stringify(rawHttp.body)).not.toMatch(/23001|P2010|User|restrict/i);
+    expect(await prisma.user.count({ where: { id: ownerRaw.id } })).toBe(1);
+
+    const dupEmail = `dup-${ownerRaw.id}@example.invalid`;
+    await prisma.$executeRaw`
+      INSERT INTO "User" (id, email, "passwordHash", "displayName", "updatedAt")
+      VALUES (gen_random_uuid(), ${dupEmail}, 'x', 'N', NOW())
+    `;
+    let dupCaught: unknown;
+    try {
+      await prisma.$executeRaw`
+        INSERT INTO "User" (id, email, "passwordHash", "displayName", "updatedAt")
+        VALUES (gen_random_uuid(), ${dupEmail}, 'x', 'N', NOW())
+      `;
+    } catch (err) {
+      dupCaught = err;
+    }
+    expect(dupCaught).toMatchObject({ code: "P2010" });
+    expect((dupCaught as { meta?: { code?: string } }).meta?.code).not.toBe("23001");
+    const dupHttp = toHttpError(dupCaught);
+    expect(dupHttp.status).toBe(500);
+    expect(JSON.stringify(dupHttp.body)).not.toMatch(/23505|P2010|duplicate|example.invalid/i);
+
     // No se ha borrado nada: ni el usuario, ni el Space, ni sus miembros, ni las sesiones.
     expect(await prisma.user.count({ where: { id: owner.id } })).toBe(1);
     expect(await prisma.space.count({ where: { id: shared.id } })).toBe(1);

@@ -14,3 +14,9 @@ export function clearSessionCookie(res: NextResponse, appUrl: string): NextRespo
   res.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions(appUrl), maxAge: 0 });
   return res;
 }
+
+/** Las respuestas de auth no se cachean (CR-48-3), ni el éxito ni el error. */
+export function sealAuthResponse<T extends NextResponse>(res: T): T {
+  res.headers.set("Cache-Control", "no-store");
+  return res;
+}

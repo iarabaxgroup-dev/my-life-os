@@ -118,8 +118,15 @@ export async function readSession(
     },
   });
   if (!row) return null;
+  // Cuenta inactiva o borrada: se revocan TODAS las sesiones de ese usuario.
+  // Si no, la cookie volvería a valer al reactivar la cuenta (CR-48-2).
+  // No hay servicio de baja (F1-05): esto solo ocurre al observar el estado.
+  // Ese servicio tendrá que revocarlas también aunque nadie presente la cookie.
+  if (row.user.deletedAt !== null || row.user.status !== "active") {
+    await db.session.deleteMany({ where: { userId: row.userId } });
+    return null;
+  }
   if (row.expiresAt.getTime() <= now.getTime()) return null;
-  if (row.user.deletedAt !== null || row.user.status !== "active") return null;
 
   let expiresAt = row.expiresAt;
   if (now.getTime() - row.lastSeenAt.getTime() >= SLIDE_AFTER_MS) {
