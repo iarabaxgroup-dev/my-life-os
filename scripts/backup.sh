@@ -16,6 +16,7 @@ set -euo pipefail
 umask 077
 
 KEEP=14
+# TODO(#24): «--keep 08» se interpreta mal (ceros a la izquierda); normalizar el número.
 while [ $# -gt 0 ]; do
   case "$1" in
     --keep) KEEP="${2:?--keep necesita un número}"; shift 2 ;;

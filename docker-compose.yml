@@ -5,6 +5,7 @@ name: my-life-os
 
 services:
   db:
+    # TODO(#24): fijar la imagen por digest y añadir el ecosistema docker a Dependabot.
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
@@ -38,6 +39,7 @@ services:
     cap_drop: [ALL]
     networks: [backend]
 
+  # TODO(#24): valorar read_only: true en web (tmpfs para /tmp y volúmenes para .next/cache y /app/data).
   web:
     build:
       context: .

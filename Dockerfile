@@ -2,6 +2,7 @@
 # MY LIFE OS — imagen multi-stage: deps → build → runner (Next.js standalone).
 ARG NODE_VERSION=22
 
+# TODO(#24): fijar la imagen de Node por digest (Dependabot docker).
 FROM node:${NODE_VERSION}-alpine AS base
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
