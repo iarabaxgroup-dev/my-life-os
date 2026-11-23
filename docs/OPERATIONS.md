@@ -1,6 +1,6 @@
 # Operaciones (DevOps): estado actual
 
-Última actualización: 23 nov 2026. Responsable: DevOps. El cambio de gitleaks va en la rama `fix/ci-gitleaks-scope-y-effect` (aún no está en `main`).
+Última actualización: 23 nov 2026. Responsable: DevOps. El PR #55 ya está en `main` (`b490e57`). El cierre de CR55-1/QA55-1, el CI en PRs apilados y el escaneo del push limitado al historial de `main` van en la rama `fix/ci-gitleaks-rango-vacio-y-pr-apilados` (aún no está en `main`).
 
 Este documento resume el estado real de la infraestructura, el CI, las copias y GitHub.
 El detalle de instalación y uso está en [`DEPLOYMENT.md`](DEPLOYMENT.md).
@@ -78,21 +78,46 @@ que vive en la rama `docs/cierre-documental-2026-11-09` (PR #52) y no está en
 (Gitleaks) y, al fallar `secrets-scan` junto con la auditoría de `effect`,
 impedía que lint, tests y build llegaran a ejecutarse.
 
+El PR #55 dejó el escaneo de `pull_request` limitado al rango
+`merge-base..head`, pero el de `push` a `main` seguía usando el comando por
+defecto de gitleaks (equivalente a `git log --all`). Con `fetch-depth: 0`
+eso recorre todas las ramas descargadas, no solo `main`. El push de `b490e57`
+([run 45147803534](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/45147803534))
+salió en rojo por el mismo falso positivo `5cf4f6c`, que no está en `main`.
+Además, si el rango `merge-base..head` de un PR salía vacío, gitleaks
+escaneaba 0 commits y el job pasaba en verde (CR55-1 / QA55-1). El disparo
+`pull_request` estaba filtrado a `branches: [main]`, así que un PR apilado
+cuya base no es `main` (por ejemplo el #57, basado en la rama del #50) no
+lanzaba la CI.
+
 Comportamiento actual:
 
-- **`pull_request` hacia `main`:** solo se escanean los commits del PR, desde
-  el merge-base con la base hasta el head (`gitleaks git --log-opts=<merge-base>..<head>`).
-  Los SHA se pasan por `env:` (`BASE_SHA` y `HEAD_SHA`); no se interpola
-  `${{ }}` en el script.
-- **`push` a `main`:** se mantiene el escaneo de historial completo, igual que
-  antes (`./gitleaks git --redact --no-banner -v .`).
+- **`pull_request` (cualquier base, incluido un PR apilado):** el disparador
+  es `pull_request` con `branches: ['**']`. No se usa `pull_request_target`.
+  Los permisos siguen en `contents: read`. Solo se escanean los commits del
+  PR, desde el merge-base con la base real del PR
+  (`github.event.pull_request.base.sha`) hasta el head
+  (`gitleaks git --log-opts=<merge-base>..<head>`). Los SHA se pasan por
+  `env:` (`BASE_SHA` y `HEAD_SHA`); no se interpola `${{ }}` en el script
+  ni se usa el nombre de rama (`head_ref` u otro) en comandos. Antes de
+  escanear se comprueba que base y head están en el checkout (si faltan, se
+  hace `git fetch` por SHA y se falla si no aparecen) y se cuenta el rango
+  con `git rev-list --count`. Si el recuento es 0, el job falla con un
+  error explícito (CR55-1 / QA55-1): no basta con que el log diga que se
+  escanearon commits.
+- **`push` a `main`:** se escanea solo el historial alcanzable desde el SHA
+  empujado (`github.sha`), con
+  `gitleaks git --redact --no-banner -v --log-opts="${PUSH_SHA}"` y
+  `PUSH_SHA` pasado por `env:`. No se recorren todas las refs. Así el
+  falso positivo de una rama que no está en `main` no enrojece el push.
 - **Escaneo de todas las ramas:** job aparte en
   `.github/workflows/secrets-scan-weekly.yml`, con cron los lunes a las 05:00
   UTC y `workflow_dispatch`. Hace `git fetch` de todos los refs y
   `gitleaks git --log-opts=--all`. No forma parte del CI de un PR: no lo
   bloquea ni comparte su grupo de concurrencia. Usa el mismo endurecimiento:
   `permissions: contents: read`, acciones fijadas por SHA, gitleaks 8.30.1
-  con comprobación SHA256, y concurrencia propia.
+  con comprobación SHA256, y concurrencia propia. Este workflow no cambia
+  en esta PR.
 
 No hay allowlist, `.gitleaksignore` ni exclusiones por nombre de rama. El
 falso positivo no se silencia.
@@ -102,4 +127,6 @@ falso positivo no se silencia.
 todas las ramas se espera que reporte ese falso positivo conocido (`5cf4f6c`,
 `generic-api-key` en `docs/cierre/2026-11-09/REGISTRO.md:29`). El escaneo de
 un PR y el de un push a `main` no deben heredarlo, porque ese commit no está
-en `main`.
+en `main`. Un PR ya abierto cuya base no es `main` (por ejemplo el #57)
+solo recogerá este workflow en su próximo `push` o `synchronize`; no se
+empuja a esa rama desde aquí.
