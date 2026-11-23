@@ -1,0 +1,74 @@
+# F1-11 — App shell
+
+**Decisión firme D-037.** Product Manager, 23 nov 2026, 08:13 UTC, por orden de Nacho. No es una implementación ni una aprobación técnica. Code Reviewer y QA la verifican sobre el SHA que se vaya a fusionar, cuando F1-06 ya esté en `main`.
+
+El shell es la navegación de la aplicación autenticada. Las pantallas son placeholders: muestran el nombre del destino y dicen que el módulo todavía no tiene función. No listan datos, no crean registros y no añaden producto.
+
+## Dependencia
+
+Se implementa en una rama nueva sacada de `main` después de integrar F1-06. F1-10 ya está en `main` y aporta los tokens, las cookies de apariencia y el catálogo de acentos. F1-05 ya está en `main` y aporta el aislamiento de rutas. Mientras F1-06 siga solo en el PR #50, F1-11 no se abre.
+
+## Rutas
+
+| Entrada | Ruta | Dónde aparece |
+| --- | --- | --- |
+| Inicio | `/inicio` | Sidebar y barra inferior |
+| Finanzas | `/finanzas` | Sidebar y barra inferior |
+| Escritorios | `/escritorios` | Sidebar y barra inferior |
+| Segundo cerebro | `/segundo-cerebro` | Sidebar y barra inferior |
+| Más | `/mas` | Sidebar y barra inferior |
+| Favoritos | `/favoritos` | Solo desde Más |
+| Configuración | `/configuracion` | Solo desde Más |
+
+El mapa de carpetas de ARCHITECTURE §4 sigue siendo el de los módulos posteriores. Estas siete rutas no lo sustituyen y no crean sus endpoints.
+
+## Decisiones firmes
+
+1. No hay menú hamburguesa en ningún ancho. No existe un control que muestre u oculte la navegación.
+2. Desde 768 px de viewport CSS, la navegación es una sidebar persistente. Por debajo, es una barra inferior fija. El corte usa el ancho CSS (`min-width: 768px`), de modo que un zoom que deje el viewport efectivo por debajo de 768 px cambia a la barra inferior.
+3. La barra inferior tiene como máximo cinco entradas, y en F1-11 son exactamente estas, en este orden: Inicio, Finanzas, Escritorios, Segundo cerebro y Más.
+4. Más lleva a Favoritos y a Configuración. Las dos son placeholders. No ocupan un sexto hueco en la barra inferior.
+5. El Space activo solo se muestra por su nombre. No hay selector, no hay cambio de Space y no se persiste una elección. Si no hay un nombre que leer, el texto estático es «Personal». Cambiar de Space queda fuera de alcance. El modelo `Space` de F1-01 no se amplía: el nombre, cuando existe, es el del Space personal ya creado en el registro (D-031).
+6. Zoom al 200 % (WCAG 1.4.4 y 1.4.10). En una ventana de 1280×800 no hay scroll horizontal. Con el viewport efectivo por debajo de 768 px se usa la barra inferior.
+7. Con `prefers-reduced-motion: reduce`, las transiciones y las animaciones del shell quedan desactivadas.
+8. Hay skip link, landmarks, foco visible, recorrido completo por teclado y `aria-current="page"` en la entrada activa.
+9. Widget, modo edición y gestos de deslizamiento de DSK-5 quedan fuera de F1-11. DSK-5 entero sigue siendo requisito del producto y no se da por cumplido con este shell.
+
+## Criterios de aceptación
+
+Cada número es una comprobación. Falla si el resultado no es el que dice la frase.
+
+1. En 1440×900, en 820×1180 y en 768×800 no hay un botón con nombre de menú, hamburguesa o equivalente que abra o cierre la navegación. La sidebar está visible sin un clic previo y contiene, en este orden, los enlaces Inicio, Finanzas, Escritorios, Segundo cerebro y Más. La barra inferior no hace de navegación.
+2. En 390×844 y en 767×800 tampoco hay ese botón. La navegación es una barra fija al borde inferior, visible sin hacer scroll, con exactamente cinco enlaces y en el orden del criterio 1. No hay una sexta entrada. La sidebar no está visible.
+3. Activar Más lleva a `/mas`. Esa página enlaza a `/favoritos` y a `/configuracion`, y no a otros módulos. Favoritos y Configuración no aparecen en la barra inferior.
+4. Cada una de las siete rutas, con sesión válida, responde 200 y muestra su propio nombre en un encabezado, más un texto de placeholder. No hay formulario que cree datos ni un listado de registros de usuario.
+5. El shell muestra un solo nombre de Space, como texto. El DOM no tiene un `select`, un botón ni un enlace para cambiarlo. Recorrer las siete rutas no inserta ni actualiza una cookie, una fila ni una columna que guarde un Space elegido. Si la cuenta tiene el Space personal del registro, el texto es el nombre de ese Space. Si no hay nombre que leer, el texto es «Personal».
+6. En 1440×900, en 820×1180 y en 390×844, `document.documentElement.scrollWidth` no supera el ancho del viewport. No aparece scroll horizontal.
+7. Con la ventana en 1280×800 y el zoom de página al 200 % (viewport efectivo de 640×400), se cumple el criterio 2 y `scrollWidth` no supera el ancho visible. A 768 px de ancho CSS se cumple el criterio 1. A 767 px se cumple el criterio 2.
+8. Con `prefers-reduced-motion: reduce`, la duración computada de `transition` y de `animation` en la sidebar, en la barra inferior y en el contenedor del shell es 0 s. Un valor `reduce` que deje una transición o una animación del shell en marcha no pasa.
+9. El primer elemento que recibe el foco al pulsar Tab es el skip link. Al activarlo, el foco pasa al contenido principal (`main`). El skip link es visible cuando tiene el foco.
+10. Hay un landmark de cabecera, uno de navegación con nombre accesible «Principal» y uno `main`. No hay una segunda navegación principal.
+11. El control con foco se distingue a la vista: el contorno computado no queda anulado sin un sustituto visible (anillo, borde o cambio de contraste del propio control).
+12. Tab y Shift+Tab recorren el skip link, las cinco entradas y, dentro de Más, Favoritos y Configuración. Enter activa el enlace enfocado. El foco puede salir de la navegación. No hay trampa de teclado.
+13. La entrada cuyo `href` es la ruta actual tiene `aria-current="page"`. Las demás entradas de la navegación no lo tienen. En `/favoritos` lo lleva Favoritos. En `/configuracion` lo lleva Configuración. En `/mas` lo lleva Más.
+14. Sin cookie de sesión, un GET a cada una de las siete rutas redirige a `/login` y no muestra el placeholder. Las rutas no se añaden a la lista pública de F1-05. Con sesión válida, la respuesta es 200. El texto no incluye datos de otra cuenta: estas páginas no consultan listados de dominio.
+15. Un login con éxito termina en `/inicio`. Tras el registro, la sesión ya creada puede seguir a `/inicio` y el TODO de F1-11 de esa pantalla queda cerrado. El TODO de la página de login también queda cerrado. Login y registro siguen siendo públicos.
+16. `mlos-theme=dark` pinta el tema oscuro, `light` el claro y `system` el de `prefers-color-scheme`. `mlos-accent` acepta solo una clave del catálogo cerrado de F1-10; un valor desconocido cae al acento por defecto ya definido. Visitar el shell no escribe `UserPreference`. La persistencia en base de datos sigue siendo F1-12.
+17. El diff no añade un modelo Prisma, una migración, una ruta bajo `/api` ni una acción de servidor. Los enlaces del shell son `a` con `href`. No hay un `script` inline sin el nonce de CSP de F1-06. No hay una mutación nueva: la guardia de Origin y Host de D-036 no gana un camino que la evite.
+18. La tarea se da por implementada solo si su rama sale de un `main` que ya contiene F1-06. Un árbol sin ese nonce y sin esa guardia no cumple este criterio.
+
+## Fuera de alcance
+
+- Menú hamburguesa, cajón lateral y cualquier control que oculte la navegación.
+- Una sexta entrada en la barra inferior, o poner Favoritos o Configuración en esa barra.
+- Selector de Space, cambio de Space y persistencia de un Space elegido.
+- Widget, añadir widget, modo edición, cuadrícula, fondos y gestos de deslizamiento de DSK-5.
+- Funcionalidad de finanzas, escritorios, segundo cerebro, favoritos o configuración. Esas pantallas solo nombran el destino.
+- Endpoints, modelos, migraciones y acciones de servidor nuevos.
+- Guardar tema, acento, idioma, zona horaria o límite de escritorios en base de datos (F1-12).
+- Alimentación, identidad digital, notificaciones, búsqueda, hogar y viajes.
+- Integrar F1-06, corregir el workflow de gitleaks o dar por cerrados CR-49-1 y el PR #50.
+
+## Qué no decide esto
+
+D-036 sigue en el árbol del PR #50 y no se copia a `main` desde aquí. F1-11 tiene que ser compatible con ella cuando ese PR esté integrado: nonce en `script-src` y comprobación de Origin y Host antes de cualquier mutación. Esta tarea no añade mutaciones. `style-src` con `unsafe-inline` queda como lo dejó D-036 y no se reabre.

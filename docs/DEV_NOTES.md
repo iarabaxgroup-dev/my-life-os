@@ -14,7 +14,7 @@ El 9 nov 2026 se quitó la fila de `tests/integration/register.test.ts` (T-1, is
 | `src/app/actions/appearance.ts` | `setAppearance` | Sigue sin leer la sesión y solo guarda cookies. El esquema estricto rechaza `userId`, `spaceId` y `role`. No persiste en BD | F1-12 |
 | `src/server/preferences/appearance.ts` | `saveAppearance`, lectura | Sin llamar todavía desde la acción (`userId` tiene que salir de la sesión) | F1-12 |
 | `src/server/auth/register.ts` | invitaciones | El alta ya guarda la IP y comprueba filtraciones. La invitación sigue en 403 | F1-09 |
-| `src/app/login/page.tsx` | escritorio | Tras entrar no hay app shell al que ir. La página de login sigue siendo pública | F1-11 |
+| `src/app/login/page.tsx` | escritorio | Tras entrar no hay app shell al que ir. D-037 fija el destino en `/inicio` cuando se implemente F1-11. La página de login sigue siendo pública. El TODO se queda hasta esa implementación | F1-11 |
 | `src/middleware.ts` | `middleware` | Edge: sin cookie válida redirige o responde 401. Con forma de token reescribe a la puerta Node. No usa Prisma | F1-05, en `main` |
 | `src/app/acceso-interno/route.ts` | puerta | Node: `readSession`. No es un endpoint de producto y no devuelve datos de cuenta | F1-05, en `main` |
 | `src/server/auth/access.ts` | `requireSpaceAccess` | Membresía, rol de la base, 404 o 403. `assertSameSpace` para `space`, `file` y `notification` | F1-05, en `main` |
@@ -27,4 +27,4 @@ El 9 nov 2026 se quitó la fila de `tests/integration/register.test.ts` (T-1, is
 | `prisma/schema.prisma` | `UserPreference.startDesktopId` | Sin FK hasta que exista `Desktop` | Fase 2 |
 | `prisma/schema.prisma` | `AuditLog` | Sigue siendo modificable; falta REVOKE UPDATE/DELETE | F1-16 |
 
-F1-04 está fusionado (`8382abf`). F1-05 está en `main` (`862e7e1`). No metáis datos reales: F1-06 no está integrado. No se borra la rama de T-1 desde aquí: ya está en `main`. La rama de F1-05 queda en `2c3b78c`. La de F1-06 (`cursor/f1-06-csrf-csp-6a9c`) no se toca y no se fusiona en la parada.
+F1-04 está fusionado (`8382abf`). F1-05 está en `main` (`862e7e1`). No metáis datos reales: F1-06 no está integrado. No se borra la rama de T-1 desde aquí: ya está en `main`. La rama de F1-05 queda en `2c3b78c`. La de F1-06 (`cursor/f1-06-csrf-csp-6a9c`) no se toca desde este cierre. El 23 nov 2026, a las 08:13 UTC, Nacho reanudó el trabajo en paralelo: el CI de F1-06 es de DevOps, el fix de CR-49-1 es de Senior Developer, y F1-11 se implementa después, sobre `main`, cuando F1-06 esté integrado.
