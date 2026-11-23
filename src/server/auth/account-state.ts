@@ -4,6 +4,7 @@
 // por otro sitio (Prisma directo o SQL). Ver docs/proposals/D-035-transiciones-cuenta.md.
 import type { PrismaClient } from "@prisma/client";
 import { NotFoundError } from "@/core/errors";
+import { lockAccountRow } from "./account-row";
 import { isUuid } from "./ids";
 
 export type AccountTransition = "deactivate" | "reactivate" | "retire" | "restore";
@@ -22,13 +23,7 @@ export async function transitionAccount(
 ): Promise<TransitionResult> {
   if (!isUuid(userId)) throw new NotFoundError();
   return db.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<Array<{ status: string; deletedAt: Date | null }>>`
-      SELECT status::text AS status, "deletedAt"
-      FROM "User"
-      WHERE id = ${userId}::uuid
-      FOR UPDATE
-    `;
-    const row = rows[0];
+    const row = await lockAccountRow(tx, userId);
     if (!row) throw new NotFoundError();
 
     if (kind === "deactivate") {
