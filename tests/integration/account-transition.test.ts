@@ -343,47 +343,60 @@ describe("CR-49-1 createSession", () => {
   // ni con un segundo cliente. El orden peligroso (la baja ya cambió la fila
   // y sigue abierta) sí tiene barrera. El orden inverso queda en la prueba
   // secuencial: la sesión se crea y el trigger la borra al desactivar.
-  // Postgres espera un bloqueo de fila como ShareLock del transactionid, no como
-  // tupla con granted = false. La espera se ve en pg_stat_activity.
-  async function lockWaiters(): Promise<number> {
-    const rows = await prisma.$queryRaw<Array<{ waiting: number }>>`
-      SELECT COUNT(*)::int AS waiting
-      FROM pg_stat_activity
-      WHERE datname = current_database()
-        AND pid <> pg_backend_pid()
-        AND wait_event_type = 'Lock'
-        AND state = 'active'
+  // La espera se filtra por el pid y la query de lockAccountRow (FOR UPDATE
+  // sobre "User" con deletedAt), no por cualquier Lock de la BD.
+  // Solo cuenta la espera de lockAccountRow (createSession o el login), no
+  // cualquier Lock de la BD ni el FOR UPDATE del holder (lockFor).
+  const LOCK_ACCOUNT_ROW = "%deletedAt%FOR UPDATE%";
+  const TEST_ROLLBACK = "cr-49-1-test-rollback";
+
+  async function lockAccountRowWaiters(): Promise<Array<{ pid: number; q: string }>> {
+    return prisma.$queryRaw<Array<{ pid: number; q: string }>>`
+      SELECT DISTINCT a.pid::int AS pid, left(a.query, 200) AS q
+      FROM pg_stat_activity a
+      JOIN pg_locks l ON l.pid = a.pid AND NOT l.granted
+      WHERE a.datname = current_database()
+        AND a.pid <> pg_backend_pid()
+        AND a.wait_event_type = 'Lock'
+        AND a.state = 'active'
+        AND a.query ILIKE ${LOCK_ACCOUNT_ROW}
+        AND position('"User"' in a.query) > 0
     `;
-    return Number(rows[0]?.waiting ?? 0);
   }
 
   async function waitForLockWaiters(min: number): Promise<number> {
     const deadline = Date.now() + 3_000;
-    let last = 0;
+    let last: Array<{ pid: number; q: string }> = [];
     while (Date.now() < deadline) {
-      last = await lockWaiters();
-      if (last >= min) return last;
+      last = await lockAccountRowWaiters();
+      if (last.length >= min) return last.length;
       await new Promise((resolve) => setTimeout(resolve, 15));
     }
-    const activity = await prisma.$queryRaw<Array<{ wait: string | null; q: string }>>`
-      SELECT COALESCE(wait_event_type, '') AS wait, left(query, 160) AS q
-      FROM pg_stat_activity
-      WHERE pid <> pg_backend_pid()
-        AND datname = current_database()
-        AND state <> 'idle'
+    const activity = await prisma.$queryRaw<
+      Array<{ pid: number; wait: string | null; granted: boolean | null; q: string }>
+    >`
+      SELECT a.pid::int AS pid, COALESCE(a.wait_event_type, '') AS wait,
+             bool_or(l.granted) IS NOT TRUE AS granted,
+             left(a.query, 160) AS q
+      FROM pg_stat_activity a
+      LEFT JOIN pg_locks l ON l.pid = a.pid
+      WHERE a.pid <> pg_backend_pid()
+        AND a.datname = current_database()
+        AND a.state <> 'idle'
+      GROUP BY a.pid, a.wait_event_type, a.query
     `;
     throw new Error(
-      `esperaba al menos ${min} sesiones esperando un bloqueo y había ${last}; activity=${JSON.stringify(activity)}`,
+      `esperaba al menos ${min} backends (pid/query de lockAccountRow) esperando un bloqueo y había ${last.length} (${JSON.stringify(last)}); activity=${JSON.stringify(activity)}`,
     );
   }
 
   /** Mantiene la transacción abierta después de `change`, con la fila ya bloqueada. */
   async function holdAccount(
     change: (tx: Prisma.TransactionClient) => Promise<unknown>,
-  ): Promise<{ release: () => void; done: Promise<unknown> }> {
-    let release!: () => void;
-    const hold = new Promise<void>((resolve) => {
-      release = resolve;
+  ): Promise<{ release: () => void; abort: () => void; done: Promise<unknown> }> {
+    let settle!: (commit: boolean) => void;
+    const hold = new Promise<boolean>((resolve) => {
+      settle = resolve;
     });
     let opened!: () => void;
     const ready = new Promise<void>((resolve) => {
@@ -393,17 +406,37 @@ describe("CR-49-1 createSession", () => {
       async (tx) => {
         await change(tx);
         opened();
-        await hold;
+        const commit = await hold;
+        if (!commit) throw new Error(TEST_ROLLBACK);
       },
       { timeout: 15_000 },
     );
     await ready;
-    return { release, done };
+    return { release: () => settle(true), abort: () => settle(false), done };
+  }
+
+  async function expectRollback(done: Promise<unknown>): Promise<void> {
+    await done.then(
+      () => {
+        throw new Error("la transacción debía hacer rollback");
+      },
+      (err: unknown) => {
+        const text = err instanceof Error ? err.message : String(err);
+        if (!text.includes(TEST_ROLLBACK)) throw err;
+      },
+    );
   }
 
   function startCreate(userId: string) {
     return createSession(prisma, { userId, ip: null, userAgent: null }).then(
       (session) => ({ created: true as const, session }),
+      (err: unknown) => ({ created: false as const, err }),
+    );
+  }
+
+  function startLogin(email: string, ip = SOCKET) {
+    return loginUser(prisma, { email, password: PW }, { ip, userAgent: null, log }).then(
+      (result) => ({ created: true as const, result }),
       (err: unknown) => ({ created: false as const, err }),
     );
   }
@@ -568,6 +601,79 @@ describe("CR-49-1 createSession", () => {
     expect(await readSession(prisma, again.token)).toBeNull();
     expect(await readSession(prisma, created.token)).toBeNull();
   });
+
+  it("si la desactivación abierta hace rollback, createSession sí crea la sesión", async () => {
+    const owner = await user("cr49-rollback@example.test");
+    const held = await holdAccount(async (tx) => {
+      await tx.user.update({ where: { id: owner.id }, data: { status: "disabled" } });
+    });
+    const outcome = startCreate(owner.id);
+    try {
+      expect(await waitForLockWaiters(1)).toBeGreaterThan(0);
+      expect(await sessionsOf(owner.id)).toBe(0);
+    } finally {
+      held.abort();
+      await expectRollback(held.done);
+      await outcome;
+    }
+    const result = await outcome;
+    expect(result.created).toBe(true);
+    if (result.created) expect(await readSession(prisma, result.session.token)).not.toBeNull();
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: owner.id } });
+    expect(row.status).toBe("active");
+    expect(row.deletedAt).toBeNull();
+    expect(await sessionsOf(owner.id)).toBe(1);
+  }, 20_000);
+
+  it("el login completo espera a la desactivación abierta y no deja sesión residual", async () => {
+    const owner = await user("cr49-login-off@example.test");
+    const held = await holdAccount(async (tx) => {
+      await tx.user.update({ where: { id: owner.id }, data: { status: "disabled" } });
+    });
+    const outcome = startLogin(owner.email);
+    try {
+      expect(await waitForLockWaiters(1)).toBeGreaterThan(0);
+      expect(await sessionsOf(owner.id)).toBe(0);
+    } finally {
+      held.release();
+      await held.done;
+      await outcome;
+    }
+    const result = await outcome;
+    expect(result.created).toBe(false);
+    if (!result.created) {
+      expect(result.err).toBeInstanceOf(UnauthenticatedError);
+      expect((result.err as UnauthenticatedError).message).toBe(INVALID_CREDENTIALS);
+    }
+    expect(await sessionsOf(owner.id)).toBe(0);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: owner.id } });
+    expect(row.status).toBe("disabled");
+  }, 20_000);
+
+  it("el login completo espera al borrado abierto y no deja sesión residual", async () => {
+    const owner = await user("cr49-login-del@example.test");
+    const held = await holdAccount(async (tx) => {
+      await tx.user.update({ where: { id: owner.id }, data: { deletedAt: new Date() } });
+    });
+    const outcome = startLogin(owner.email, "203.0.113.78");
+    try {
+      expect(await waitForLockWaiters(1)).toBeGreaterThan(0);
+      expect(await sessionsOf(owner.id)).toBe(0);
+    } finally {
+      held.release();
+      await held.done;
+      await outcome;
+    }
+    const result = await outcome;
+    expect(result.created).toBe(false);
+    if (!result.created) {
+      expect(result.err).toBeInstanceOf(UnauthenticatedError);
+      expect((result.err as UnauthenticatedError).message).toBe(INVALID_CREDENTIALS);
+    }
+    expect(await sessionsOf(owner.id)).toBe(0);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: owner.id } });
+    expect(row.deletedAt).not.toBeNull();
+  }, 20_000);
 });
 
 function lockFor(tx: Prisma.TransactionClient, userId: string): Promise<unknown> {
