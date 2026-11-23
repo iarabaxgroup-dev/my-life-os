@@ -1,6 +1,6 @@
 # Operaciones (DevOps): estado actual
 
-Última actualización: 4 nov 2026, sobre `main` en `7dd078b`. Responsable: DevOps.
+Última actualización: 23 nov 2026. Responsable: DevOps. El cambio de gitleaks va en la rama `fix/ci-gitleaks-scope-y-effect` (aún no está en `main`).
 
 Este documento resume el estado real de la infraestructura, el CI, las copias y GitHub.
 El detalle de instalación y uso está en [`DEPLOYMENT.md`](DEPLOYMENT.md).
@@ -10,7 +10,7 @@ El detalle de instalación y uso está en [`DEPLOYMENT.md`](DEPLOYMENT.md).
 | Elemento | Dónde | Cómo se verificó |
 | --- | --- | --- |
 | Repositorio privado, solo squash, borrado de ramas al fusionar | GitHub | API de GitHub (4 nov) |
-| CI: gitleaks, Node (install, lint, typecheck, tests, build, e2e) y Docker | `.github/workflows/ci.yml` | En verde sobre `7dd078b` ([run 41491981235](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/41491981235)) |
+| CI: gitleaks por evento, Node (install, lint, typecheck, tests, build, e2e, auditoría) y Docker | `.github/workflows/ci.yml`, `.github/workflows/secrets-scan-weekly.yml` | El alcance nuevo de gitleaks se documenta en la sección 6. El run verde de referencia del CI anterior sigue siendo el [41491981235](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/41491981235) sobre `7dd078b` |
 | Token de Actions de solo lectura; acciones fijadas por SHA | `ci.yml`, ajustes del repo | API y código |
 | Docker Compose endurecido (P0-08): BD sin puertos, web solo en 127.0.0.1, red interna sin salida, usuario 1001, `cap_drop ALL`, `no-new-privileges`, migraciones, persistencia | `Dockerfile`, `docker-compose.yml` | Job Docker del CI |
 | Copias cifradas con age y restauración segura (F1-15) | `scripts/backup.sh`, `scripts/restore.sh` | CI (1 usuario + 1 archivo) y prueba de QA con PG18 real y muchos datos: BD idéntica (md5 por tabla) y archivos idénticos (sha256) |
@@ -65,3 +65,41 @@ Seguimiento en el issue [#36](https://github.com/iarabaxgroup-dev/my-life-os/iss
 2. Issue #24.
 3. F1-14 (copias diarias) cuando exista el worker.
 4. Perfil `lan-https`.
+
+## 6. CI: escaneo de secretos (gitleaks)
+
+Hasta este cambio, el job `secrets-scan` de `.github/workflows/ci.yml` hacía
+`./gitleaks git --redact --no-banner -v .` con `fetch-depth: 0`. Ese checkout
+trae el historial de todas las ramas, así que un PR sobre `main` heredaba
+hallazgos ajenos a sus propios commits. El caso concreto es el falso positivo
+`generic-api-key` en `docs/cierre/2026-11-09/REGISTRO.md:29`, commit `5cf4f6c`,
+que vive en la rama `docs/cierre-documental-2026-11-09` (PR #52) y no está en
+`main`. Eso dejaba en rojo el CI de PRs que no tocaban ese archivo
+(Gitleaks) y, al fallar `secrets-scan` junto con la auditoría de `effect`,
+impedía que lint, tests y build llegaran a ejecutarse.
+
+Comportamiento actual:
+
+- **`pull_request` hacia `main`:** solo se escanean los commits del PR, desde
+  el merge-base con la base hasta el head (`gitleaks git --log-opts=<merge-base>..<head>`).
+  Los SHA se pasan por `env:` (`BASE_SHA` y `HEAD_SHA`); no se interpola
+  `${{ }}` en el script.
+- **`push` a `main`:** se mantiene el escaneo de historial completo, igual que
+  antes (`./gitleaks git --redact --no-banner -v .`).
+- **Escaneo de todas las ramas:** job aparte en
+  `.github/workflows/secrets-scan-weekly.yml`, con cron los lunes a las 05:00
+  UTC y `workflow_dispatch`. Hace `git fetch` de todos los refs y
+  `gitleaks git --log-opts=--all`. No forma parte del CI de un PR: no lo
+  bloquea ni comparte su grupo de concurrencia. Usa el mismo endurecimiento:
+  `permissions: contents: read`, acciones fijadas por SHA, gitleaks 8.30.1
+  con comprobación SHA256, y concurrencia propia.
+
+No hay allowlist, `.gitleaksignore` ni exclusiones por nombre de rama. El
+falso positivo no se silencia.
+
+**Hasta que Product Manager cierre el PR #52 y su rama**
+`docs/cierre-documental-2026-11-09` (SHA `0caa318`), el escaneo semanal de
+todas las ramas se espera que reporte ese falso positivo conocido (`5cf4f6c`,
+`generic-api-key` en `docs/cierre/2026-11-09/REGISTRO.md:29`). El escaneo de
+un PR y el de un push a `main` no deben heredarlo, porque ese commit no está
+en `main`.
