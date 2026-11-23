@@ -4,9 +4,9 @@
 
 Sistema operativo personal: escritorios personalizables con widgets y módulos de organización, finanzas, segundo cerebro, alimentación e identidad digital. Funciona 100 % en local y a coste cero.
 
-## Estado (23 nov 2026)
+## Estado (23 nov 2026, 09:20, hora de Londres)
 
-Fase 1 en curso. El 23 nov 2026, a las 08:13 UTC, Nacho ordenó reanudar en paralelo. En `main` (`862e7e1`) están el registro, el login y las sesiones (F1-04) y la protección de rutas (F1-05). **No uses la app con datos reales ni la abras a la red local:** F1-06 no está integrado. Su implementación sigue en el [PR #50](https://github.com/iarabaxgroup-dev/my-life-os/pull/50), abierto y sin fusionar. La fotografía de operaciones no se reescribe en este cambio: la entrega de DevOps es el [PR #51](https://github.com/iarabaxgroup-dev/my-life-os/pull/51). El PR #52 sigue abierto.
+Fase 1 en curso. Nacho pidió parar al 50 % del límite semanal de uso; a las 09:19 el uso estaba en el 57,7 %. El equipo queda parado hasta que Nacho diga que se reanuda. En `main` (`862e7e1`) están el registro, el login y las sesiones (F1-04) y la protección de rutas (F1-05). **No uses la app con datos reales ni la abras a la red local:** F1-06 no está integrado. Su implementación sigue en el [PR #50](https://github.com/iarabaxgroup-dev/my-life-os/pull/50) (`ef2f7dd`), abierto y pendiente de actualizar con `main`. El [PR #55](https://github.com/iarabaxgroup-dev/my-life-os/pull/55) (`6843cac`) corrige el CI (gitleaks por alcance y override de `effect`, D-038): su CI está en verde y faltan CR y QA. El fix de CR-49-1 está en el [PR #54](https://github.com/iarabaxgroup-dev/my-life-os/pull/54) (`7fe0d7b`). La entrega de operaciones de DevOps sigue en el [PR #51](https://github.com/iarabaxgroup-dev/my-life-os/pull/51), con decisión pendiente. El PR #52 sigue abierto; se cerrará y se borrará su rama cuando este cierre (PR #53) esté en `main`.
 
 - Estado, parada y cómo queda el trabajo: [`docs/HANDOFF.md`](docs/HANDOFF.md)
 - Registro de este cierre, fuentes y SHA: [`docs/cierre/2026-11-09/REGISTRO.md`](docs/cierre/2026-11-09/REGISTRO.md)
