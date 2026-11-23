@@ -3,9 +3,11 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  PayloadTooLargeError,
   RateLimitError,
   RESTRICT_CONFLICT_MESSAGE,
   UnauthenticatedError,
+  UnsupportedMediaTypeError,
   ValidationError,
   toHttpError,
 } from "@/core/errors";
@@ -17,6 +19,8 @@ describe("toHttpError", () => {
     [new ForbiddenError(), 403, "FORBIDDEN"],
     [new NotFoundError(), 404, "NOT_FOUND"],
     [new ConflictError(), 409, "CONFLICT"],
+    [new PayloadTooLargeError(), 413, "PAYLOAD_TOO_LARGE"],
+    [new UnsupportedMediaTypeError(), 415, "UNSUPPORTED_MEDIA_TYPE"],
     [new RateLimitError(30), 429, "RATE_LIMITED"],
   ])("%s → %i", (err, status, code) => {
     const r = toHttpError(err);

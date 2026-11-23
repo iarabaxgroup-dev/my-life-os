@@ -74,6 +74,7 @@ function request(path: string, body: unknown, extra: Record<string, string> = {}
   const headers = new Headers({
     "content-type": "application/json",
     origin: APP,
+    host: new URL(APP).host,
     "x-requested-with": "myos",
     ...extra,
   });

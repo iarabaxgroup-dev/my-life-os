@@ -14,6 +14,8 @@ D-034 exige revocar todas las sesiones al dar de baja, reactivar o restaurar, au
 
 La verificación técnica de ese alcance sigue pendiente de CR y QA. Aceptar el alcance no la da por hecha.
 
+**Cierre documental (9 nov 2026).** El PR #49 se fusionó por squash `862e7e1` desde `2c3b78c`. CR APROBADO con observaciones y QA VALIDADO quedaron publicados por PM en los comentarios 6746613642 y 6746616077. Son informes coordinados, no revisiones del usuario. El párrafo de arriba se conserva: era el estado de la decisión cuando se aceptó el alcance. No convierte esta nota en aptitud para datos reales.
+
 ## Actualización 23 nov 2026
 
 CR-49-1 está en revisión y no está cerrada. El helper que inserta la sesión hace la misma relectura con `FOR UPDATE` que el login, en la misma transacción, y no inserta si la cuenta no está activa o tiene `deletedAt`. El login reutiliza esa lectura. No añade API, no cambia los contratos 401, 403 y 404, y no es una aprobación técnica.
