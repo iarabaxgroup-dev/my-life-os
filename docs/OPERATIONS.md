@@ -1,6 +1,6 @@
 # Operaciones (DevOps): estado actual
 
-Última actualización: 23 nov 2026. Responsable: DevOps. El PR #55 ya está en `main` (`b490e57`). El cierre de CR55-1/QA55-1, el CI en PRs apilados y el escaneo del push limitado al historial de `main` van en la rama `fix/ci-gitleaks-rango-vacio-y-pr-apilados` (aún no está en `main`).
+Última actualización: 23 nov 2026. Responsable: DevOps. El PR #55 (alcance de gitleaks en PRs y el override D-038 de `effect`) se fusionó por squash en `main` el 23 nov 2026; `main` quedó en `b490e57`. Esta PR (`fix/ci-gitleaks-rango-vacio-y-pr-apilados`) añade CR55-1/QA55-1, el CI en PRs apilados y el escaneo del push limitado al historial de `main`; esos tres ajustes aún no están en `main`.
 
 Este documento resume el estado real de la infraestructura, el CI, las copias y GitHub.
 El detalle de instalación y uso está en [`DEPLOYMENT.md`](DEPLOYMENT.md).
