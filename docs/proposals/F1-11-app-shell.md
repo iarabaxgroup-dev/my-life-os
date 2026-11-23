@@ -2,7 +2,9 @@
 
 **Decisión firme D-037.** Product Manager, 23 nov 2026, 08:13 UTC, por orden de Nacho. No es una implementación ni una aprobación técnica. Code Reviewer y QA la verifican sobre el SHA que se vaya a fusionar, cuando F1-06 ya esté en `main`.
 
-El shell es la navegación de la aplicación autenticada. Las pantallas son placeholders: muestran el nombre del destino y dicen que el módulo todavía no tiene función. No listan datos, no crean registros y no añaden producto.
+El shell es la navegación de la aplicación autenticada. Las pantallas son placeholders: muestran el nombre del destino y un texto no vacío de que el módulo todavía no tiene función. No listan datos, no crean registros y no añaden producto.
+
+Aclaraciones de QA aceptadas por Product Manager el 23 nov 2026. Más es solo `/mas` y no abre hoja. El nombre de Space es el real, con «Personal» de reserva si el nombre está vacío, si el Space falta o si está borrado, y sin error. Los criterios de accesibilidad 9 a 13 valen también en 640×400. En 320×568 la navegación sigue usable y no hay scroll horizontal. Tampoco lo hay a 767 px ni a 768 px. Cada ruta tiene un `h1` con el nombre exacto de su entrada. El foco visible mide al menos 2 px y contrasta al menos 3:1 en tema claro y en oscuro.
 
 ## Dependencia
 
@@ -27,11 +29,11 @@ El mapa de carpetas de ARCHITECTURE §4 sigue siendo el de los módulos posterio
 1. No hay menú hamburguesa en ningún ancho. No existe un control que muestre u oculte la navegación.
 2. Desde 768 px de viewport CSS, la navegación es una sidebar persistente. Por debajo, es una barra inferior fija. El corte usa el ancho CSS (`min-width: 768px`), de modo que un zoom que deje el viewport efectivo por debajo de 768 px cambia a la barra inferior.
 3. La barra inferior tiene como máximo cinco entradas, y en F1-11 son exactamente estas, en este orden: Inicio, Finanzas, Escritorios, Segundo cerebro y Más.
-4. Más lleva a Favoritos y a Configuración. Las dos son placeholders. No ocupan un sexto hueco en la barra inferior.
-5. El Space activo solo se muestra por su nombre. No hay selector, no hay cambio de Space y no se persiste una elección. Si no hay un nombre que leer, el texto estático es «Personal». Cambiar de Space queda fuera de alcance. El modelo `Space` de F1-01 no se amplía: el nombre, cuando existe, es el del Space personal ya creado en el registro (D-031).
-6. Zoom al 200 % (WCAG 1.4.4 y 1.4.10). En una ventana de 1280×800 no hay scroll horizontal. Con el viewport efectivo por debajo de 768 px se usa la barra inferior.
+4. Más es solo la ruta `/mas`. Esa página enlaza a `/favoritos` y a `/configuracion`. No abre una hoja, un panel ni un desplegable. Favoritos y Configuración son páginas propias y no ocupan un sexto hueco en la barra inferior.
+5. El shell muestra el nombre real del Space activo. El modelo ya existe: el registro crea el Space personal con el nombre «Personal» (D-031). «Personal» es el texto de reserva cuando el nombre está vacío, cuando el Space falta o cuando tiene `deletedAt`. Esos tres casos responden bien y no producen error. No hay selector, no hay cambio de Space y no se persiste una elección. Cambiar de Space queda fuera de alcance. F1-11 no amplía el modelo.
+6. Zoom al 200 % (WCAG 1.4.4 y 1.4.10). En una ventana de 1280×800 no hay scroll horizontal. Con el viewport efectivo por debajo de 768 px se usa la barra inferior. En 320×568 no hay scroll horizontal y la navegación sigue usable. Tampoco hay scroll horizontal a 767 px ni a 768 px.
 7. Con `prefers-reduced-motion: reduce`, las transiciones y las animaciones del shell quedan desactivadas.
-8. Hay skip link, landmarks, foco visible, recorrido completo por teclado y `aria-current="page"` en la entrada activa.
+8. Hay skip link, landmarks, foco visible, recorrido completo por teclado y `aria-current="page"` en la entrada activa. Esos cinco puntos se comprueban también en 640×400, que es la ventana de 1280×800 con zoom al 200 %. El foco visible tiene un contorno de al menos 2 px y un contraste de al menos 3:1 con los colores de al lado, en tema claro y en oscuro.
 9. Widget, modo edición y gestos de deslizamiento de DSK-5 quedan fuera de F1-11. DSK-5 entero sigue siendo requisito del producto y no se da por cumplido con este shell.
 
 ## Criterios de aceptación
@@ -40,17 +42,17 @@ Cada número es una comprobación. Falla si el resultado no es el que dice la fr
 
 1. En 1440×900, en 820×1180 y en 768×800 no hay un botón con nombre de menú, hamburguesa o equivalente que abra o cierre la navegación. La sidebar está visible sin un clic previo y contiene, en este orden, los enlaces Inicio, Finanzas, Escritorios, Segundo cerebro y Más. La barra inferior no hace de navegación.
 2. En 390×844 y en 767×800 tampoco hay ese botón. La navegación es una barra fija al borde inferior, visible sin hacer scroll, con exactamente cinco enlaces y en el orden del criterio 1. No hay una sexta entrada. La sidebar no está visible.
-3. Activar Más lleva a `/mas`. Esa página enlaza a `/favoritos` y a `/configuracion`, y no a otros módulos. Favoritos y Configuración no aparecen en la barra inferior.
-4. Cada una de las siete rutas, con sesión válida, responde 200 y muestra su propio nombre en un encabezado, más un texto de placeholder. No hay formulario que cree datos ni un listado de registros de usuario.
-5. El shell muestra un solo nombre de Space, como texto. El DOM no tiene un `select`, un botón ni un enlace para cambiarlo. Recorrer las siete rutas no inserta ni actualiza una cookie, una fila ni una columna que guarde un Space elegido. Si la cuenta tiene el Space personal del registro, el texto es el nombre de ese Space. Si no hay nombre que leer, el texto es «Personal».
-6. En 1440×900, en 820×1180 y en 390×844, `document.documentElement.scrollWidth` no supera el ancho del viewport. No aparece scroll horizontal.
-7. Con la ventana en 1280×800 y el zoom de página al 200 % (viewport efectivo de 640×400), se cumple el criterio 2 y `scrollWidth` no supera el ancho visible. A 768 px de ancho CSS se cumple el criterio 1. A 767 px se cumple el criterio 2.
+3. Más es solo la ruta `/mas`. No abre una hoja, un panel ni un desplegable. La página enlaza a `/favoritos` y a `/configuracion`, y no a otros módulos. Favoritos y Configuración no aparecen en la barra inferior.
+4. Cada una de las siete rutas, con sesión válida, responde 200. Su `h1` es el nombre exacto de la entrada: Inicio, Finanzas, Escritorios, Segundo cerebro, Más, Favoritos o Configuración. Hay además un texto de placeholder no vacío. El texto recomendado es «Próximamente»; otra frase no vacía también cumple. No hay formulario que cree datos ni un listado de registros de usuario.
+5. El shell muestra un solo nombre de Space, como texto, y es el nombre real de la fila activa. Tras el registro, esa fila existe y se llama «Personal», y el texto visible es ese nombre guardado. Si el nombre está vacío, si no hay fila de Space, o si la fila tiene `deletedAt`, el texto visible es «Personal». En los tres casos la respuesta es 200 y no hay error ni pantalla de fallo. El DOM no tiene un `select`, un botón ni un enlace para cambiar de Space. Recorrer las siete rutas no inserta ni actualiza una cookie, una fila ni una columna que guarde un Space elegido.
+6. En 1440×900, en 820×1180 y en 390×844, `document.documentElement.scrollWidth` no supera el ancho del viewport. Lo mismo en 767 px y en 768 px de ancho CSS, y en 320×568. No aparece scroll horizontal.
+7. Con la ventana en 1280×800 y el zoom de página al 200 % (viewport efectivo de 640×400), se cumple el criterio 2, `scrollWidth` no supera el ancho visible y se cumplen también los criterios 9, 10, 11, 12 y 13. A 768 px de ancho CSS se cumple el criterio 1 y no hay scroll horizontal. A 767 px se cumple el criterio 2 y no hay scroll horizontal. En 320×568 no hay scroll horizontal y la barra inferior sigue usable: sus cinco entradas se ven dentro del ancho, reciben foco y Enter las activa.
 8. Con `prefers-reduced-motion: reduce`, la duración computada de `transition` y de `animation` en la sidebar, en la barra inferior y en el contenedor del shell es 0 s. Un valor `reduce` que deje una transición o una animación del shell en marcha no pasa.
-9. El primer elemento que recibe el foco al pulsar Tab es el skip link. Al activarlo, el foco pasa al contenido principal (`main`). El skip link es visible cuando tiene el foco.
-10. Hay un landmark de cabecera, uno de navegación con nombre accesible «Principal» y uno `main`. No hay una segunda navegación principal.
-11. El control con foco se distingue a la vista: el contorno computado no queda anulado sin un sustituto visible (anillo, borde o cambio de contraste del propio control).
-12. Tab y Shift+Tab recorren el skip link, las cinco entradas y, dentro de Más, Favoritos y Configuración. Enter activa el enlace enfocado. El foco puede salir de la navegación. No hay trampa de teclado.
-13. La entrada cuyo `href` es la ruta actual tiene `aria-current="page"`. Las demás entradas de la navegación no lo tienen. En `/favoritos` lo lleva Favoritos. En `/configuracion` lo lleva Configuración. En `/mas` lo lleva Más.
+9. El primer elemento que recibe el foco al pulsar Tab es el skip link. Al activarlo, el foco pasa al contenido principal (`main`). El skip link es visible cuando tiene el foco. Este criterio se cumple también en 640×400.
+10. Hay un landmark de cabecera, uno de navegación con nombre accesible «Principal» y uno `main`. No hay una segunda navegación principal. Este criterio se cumple también en 640×400.
+11. El indicador de foco visible tiene un contorno de al menos 2 px. El contraste entre ese contorno y los colores de al lado es de al menos 3:1, en tema claro y en tema oscuro. Un contorno ausente, de menos de 2 px o por debajo de 3:1 no pasa. Este criterio se cumple también en 640×400.
+12. Tab y Shift+Tab recorren el skip link y las cinco entradas. En `/mas`, el recorrido sigue hasta los enlaces Favoritos y Configuración, que son enlaces de página y no elementos de una hoja. Enter activa el enlace enfocado. El foco puede salir de la navegación. No hay trampa de teclado. Este criterio se cumple también en 640×400.
+13. La entrada cuyo `href` es la ruta actual tiene `aria-current="page"`. Las demás entradas de la navegación no lo tienen. En `/favoritos` lo lleva Favoritos. En `/configuracion` lo lleva Configuración. En `/mas` lo lleva Más. Este criterio se cumple también en 640×400.
 14. Sin cookie de sesión, un GET a cada una de las siete rutas redirige a `/login` y no muestra el placeholder. Las rutas no se añaden a la lista pública de F1-05. Con sesión válida, la respuesta es 200. El texto no incluye datos de otra cuenta: estas páginas no consultan listados de dominio.
 15. Un login con éxito termina en `/inicio`. Tras el registro, la sesión ya creada puede seguir a `/inicio` y el TODO de F1-11 de esa pantalla queda cerrado. El TODO de la página de login también queda cerrado. Login y registro siguen siendo públicos.
 16. `mlos-theme=dark` pinta el tema oscuro, `light` el claro y `system` el de `prefers-color-scheme`. `mlos-accent` acepta solo una clave del catálogo cerrado de F1-10; un valor desconocido cae al acento por defecto ya definido. Visitar el shell no escribe `UserPreference`. La persistencia en base de datos sigue siendo F1-12.
@@ -59,7 +61,7 @@ Cada número es una comprobación. Falla si el resultado no es el que dice la fr
 
 ## Fuera de alcance
 
-- Menú hamburguesa, cajón lateral y cualquier control que oculte la navegación.
+- Menú hamburguesa, cajón lateral, hoja, panel o desplegable de Más, y cualquier control que oculte la navegación.
 - Una sexta entrada en la barra inferior, o poner Favoritos o Configuración en esa barra.
 - Selector de Space, cambio de Space y persistencia de un Space elegido.
 - Widget, añadir widget, modo edición, cuadrícula, fondos y gestos de deslizamiento de DSK-5.
