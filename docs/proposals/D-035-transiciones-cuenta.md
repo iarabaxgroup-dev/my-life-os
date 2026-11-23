@@ -14,6 +14,8 @@ D-034 exige revocar todas las sesiones al dar de baja, reactivar o restaurar, au
 
 La verificación técnica de ese alcance sigue pendiente de CR y QA. Aceptar el alcance no la da por hecha.
 
+Esa frase es el texto de la decisión en el momento de aceptarla y no se reescribe. El 9 nov 2026 el PR #49 se fusionó. Los informes de CR y QA quedaron en los comentarios de ese PR. CR-49-1 permanece como observación BAJO. El detalle está en [`../cierre/2026-11-09/REGISTRO.md`](../cierre/2026-11-09/REGISTRO.md).
+
 ## Diferido, sin asignar
 
 Actor, permisos, cuerpos, rutas y operaciones de producto. No se asignan a F1-08. No se decide si estarán disponibles en toda la v1. Las dos columnas (`status` y `deletedAt`) siguen siendo transiciones separadas: reactivar no quita `deletedAt` y restaurar no cambia `status`. El nombre de una acción de AuditLog para una operación de producto tampoco se decide aquí. `SpaceMember` no tiene `deletedAt`; quitar un miembro no forma parte de esta decisión.

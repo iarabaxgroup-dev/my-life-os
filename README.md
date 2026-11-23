@@ -4,12 +4,13 @@
 
 Sistema operativo personal: escritorios personalizables con widgets y módulos de organización, finanzas, segundo cerebro, alimentación e identidad digital. Funciona 100 % en local y a coste cero.
 
-## Estado (4 nov 2026)
+## Estado (cierre documental, 9 nov 2026)
 
-Fase 1 (fundamentos) en curso. Terminado y en `main`: esquema de base de datos, configuración y logger, registro del primer usuario con `SETUP_TOKEN`, sistema de diseño y copias de seguridad cifradas. **Todavía no hay login ni sesiones (F1-04): no uses la app con datos reales ni la abras a la red local.**
+Fase 1 en curso y equipo parado hasta nueva orden. En `main` (`862e7e1`) están el registro, el login y las sesiones (F1-04) y la protección de rutas (F1-05). **No uses la app con datos reales ni la abras a la red local:** F1-06 no está integrado. Su implementación sigue en el [PR #50](https://github.com/iarabaxgroup-dev/my-life-os/pull/50), abierto y sin fusionar. La fotografía de operaciones no se reescribe en este cambio: la entrega de DevOps es el [PR #51](https://github.com/iarabaxgroup-dev/my-life-os/pull/51).
 
-- Estado detallado y cómo retomar: [`docs/HANDOFF.md`](docs/HANDOFF.md)
-- Auditoría completa del 2 nov 2026: [`docs/AUDIT_2026-11-02.md`](docs/AUDIT_2026-11-02.md)
+- Estado, parada y cómo queda el trabajo: [`docs/HANDOFF.md`](docs/HANDOFF.md)
+- Registro de este cierre, fuentes y SHA: [`docs/cierre/2026-11-09/REGISTRO.md`](docs/cierre/2026-11-09/REGISTRO.md)
+- Auditoría del 2 nov 2026, histórica: [`docs/AUDIT_2026-11-02.md`](docs/AUDIT_2026-11-02.md)
 - Tareas: [`docs/TASKS.md`](docs/TASKS.md) · Decisiones: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 
 ## Stack
