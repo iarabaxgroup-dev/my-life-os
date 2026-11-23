@@ -10,7 +10,7 @@ Precisiones aceptadas por Product Manager el 23 nov 2026, publicadas en el grupo
 
 ## Dependencia
 
-Se implementa en una rama nueva sacada de `main` después de integrar F1-06. F1-10 ya está en `main` y aporta los tokens, las cookies de apariencia y el catálogo de acentos. F1-05 ya está en `main` y aporta el aislamiento de rutas. Mientras F1-06 siga solo en el PR #50, F1-11 no se abre.
+Se implementa en una rama nueva sacada de `main` después de integrar F1-06. F1-10 ya está en `main` y aporta los tokens, las cookies de apariencia y el catálogo de acentos. F1-05 ya está en `main` y aporta el aislamiento de rutas. F1-06 ya está en `main` (`f74c717`, squash del PR #50) y D-036 está en `main`.
 
 ## Rutas
 
@@ -85,9 +85,9 @@ Cada número es una comprobación. Falla si el resultado no es el que dice la fr
 - Endpoints, modelos, migraciones y acciones de servidor nuevos.
 - Guardar tema, acento, idioma, zona horaria o límite de escritorios en base de datos (F1-12).
 - Alimentación, identidad digital, notificaciones, búsqueda, hogar y viajes.
-- Integrar F1-06, corregir el workflow de gitleaks o dar por cerrados CR-49-1 y el PR #50.
+- Corregir el workflow de gitleaks. F1-06, el PR #50 y CR-49-1 ya están en `main` y no se reabren aquí.
 - La `Location` del 303 del middleware que usa `localhost:3100` aunque `APP_URL` sea `127.0.0.1`. Es una incidencia aparte, fuera de F1-11.
 
 ## Qué no decide esto
 
-D-036 sigue en el árbol del PR #50 y no se copia a `main` desde aquí. F1-11 tiene que ser compatible con ella cuando ese PR esté integrado: nonce en `script-src` y comprobación de Origin y Host antes de cualquier mutación. Esta tarea no añade mutaciones. `style-src` con `unsafe-inline` queda como lo dejó D-036 y no se reabre.
+D-036 ya está en `main` (`f74c717`, squash del PR #50). F1-11 tiene que ser compatible con ella: nonce en `script-src` y comprobación de Origin y Host antes de cualquier mutación. Esta tarea no añade mutaciones. `style-src` con `unsafe-inline` queda como lo dejó D-036 y no se reabre.
