@@ -29,7 +29,25 @@ jobs:
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
           ./gitleaks version
+      - name: Scan PR commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BASE_SHA}" ] || [ -z "${HEAD_SHA}" ]; then
+            echo "Faltan BASE_SHA o HEAD_SHA" >&2
+            exit 1
+          fi
+          for sha in "${BASE_SHA}" "${HEAD_SHA}"; do
+            git cat-file -e "${sha}^{commit}" || git fetch --no-tags origin "${sha}"
+          done
+          MERGE_BASE="$(git merge-base "${BASE_SHA}" "${HEAD_SHA}")"
+          echo "Escaneo gitleaks del PR: ${MERGE_BASE}..${HEAD_SHA}"
+          ./gitleaks git --redact --no-banner -v --log-opts="${MERGE_BASE}..${HEAD_SHA}" .
       - name: Scan full history
+        if: github.event_name == 'push'
         run: ./gitleaks git --redact --no-banner -v .
 
   node:
