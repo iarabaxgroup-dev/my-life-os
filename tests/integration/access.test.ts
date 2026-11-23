@@ -3,7 +3,12 @@ import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError, toHttpError } from "@/core/errors";
 import { requireSpaceAccess, withSpaceAccess, type SpaceRef } from "@/server/auth/access";
-import { SESSION_COOKIE, createSession } from "@/server/auth/session";
+import {
+  SESSION_COOKIE,
+  createSession,
+  hashSessionToken,
+  newSessionToken,
+} from "@/server/auth/session";
 import { stampSocketHeaders } from "@/server/http/socket-stamp";
 import { startTestDatabase, type TestDatabase } from "../helpers/embedded-pg";
 
@@ -501,10 +506,18 @@ describe("rutas existentes y puerta HTTP", () => {
 
     await createSession(prisma, { userId: ada.user.id, ip: null, userAgent: null });
     await prisma.user.update({ where: { id: ada.user.id }, data: { status: "disabled" } });
-    // El trigger ya vació las sesiones al desactivar. Se planta una después: es el caso que observa F1-04.
-    const late = await createSession(prisma, { userId: ada.user.id, ip: null, userAgent: null });
+    // El trigger ya vació las sesiones. createSession no vuelve a insertar (CR-49-1);
+    // la fila se planta para seguir ejerciendo la lectura de F1-04.
+    const lateToken = newSessionToken();
+    await prisma.session.create({
+      data: {
+        userId: ada.user.id,
+        tokenHash: hashSessionToken(lateToken),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
     expect(await prisma.session.count({ where: { userId: ada.user.id } })).toBe(1);
-    const inactive = await gate(gateRequest(path, late.token));
+    const inactive = await gate(gateRequest(path, lateToken));
     expect(await inactive.json()).toEqual(missingBody);
     expect(await prisma.session.count({ where: { userId: ada.user.id } })).toBe(0);
 

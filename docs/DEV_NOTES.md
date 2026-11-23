@@ -19,10 +19,12 @@ El 9 nov 2026 se quitó la fila de `tests/integration/register.test.ts` (T-1, is
 | `src/server/auth/account-state.ts` | transiciones | Funciones internas, sin ruta ni script. D-035 acepta ese alcance; la operación de producto queda diferida y no es de F1-08 | D-035 |
 | `prisma/migrations/20261109180000_revoke_sessions_on_account_transition` | trigger | No está en el modelo de Prisma. `migrate diff` de la base ya migrada hacia el esquema sale vacío y no propone borrarlo. No hace falta otra migración | F1-05 |
 | `src/server/db/index.ts` | cabecera | No hay listados de dominio. El conteo del registro NO filtra `deletedAt` (D-031). El 23001 ya lo traduce `toHttpError` | Hecho en lo que existe |
-| `src/server/auth/login.ts` | carrera con la baja | Relee la cuenta con `FOR UPDATE` antes de crear la sesión. El Space personal borrado no se audita | F1-05, en revisión |
+| `src/server/auth/login.ts` | carrera con la baja | Reutiliza el bloqueo de `createSession`. El 401 genérico no cambia. El Space personal borrado no se audita | F1-05, en revisión |
 | `src/server/auth/password-policy.ts` | F1-08 | El login no cambia una marca `raw`. Al cambiar la contraseña hay que guardarla como `nfc` (D-033) | F1-08 |
 | `src/server/auth/session.ts` | `readSession` | Sigue revocando si observa una cuenta inactiva (F1-04). No cubre, por sí solo, la transición que nadie lee | Conservado |
+| `src/server/auth/session.ts` | `createSession` | Bloquea la fila y relee `status`/`deletedAt` en la misma transacción. No inserta si la cuenta no admite sesión. CR-49-1 en revisión, no cerrada | CR-49-1 |
+| `src/server/auth/account-row.ts` | `lockAccountRow` | Única lectura `FOR UPDATE` de la cuenta para el login, `createSession` y las transiciones internas | CR-49-1 |
 | `prisma/schema.prisma` | `UserPreference.startDesktopId` | Sin FK hasta que exista `Desktop` | Fase 2 |
 | `prisma/schema.prisma` | `AuditLog` | Sigue siendo modificable; falta REVOKE UPDATE/DELETE | F1-16 |
 
-F1-04 está fusionado (`8382abf`). F1-05 no está COMPLETED. No metáis datos reales hasta cerrar F1-05 y F1-06. No se borra la rama de T-1 desde aquí: ya está en `main`. La rama de este trabajo es `cursor/f1-05-route-isolation-ff3e` (PR #49) porque el entorno no acepta `feature/*`; no se reutiliza la del PR #48.
+F1-04 está fusionado (`8382abf`). F1-05 no está COMPLETED. No metáis datos reales hasta cerrar F1-05 y F1-06. No se borra la rama de T-1 desde aquí: ya está en `main`. La rama de F1-05 fue `cursor/f1-05-route-isolation-ff3e` (PR #49) porque el entorno no acepta `feature/*`. CR-49-1 (23 nov 2026, en revisión, no cerrada) va en `cursor/cr-49-1-create-session-lock-fc8f`: el entorno impone `cursor/*` y no acepta `fix/cr-49-1-create-session-lock`. No se reutilizan las ramas de los PR #50, #51 ni #52.

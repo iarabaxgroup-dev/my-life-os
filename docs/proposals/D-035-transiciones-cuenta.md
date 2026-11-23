@@ -14,6 +14,10 @@ D-034 exige revocar todas las sesiones al dar de baja, reactivar o restaurar, au
 
 La verificación técnica de ese alcance sigue pendiente de CR y QA. Aceptar el alcance no la da por hecha.
 
+## Actualización 23 nov 2026
+
+CR-49-1 está en revisión y no está cerrada. El helper que inserta la sesión hace la misma relectura con `FOR UPDATE` que el login, en la misma transacción, y no inserta si la cuenta no está activa o tiene `deletedAt`. El login reutiliza esa lectura. No añade API, no cambia los contratos 401, 403 y 404, y no es una aprobación técnica.
+
 ## Diferido, sin asignar
 
 Actor, permisos, cuerpos, rutas y operaciones de producto. No se asignan a F1-08. No se decide si estarán disponibles en toda la v1. Las dos columnas (`status` y `deletedAt`) siguen siendo transiciones separadas: reactivar no quita `deletedAt` y restaurar no cambia `status`. El nombre de una acción de AuditLog para una operación de producto tampoco se decide aquí. `SpaceMember` no tiene `deletedAt`; quitar un miembro no forma parte de esta decisión.

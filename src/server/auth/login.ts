@@ -23,6 +23,7 @@ import {
   retryAfterSeconds,
 } from "./rate-limit";
 import { assertSameSpace, requireSpaceAccess } from "./access";
+import { accountAcceptsSession, lockAccountRow } from "./account-row";
 import { createSession, sanitizeUserAgent, type CreatedSession } from "./session";
 
 /** El tope de abuso es el de la cadena recibida. La política de la cuenta se aplica después. */
@@ -115,19 +116,12 @@ export async function loginUser(
   let session: CreatedSession;
   try {
     session = await db.$transaction(async (tx) => {
-      // La transición de cuenta bloquea la misma fila. Si gana ella, aquí ya no
-      // se crea sesión. Si gana este login, el trigger borra la fila al commitear
-      // la transición. D-033: entrar no cambia la marca raw/nfc.
-      const locked = await tx.$queryRaw<Array<{ status: string; deletedAt: Date | null }>>`
-        SELECT status::text AS status, "deletedAt"
-        FROM "User"
-        WHERE id = ${user.id}::uuid
-        FOR UPDATE
-      `;
-      const current = locked[0];
-      if (!current || current.deletedAt !== null || current.status !== "active") {
-        throw new UnauthenticatedError(INVALID_CREDENTIALS);
-      }
+      // La misma lectura que createSession. Si la transición gana el bloqueo,
+      // aquí ya no se crea sesión y el 401 sigue siendo el de credenciales.
+      // Si gana este login, el trigger borra la fila al confirmar la transición.
+      // D-033: entrar no cambia la marca raw/nfc.
+      const locked = await lockAccountRow(tx, user.id);
+      if (!accountAcceptsSession(locked)) throw new UnauthenticatedError(INVALID_CREDENTIALS);
       await decrementRateLimit(tx, ipKey, now);
       await decrementRateLimit(tx, identityKey, now);
       await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: now } });
