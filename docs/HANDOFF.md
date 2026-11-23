@@ -19,7 +19,11 @@
 
 **Reanudación (23 nov 2026, 09:33, hora de Londres):** Nacho ordenó reanudar a tope hasta el reinicio del límite. El [PR #55](https://github.com/iarabaxgroup-dev/my-life-os/pull/55) quedó fusionado en `main` (`b490e57`) hacia las 09:32 (hora de Londres), por squash, con CR APROBADO, QA VALIDADO y CI en verde sobre `6843cac`. Esta rama incorpora ese `main` con un commit de merge, sin rebase ni force-push. Senior Developer mete `main` en los PR #50 y #54 del mismo modo. Code Reviewer y QA dan los veredictos finales sobre esos SHA. DevOps corrige el hueco CR55-1/QA55-1 (fallar si el rango de gitleaks queda vacío) y el disparador de CI en los PR apilados. Senior Developer termina el `TODO(F1-11)` de `aria-current` en la navegación principal del [PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57) (borrador, `4ee18d5`). F1-11, según [D-037](DECISIONS.md), no se integra hasta que F1-06 esté en `main`.
 
-**Actualizado:** 23 nov 2026, 09:33 (hora de Londres). El código a medias de `main` sigue marcado con `TODO(<tarea>)` (ver §2). El código del PR #55 está en este árbol al incorporar `main`. Los PR #50 y #54 no están en este árbol.
+**Actualizado:** 23 nov 2026, 09:38 (hora de Londres). El código a medias de `main` sigue marcado con `TODO(<tarea>)` (ver §2). El código del PR #55 está en este árbol al incorporar `main`. Los PR #50 y #54 no están en este árbol.
+
+**CI del push a `main` y seguimiento de DevOps (23 nov 2026, 09:38, hora de Londres):** la CI del push en `b490e57` ([run 45147803534](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/45147803534)) tiene gitleaks en rojo por el falso positivo `5cf4f6c` (`docs/cierre/2026-11-09/REGISTRO.md:29`, rama del [PR #52](https://github.com/iarabaxgroup-dev/my-life-os/pull/52)). Ese commit no está en `main`; sale porque el escaneo del push recorre todas las ramas descargadas. DevOps tiene una PR en curso para limitar ese escaneo al historial de `main`, incluir CR55-1/QA55-1 y disparar la CI también en los PR apilados. No hay allowlist ni se silencia el hallazgo. La rama del #52 no se borra hasta fusionar este #53.
+
+**Incidencia fuera de F1-11:** la `Location` del 303 del middleware usa `localhost:3100` aunque `APP_URL` sea `127.0.0.1`. No forma parte del alcance de F1-11 ni de [D-037](DECISIONS.md).
 
 ## 1. Terminado (en `main`)
 | Tarea | Qué | PR |
@@ -40,13 +44,13 @@
   - **F1-04 está en `main`.** El caso de D-034 que nadie observa no formaba parte de ese merge.
   - **F1-05 está en `main`.** Sigue pendiente CR-49-1, en BAJO, sin bypass demostrado. **No hay que meter datos reales:** F1-06 no está integrado.
   - **F1-09:** no se aceptan invitaciones. La IP de auditoría del registro y del login ya se rellena en la rama de F1-04 (D-023).
-  - **F1-06 no está en `main`.** Aquí el CSRF sigue solo en registro, login y logout, y la CSP sigue con `'unsafe-inline'`, sin nonce. La implementación abierta, sin aprobación final y sin integrar, es el [PR #50](https://github.com/iarabaxgroup-dev/my-life-os/pull/50) (`ef2f7dd`; el código está en `deed61a`, mismo árbol). El arreglo de CI está en `main` desde el PR #55 (`b490e57`). Esta rama no fusiona el #50. Senior Developer mete el nuevo `main` en el #50 con un commit de merge.
+  - **F1-06 no está en `main`.** Aquí el CSRF sigue solo en registro, login y logout, y la CSP sigue con `'unsafe-inline'`, sin nonce. La implementación abierta, sin aprobación final y sin integrar, es el [PR #50](https://github.com/iarabaxgroup-dev/my-life-os/pull/50) (`ef2f7dd`; el código está en `deed61a`, mismo árbol). El arreglo de CI está en `main` desde el PR #55 (`b490e57`). Esta rama no fusiona el #50. Senior Developer ya metió el nuevo `main` en el #50 con un commit de merge (`d7fe67e`).
   - **F1-12:** la apariencia solo se guarda en cookies. La sesión ya existe, pero `setAppearance` todavía no la usa. La acción de tema del PR #50 no cierra esta tarea y no añade persistencia ni endpoints.
   - **D-029:** un borrado directo sigue chocando con Restrict; `toHttpError` responde 409 también si el 23001 llega como P2010 (`meta.code`). No hay listados de dominio. El conteo del registro no filtra `deletedAt` (D-031). Si la página de registro no puede leer la BD, no enseña el formulario.
-  - **D-034:** leer una sesión de una cuenta inactiva sigue revocando las suyas (F1-04). En `main`, el trigger de F1-05 borra las sesiones si cambia `status` o `deletedAt`, aunque nadie presente la cookie. D-035 acepta ese alcance, sin API. CR-49-1 no está fusionado: el cierre de `createSession` está en el PR #54 (`7fe0d7b`), con APROBADO de CR en código y QA NO VALIDADO, pendiente del SHA al meter el nuevo `main` (`b490e57`) y de un CI en verde sobre ese SHA.
+  - **D-034:** leer una sesión de una cuenta inactiva sigue revocando las suyas (F1-04). En `main`, el trigger de F1-05 borra las sesiones si cambia `status` o `deletedAt`, aunque nadie presente la cookie. D-035 acepta ese alcance, sin API. CR-49-1 no está fusionado: el cierre de `createSession` está en el PR #54 (`7fe0d7b`), con APROBADO de CR en código y QA NO VALIDADO, el HEAD pasó a `e9677af` al meter `main` (`b490e57`) con un commit de merge; pendientes los veredictos finales y un CI en verde sobre ese SHA.
   - **F1-16:** AuditLog sigue siendo modificable. **Fase 2:** `startDesktopId` sin FK hasta que exista Desktop.
   - **T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)):** fusionado el 9 nov 2026 (PR #47, `bc5a31e`). `slice(0,-1)+"A"` coincidía con el token real cuando este acababa en «A»; en un token de 32 bytes en base64url eso ocurre 1 de cada 16 (el último carácter solo codifica 4 bits), no 1 de cada 64. El candidato nuevo cambia ese carácter («A»→«B», cualquier otro→«A») y el rechazo se comprueba con finales fijos, sin azar.
-  - **Ramas:** `feature/f1-04-login-sessions` no se reutiliza. `cursor/f1-04-login-sessions-4fb7` fue la excepción del PR #48 y ya está fusionada. `cursor/f1-05-route-isolation-ff3e` apunta a `2c3b78c`. F1-06 está en `cursor/f1-06-csrf-csp-6a9c` (`ef2f7dd`) y no se toca. CR-49-1 está en `cursor/cr-49-1-create-session-lock-fc8f` (`7fe0d7b`). El arreglo de CI quedó fusionado en `main` (`b490e57`) desde `fix/ci-gitleaks-scope-y-effect` (`6843cac`). F1-11 está en el [PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57) (borrador, rama `feature/f1-11-app-shell`, `4ee18d5`). La entrega de operaciones de DevOps sigue en `cursor/ops-parada-9nov-4f13` (`7b2f93f`).
+  - **Ramas:** `feature/f1-04-login-sessions` no se reutiliza. `cursor/f1-04-login-sessions-4fb7` fue la excepción del PR #48 y ya está fusionada. `cursor/f1-05-route-isolation-ff3e` apunta a `2c3b78c`. F1-06 está en `cursor/f1-06-csrf-csp-6a9c` (`d7fe67e`, ya con `main`). CR-49-1 está en `cursor/cr-49-1-create-session-lock-fc8f` (`e9677af`, ya con `main`). El arreglo de CI quedó fusionado en `main` (`b490e57`) desde `fix/ci-gitleaks-scope-y-effect` (`6843cac`). F1-11 está en el [PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57) (borrador, rama `feature/f1-11-app-shell`, `4ee18d5`). La entrega de operaciones de DevOps sigue en `cursor/ops-parada-9nov-4f13` (`7b2f93f`).
 - **PR, lectura de la API el 23 nov 2026, hacia las 09:20 (hora de Londres):**
   - #55, CI (gitleaks por alcance y D-038): abierto, sin fusionar, HEAD `6843cac`. CI en verde (run 45144169585). Pendiente CR y QA. Es el primero en el orden de fusión cuando Nacho reanude.
   - #54, CR-49-1: abierto, HEAD `7fe0d7b`. CR APROBADO en código (integración no). QA NO VALIDADO, pendiente del SHA tras el #55. Esta rama no lo fusiona.
@@ -56,9 +60,10 @@
   - #52, cierre del 9 nov: sigue abierto, HEAD `0caa318`, rama `docs/cierre-documental-2026-11-09`. Se cierra y se borra esa rama cuando el #53 esté en `main`. No se cierra en este commit.
 - **PR, actualización el 23 nov 2026, 09:33 (hora de Londres):**
   - #55: fusionado en `main` (`b490e57`) por squash, con CR APROBADO, QA VALIDADO y CI en verde sobre `6843cac`.
-  - #54 y #50: siguen abiertos, pendientes de meter el nuevo `main` con un commit de merge y de los veredictos finales sobre ese SHA.
-  - #53, este cierre: incorpora `main` (`b490e57`) con un commit de merge. Pendiente CR y QA. No queda aprobado por ser documentación.
-  - #57, F1-11: abierto en borrador, HEAD `4ee18d5`. Hay un `TODO(F1-11)` de `aria-current` en la navegación principal, en el cuerpo del PR, sin commit. No se integra hasta que F1-06 esté en `main`.
+  - #54: abierto, HEAD `e9677af` tras meter `main` (`b490e57`) con un commit de merge. Pendientes los veredictos finales y un CI en verde sobre ese SHA.
+  - #50: abierto, HEAD `d7fe67e` tras meter `main` (`b490e57`) con un commit de merge. Pendientes los veredictos finales sobre ese SHA.
+  - #53, este cierre: incorpora `main` (`b490e57`) con un commit de merge y un commit posterior (CR53-1, CR53-2 y CR53-3). Pendiente el veredicto de integración de CR y QA. No queda aprobado por ser documentación.
+  - #57, F1-11: abierto en borrador, rama `feature/f1-11-app-shell`, HEAD `4ee18d5`, con base en la rama del #50. Hay un `TODO(F1-11)` de `aria-current` en la navegación principal, en el cuerpo del PR, sin commit. No se integra hasta que F1-06 esté en `main`.
   - #51 y #52: sin cambio.
   - #56, prueba sintética de gitleaks: cerrado sin merge (era borrador). La rama ya no está en el remoto.
   - #4 y #31: fusionados. #9: cerrado. #10, #11 y #12 siguen abiertos, igual que los de Dependabot #41 a #46. No se deciden ni se cierran aquí.
@@ -83,10 +88,10 @@
 
 La parada de las 09:20 queda como antecedente. Las capturas y el PDF del 9 nov ya se entregaron a Nacho (ver la cabecera). Nacho ordenó reanudar a tope a las 09:33 (hora de Londres), hasta el reinicio del límite semanal de uso. El [PR #55](https://github.com/iarabaxgroup-dev/my-life-os/pull/55) ya está en `main` (`b490e57`).
 
-1. Senior Developer mete `main` en los PR #50 y #54 con un commit de merge, sin rebase ni force-push, y termina el `TODO(F1-11)` de `aria-current` en el [PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57).
-2. Code Reviewer y QA dan el veredicto final del #50, el #54 y este #53 sobre los SHA nuevos, con la CI en verde.
+1. Senior Developer ya metió `main` en los PR #50 (`d7fe67e`) y #54 (`e9677af`) con un commit de merge, sin rebase ni force-push. Termina el `TODO(F1-11)` de `aria-current` en el [PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57).
+2. Code Reviewer y QA dan el veredicto final del #50, el #54 y este #53 sobre los SHA nuevos, con la CI en verde. En este #53, CR53-1, CR53-2 y CR53-3 (BAJO, solo docs) quedan recogidos en el commit posterior al merge de `main`.
 3. No se fusiona nada sin CR APROBADO, QA VALIDADO y CI en verde, los tres sobre el mismo SHA.
-4. DevOps corrige el hueco CR55-1/QA55-1 y el disparador de CI en los PR apilados, en PRs aparte, sin force-push. F1-11, según [D-037](DECISIONS.md) y [`proposals/F1-11-app-shell.md`](proposals/F1-11-app-shell.md), no se integra hasta que F1-06 esté en `main`.
+4. DevOps saca una PR aparte, desde `b490e57` y sin force-push, que limita el escaneo del push al historial de `main`, incluye CR55-1/QA55-1 y dispara la CI también en los PR apilados. F1-11, según [D-037](DECISIONS.md) y [`proposals/F1-11-app-shell.md`](proposals/F1-11-app-shell.md), no se integra hasta que F1-06 esté en `main`.
 
 F1-06 sigue sin integrar. El PR #51 sigue sin decisión de integración. T-1 (issue #32) ya estaba fusionado (PR #47) y no forma parte de F1-04. La errata de la proporción, 1/16, está en `TEST_REPORT.md`.
 
