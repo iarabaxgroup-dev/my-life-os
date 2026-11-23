@@ -96,4 +96,5 @@ PM no ha vuelto a ejecutar la suite. Lo que sigue remite a fuentes ya escritas.
 
 - F1-04 y F1-05 están en `main` (`862e7e1`). Sus veredictos publicados son los de los PR #48 y #49. No se repiten aquí como una corrida nueva.
 - F1-06, PR #50, no está integrado. QA conservó pruebas propias del árbol `cc806b3` y dejó el CI sin jobs. El informe y el paquete están en [`cierre/2026-11-09/fuentes/`](cierre/2026-11-09/fuentes/). El registro de hashes está en [`REGISTRO.md`](cierre/2026-11-09/REGISTRO.md). Esas cifras no son una ejecución de este cierre.
-- La aplicación **no está en condiciones de datos reales**. Producción local de aquellas pruebas no es un despliegue. Las capturas finales y la auditoría nueva siguen pendientes.
+- La aplicación **no está en condiciones de datos reales**. Producción local de aquellas pruebas no es un despliegue. En el momento de esta sección, las capturas finales y la auditoría nueva seguían pendientes.
+- Actualización registrada el 23 nov 2026, sin ejecución nueva: el 9 nov se entregaron a Nacho las capturas (37 PNG y 2 manifiestos; ZIP con SHA-256 que empieza por `640381cb`) y la auditoría final de 12 páginas en PDF (SHA-256 que empieza por `e6049265`). La revisión independiente nueva de CR quedó pendiente. El estado vivo está en `HANDOFF.md`.

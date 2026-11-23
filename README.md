@@ -4,9 +4,9 @@
 
 Sistema operativo personal: escritorios personalizables con widgets y módulos de organización, finanzas, segundo cerebro, alimentación e identidad digital. Funciona 100 % en local y a coste cero.
 
-## Estado (cierre documental, 9 nov 2026)
+## Estado (23 nov 2026)
 
-Fase 1 en curso y equipo parado hasta nueva orden. En `main` (`862e7e1`) están el registro, el login y las sesiones (F1-04) y la protección de rutas (F1-05). **No uses la app con datos reales ni la abras a la red local:** F1-06 no está integrado. Su implementación sigue en el [PR #50](https://github.com/iarabaxgroup-dev/my-life-os/pull/50), abierto y sin fusionar. La fotografía de operaciones no se reescribe en este cambio: la entrega de DevOps es el [PR #51](https://github.com/iarabaxgroup-dev/my-life-os/pull/51).
+Fase 1 en curso. El 23 nov 2026, a las 08:13 UTC, Nacho ordenó reanudar en paralelo. En `main` (`862e7e1`) están el registro, el login y las sesiones (F1-04) y la protección de rutas (F1-05). **No uses la app con datos reales ni la abras a la red local:** F1-06 no está integrado. Su implementación sigue en el [PR #50](https://github.com/iarabaxgroup-dev/my-life-os/pull/50), abierto y sin fusionar. La fotografía de operaciones no se reescribe en este cambio: la entrega de DevOps es el [PR #51](https://github.com/iarabaxgroup-dev/my-life-os/pull/51). El PR #52 sigue abierto.
 
 - Estado, parada y cómo queda el trabajo: [`docs/HANDOFF.md`](docs/HANDOFF.md)
 - Registro de este cierre, fuentes y SHA: [`docs/cierre/2026-11-09/REGISTRO.md`](docs/cierre/2026-11-09/REGISTRO.md)

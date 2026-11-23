@@ -113,3 +113,14 @@ La fila histórica de `TEST_REPORT.md` que dice «~1 de cada 64» se conserva. L
 ## 9. Este PR no queda aprobado por ser documentación
 
 La integración de estos documentos sigue sujeta a los gates del repositorio: revisión, QA cuando corresponda y CI del SHA que se vaya a fusionar. Abrir el PR no los da por cumplidos. No se fusiona, no se cierra ningún issue y no se borra ninguna rama.
+
+## 10. Entregas del 9 nov y orden del 23 nov
+
+Las secciones 1 a 9 describen la tarde del 9 nov, cuando las capturas y la auditoría nueva constaban como pendientes y el equipo estaba parado. El mismo 9 nov 2026 se entregaron a Nacho:
+
+- Capturas: 37 PNG y 2 manifiestos, en un ZIP cuyo SHA-256 empieza por `640381cb`.
+- Auditoría final: PDF de 12 páginas, SHA-256 que empieza por `e6049265`.
+
+El resto de esos digest no vino en el encargo y no se inventa. La revisión independiente nueva de CR quedó pendiente.
+
+El 23 nov 2026 a las 08:13 UTC Nacho ordenó reanudar en paralelo: CI de F1-06 por DevOps, revisión de CR del PR #50, validación de QA, fix de CR-49-1 por Senior Developer, y F1-11 después. F1-06 sigue sin integrar. El workflow de gitleaks lo corrige DevOps en otra PR. Esta rama no lo modifica. El PR #52 permanece abierto y conserva su rama.
