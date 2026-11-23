@@ -1,6 +1,8 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { getEnv } from "@/core/env";
+import { assertActionMutation } from "@/server/http/same-origin";
 import { validateAppearance } from "@/server/preferences/appearance";
 import { ACCENT_COOKIE, THEME_COOKIE, type Appearance } from "@/ui/appearance";
 
@@ -16,6 +18,8 @@ const ONE_YEAR = 60 * 60 * 24 * 365;
  * (F1-04), pero esta acción sigue sin leerla y solo escribe cookies — ver docs/DEV_NOTES.md.
  */
 export async function setAppearance(input: unknown): Promise<Appearance> {
+  // Antes de las cookies. No usa el id de la acción: Origin y Host de APP_URL.
+  assertActionMutation(await headers(), getEnv().APP_URL);
   const a = validateAppearance(input);
   const jar = await cookies();
   const opts = { path: "/", maxAge: ONE_YEAR, sameSite: "lax" as const, httpOnly: true };

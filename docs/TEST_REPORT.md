@@ -74,6 +74,8 @@ Las 9 rechazan el dato inválido contra la BD real:
 | [#29](https://github.com/iarabaxgroup-dev/my-life-os/issues/29) | BAJO | Logger: claves `cvv`, `iban`, `mfa_code`, `seed`, `salt`; contraseña en URL con `/` |
 | [#30](https://github.com/iarabaxgroup-dev/my-life-os/issues/30) | BAJO | Registro: U+2028/U+2029, puntos para F1-04, token de instalación con varias réplicas |
 | T-1 ([#32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)) | BAJO | Test de registro intermitente (encontrado por Code Reviewer): falla ~1 de cada 64 ejecuciones cuando el token real termina en «A» |
+
+**Errata (9 nov 2026).** La fila T-1 de arriba se conserva tal cual se escribió. La proporción correcta es **1 de cada 16**, no 1 de cada 64: el último carácter de un token de 32 bytes en base64url solo codifica 4 bits, así que el final «A» ocurre 1/16. No se añaden métricas ni hechos nuevos. La corrección del test está fusionada (PR #47, `bc5a31e`). La nota de que el PostgreSQL de aquellas pruebas era temporal, y de que Docker no se ejecutó en local, sigue en la sección 6.
 | Commit `7dd078b` | BAJO | El mensaje («F1-03 en curso») está desfasado |
 
 ## 6. No ejecutado / no posible

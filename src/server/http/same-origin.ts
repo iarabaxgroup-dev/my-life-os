@@ -1,20 +1,44 @@
-import { ForbiddenError } from "@/core/errors";
+import { ForbiddenError, UnsupportedMediaTypeError } from "@/core/errors";
+import {
+  evaluateActionMutation,
+  evaluateApiMutation,
+  exactOriginAndRequestedWith,
+  type HeaderSource,
+  REQUESTED_WITH,
+} from "@/server/http/mutation-guard";
 
-/** Cabecera obligatoria en mutaciones (API_SPEC: `X-Requested-With: myos`). */
-export const REQUESTED_WITH = "myos";
+export { REQUESTED_WITH };
 
 /**
- * Comprobación mínima anti-CSRF de API_SPEC para route handlers mutantes:
- * `Origin` igual al origen de `APP_URL` y `X-Requested-With: myos`.
- * TODO(F1-06): sustituir por el middleware CSRF común — ver docs/DEV_NOTES.md.
- *   Lo usan registro, login y logout. Sigue faltando el middleware común (token por sesión
- *   y 415 por Content-Type). La protección de rutas es el middleware de F1-05, no este archivo.
+ * Origin exacto de `APP_URL` y `X-Requested-With: myos`.
+ * El criterio completo (también Host y Content-Type) es `assertApiMutation`.
  * @throws {ForbiddenError} (403) si falta alguna de las dos o no coincide.
  */
-export function assertSameOrigin(headers: Headers, appUrl: string): void {
-  const origin = headers.get("origin");
-  const expected = new URL(appUrl).origin;
-  if (origin !== expected || headers.get("x-requested-with") !== REQUESTED_WITH) {
+export function assertSameOrigin(headers: HeaderSource, appUrl: string): void {
+  if (!exactOriginAndRequestedWith(headers, appUrl)) {
     throw new ForbiddenError("Petición no permitida");
   }
+}
+
+/**
+ * Misma decisión que el middleware, en el handler Node.
+ * Si el middleware no llegara a ejecutarse, la mutación sigue sin pasar.
+ * @throws {ForbiddenError} 403 si fallan Origin, X-Requested-With o Host.
+ * @throws {UnsupportedMediaTypeError} 415 si el Content-Type no es JSON.
+ */
+export function assertApiMutation(headers: HeaderSource, appUrl: string): void {
+  const verdict = evaluateApiMutation(headers, appUrl);
+  if (verdict.ok) return;
+  if (verdict.status === 415) throw new UnsupportedMediaTypeError(verdict.message);
+  throw new ForbiddenError(verdict.message);
+}
+
+/**
+ * Acciones de servidor, antes de escribir. Mismo Origin y Host que la API.
+ * No mira el nombre de la acción ni trata `Next-Action` como permiso.
+ * @throws {ForbiddenError} 403 si Origin o Host no son los de `APP_URL`.
+ */
+export function assertActionMutation(headers: HeaderSource, appUrl: string): void {
+  const verdict = evaluateActionMutation(headers, appUrl);
+  if (!verdict.ok) throw new ForbiddenError(verdict.message);
 }

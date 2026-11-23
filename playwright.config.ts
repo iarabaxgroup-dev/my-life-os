@@ -21,6 +21,7 @@ export default defineConfig({
     env: {
       APP_URL: `http://127.0.0.1:${PORT}`,
       E2E_APP_PORT: String(PORT),
+      ...(process.env.E2E_PRODUCTION === "1" ? { E2E_PRODUCTION: "1" } : {}),
     },
   },
 });
