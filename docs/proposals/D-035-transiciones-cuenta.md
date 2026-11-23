@@ -14,7 +14,7 @@ D-034 exige revocar todas las sesiones al dar de baja, reactivar o restaurar, au
 
 La verificación técnica de ese alcance sigue pendiente de CR y QA. Aceptar el alcance no la da por hecha.
 
-Esa frase es el texto de la decisión en el momento de aceptarla y no se reescribe. El 9 nov 2026 el PR #49 se fusionó. Los informes de CR y QA quedaron en los comentarios de ese PR. CR-49-1 permanece como observación BAJO. El detalle está en [`../cierre/2026-11-09/REGISTRO.md`](../cierre/2026-11-09/REGISTRO.md).
+**Cierre documental (9 nov 2026).** El PR #49 se fusionó por squash `862e7e1` desde `2c3b78c`. CR APROBADO con observaciones y QA VALIDADO quedaron publicados por PM en los comentarios 6746613642 y 6746616077. Son informes coordinados, no revisiones del usuario. El párrafo de arriba se conserva: era el estado de la decisión cuando se aceptó el alcance. No convierte esta nota en aptitud para datos reales. CR-49-1 permanece como observación BAJO. El detalle está en [`../cierre/2026-11-09/REGISTRO.md`](../cierre/2026-11-09/REGISTRO.md).
 
 ## Diferido, sin asignar
 

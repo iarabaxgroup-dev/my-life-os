@@ -15,7 +15,8 @@ export function LogoutButton() {
       const res = await fetch("/api/v1/auth/logout", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "x-requested-with": "myos" },
+        headers: { "content-type": "application/json", "x-requested-with": "myos" },
+        body: "{}",
       });
       if (res.status === 204 || res.ok) {
         window.location.assign("/login");

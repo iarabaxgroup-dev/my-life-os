@@ -5,6 +5,7 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "PAYLOAD_TOO_LARGE"
+  | "UNSUPPORTED_MEDIA_TYPE"
   | "RATE_LIMITED"
   | "INTERNAL_ERROR";
 
@@ -164,6 +165,15 @@ export class PayloadTooLargeError extends AppError {
   readonly status = 413;
   readonly code = "PAYLOAD_TOO_LARGE" as const;
   constructor(message = "El cuerpo de la petición es demasiado grande") {
+    super(message);
+  }
+}
+
+/** El Content-Type de una mutación JSON no es `application/json`. No repite el valor recibido. */
+export class UnsupportedMediaTypeError extends AppError {
+  readonly status = 415;
+  readonly code = "UNSUPPORTED_MEDIA_TYPE" as const;
+  constructor(message = "Esta operación solo acepta JSON") {
     super(message);
   }
 }

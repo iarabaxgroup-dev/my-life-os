@@ -90,6 +90,9 @@ jobs:
       - name: Install Playwright Chromium
         if: steps.detect.outputs.present == 'true'
         run: pnpm exec playwright install --with-deps chromium
+      - name: End-to-end CSP and CSRF on the production build
+        if: steps.detect.outputs.present == 'true'
+        run: pnpm run --if-present test:e2e:prod-csp
       - name: End-to-end tests
         if: steps.detect.outputs.present == 'true'
         run: pnpm run --if-present test:e2e
