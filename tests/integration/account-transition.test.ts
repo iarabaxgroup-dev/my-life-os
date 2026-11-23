@@ -25,6 +25,7 @@ const log = createLogger({ level: "error", sink: () => {} });
 
 let db: TestDatabase;
 let prisma: PrismaClient;
+let prismaB: PrismaClient;
 let passwordHash: string;
 let gate: (req: Request) => Promise<Response>;
 
@@ -36,6 +37,7 @@ beforeAll(async () => {
   delete (globalThis as { prisma?: unknown }).prisma;
   ({ GET: gate } = await import("@/app/acceso-interno/route"));
   prisma = new PrismaClient({ datasourceUrl: db.url });
+  prismaB = new PrismaClient({ datasourceUrl: db.url });
   passwordHash = await hashPassword(PW);
 }, 120_000);
 
@@ -43,6 +45,7 @@ afterAll(async () => {
   const { prisma: appPrisma } = await import("@/server/db");
   await appPrisma.$disconnect();
   await prisma?.$disconnect();
+  await prismaB?.$disconnect();
   await db?.stop();
 });
 
@@ -337,14 +340,15 @@ describe("D-034 sin observación de cookie", () => {
 });
 
 describe("CR-49-1 createSession", () => {
-  // Límite: no hay gancho entre el FOR UPDATE y el INSERT. No se pudo dejar
-  // el UPDATE de la baja en espera a la vez que createSession: el motor de
-  // Prisma no envía esa sentencia mientras esas transacciones siguen abiertas,
-  // ni con un segundo cliente. El orden peligroso (la baja ya cambió la fila
-  // y sigue abierta) sí tiene barrera. El orden inverso queda en la prueba
-  // secuencial: la sesión se crea y el trigger la borra al desactivar.
-  // La espera se filtra por el pid y la query de lockAccountRow (FOR UPDATE
-  // sobre "User" con deletedAt), no por cualquier Lock de la BD.
+  // La carrera en ambos sentidos tiene barrera. Si la transición ya cambió la
+  // fila y sigue abierta, createSession o loginUser esperan y no insertan. Si
+  // createSession (o el tx del login, que reutiliza el mismo bloqueo) confirma
+  // la sesión con la fila tomada, la desactivación o el borrado esperan en un
+  // segundo cliente y, al entrar, el trigger D-034 revoca esa sesión. No hay
+  // gancho entre el FOR UPDATE y el INSERT de createSession; no se pausa
+  // loginUser a mitad de su transacción interna. La espera se filtra por el
+  // pid y la query de lockAccountRow (FOR UPDATE sobre "User" con deletedAt),
+  // no por cualquier Lock de la BD.
   // Solo cuenta la espera de lockAccountRow (createSession o el login), no
   // cualquier Lock de la BD ni el FOR UPDATE del holder (lockFor).
   const LOCK_ACCOUNT_ROW = "%deletedAt%FOR UPDATE%";
@@ -671,6 +675,64 @@ describe("CR-49-1 createSession", () => {
       expect((result.err as UnauthenticatedError).message).toBe(INVALID_CREDENTIALS);
     }
     expect(await sessionsOf(owner.id)).toBe(0);
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: owner.id } });
+    expect(row.deletedAt).not.toBeNull();
+  }, 20_000);
+
+  it("si createSession confirma primero, la desactivación espera y el trigger revoca la sesión", async () => {
+    const owner = await user("cr49-rev-off@example.test");
+    let token = "";
+    const held = await holdAccount(async (tx) => {
+      const created = await createSession(tx, { userId: owner.id, ip: null, userAgent: null });
+      token = created.token;
+      expect(await tx.session.count({ where: { userId: owner.id } })).toBe(1);
+    });
+    const outcome = deactivateAccount(prismaB, owner.id).then(
+      (result) => ({ ok: true as const, result }),
+      (err: unknown) => ({ ok: false as const, err }),
+    );
+    try {
+      expect(await waitForLockWaiters(1)).toBeGreaterThan(0);
+      expect(await sessionsOf(owner.id)).toBe(0);
+    } finally {
+      held.release();
+      await held.done;
+      await outcome;
+    }
+    const result = await outcome;
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.result).toBe("changed");
+    expect(await sessionsOf(owner.id)).toBe(0);
+    expect(await readSession(prisma, token)).toBeNull();
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: owner.id } });
+    expect(row.status).toBe("disabled");
+  }, 20_000);
+
+  it("si createSession confirma primero, el borrado espera y el trigger revoca la sesión", async () => {
+    const owner = await user("cr49-rev-del@example.test");
+    let token = "";
+    const held = await holdAccount(async (tx) => {
+      const created = await createSession(tx, { userId: owner.id, ip: null, userAgent: null });
+      token = created.token;
+      expect(await tx.session.count({ where: { userId: owner.id } })).toBe(1);
+    });
+    const outcome = retireAccount(prismaB, owner.id).then(
+      (result) => ({ ok: true as const, result }),
+      (err: unknown) => ({ ok: false as const, err }),
+    );
+    try {
+      expect(await waitForLockWaiters(1)).toBeGreaterThan(0);
+      expect(await sessionsOf(owner.id)).toBe(0);
+    } finally {
+      held.release();
+      await held.done;
+      await outcome;
+    }
+    const result = await outcome;
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.result).toBe("changed");
+    expect(await sessionsOf(owner.id)).toBe(0);
+    expect(await readSession(prisma, token)).toBeNull();
     const row = await prisma.user.findUniqueOrThrow({ where: { id: owner.id } });
     expect(row.deletedAt).not.toBeNull();
   }, 20_000);
