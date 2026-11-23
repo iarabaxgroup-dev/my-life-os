@@ -16,6 +16,10 @@ La verificación técnica de ese alcance sigue pendiente de CR y QA. Aceptar el 
 
 **Cierre documental (9 nov 2026).** El PR #49 se fusionó por squash `862e7e1` desde `2c3b78c`. CR APROBADO con observaciones y QA VALIDADO quedaron publicados por PM en los comentarios 6746613642 y 6746616077. Son informes coordinados, no revisiones del usuario. El párrafo de arriba se conserva: era el estado de la decisión cuando se aceptó el alcance. No convierte esta nota en aptitud para datos reales.
 
+## Actualización 23 nov 2026
+
+CR-49-1 está en revisión y no está cerrada. El helper que inserta la sesión hace la misma relectura con `FOR UPDATE` que el login, en la misma transacción, y no inserta si la cuenta no está activa o tiene `deletedAt`. El login reutiliza esa lectura. No añade API, no cambia los contratos 401, 403 y 404, y no es una aprobación técnica.
+
 ## Diferido, sin asignar
 
 Actor, permisos, cuerpos, rutas y operaciones de producto. No se asignan a F1-08. No se decide si estarán disponibles en toda la v1. Las dos columnas (`status` y `deletedAt`) siguen siendo transiciones separadas: reactivar no quita `deletedAt` y restaurar no cambia `status`. El nombre de una acción de AuditLog para una operación de producto tampoco se decide aquí. `SpaceMember` no tiene `deletedAt`; quitar un miembro no forma parte de esta decisión.

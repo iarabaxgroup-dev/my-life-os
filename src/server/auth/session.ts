@@ -2,6 +2,8 @@
 // en la base se guarda su SHA-256. Cada login crea una fila nueva.
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { UnauthenticatedError } from "@/core/errors";
+import { accountAcceptsSession, lockAccountRow } from "./account-row";
 import { isSessionToken } from "./session-cookie";
 
 export { SESSION_COOKIE, isSessionToken, sessionTokenFromRequest } from "./session-cookie";
@@ -51,13 +53,34 @@ export interface CreatedSession {
   expiresAt: Date;
 }
 
+/**
+ * Inserta la sesión en la misma transacción que bloquea y relee la cuenta.
+ * Si el llamador ya está en una transacción (el login), se usa esa. Si no,
+ * se abre una. No inserta si la cuenta no está activa o está borrada.
+ * El 401 del login sigue siendo el mensaje genérico de credenciales: esta
+ * función no lo sustituye.
+ */
 export async function createSession(
   db: SessionDb,
   input: { userId: string; ip: string | null; userAgent: string | null; now?: Date },
 ): Promise<CreatedSession> {
+  if (isRootClient(db)) return db.$transaction((tx) => insertLockedSession(tx, input));
+  return insertLockedSession(db, input);
+}
+
+function isRootClient(db: SessionDb): db is PrismaClient {
+  return "$transaction" in db;
+}
+
+async function insertLockedSession(
+  tx: Prisma.TransactionClient,
+  input: { userId: string; ip: string | null; userAgent: string | null; now?: Date },
+): Promise<CreatedSession> {
+  const locked = await lockAccountRow(tx, input.userId);
+  if (!accountAcceptsSession(locked)) throw new UnauthenticatedError();
   const now = input.now ?? new Date();
   const token = newSessionToken();
-  const row = await db.session.create({
+  const row = await tx.session.create({
     data: {
       userId: input.userId,
       tokenHash: hashSessionToken(token),
