@@ -59,6 +59,20 @@ Cada número es una comprobación. Falla si el resultado no es el que dice la fr
 17. El diff no añade un modelo Prisma, una migración, una ruta bajo `/api` ni una acción de servidor. Los enlaces del shell son `a` con `href`. No hay un `script` inline sin el nonce de CSP de F1-06. No hay una mutación nueva: la guardia de Origin y Host de D-036 no gana un camino que la evite.
 18. La tarea se da por implementada solo si su rama sale de un `main` que ya contiene F1-06. Un árbol sin ese nonce y sin esa guardia no cumple este criterio.
 
+## Requisitos de seguridad (Code Reviewer, 23 nov 2026)
+
+Fuente: revisión de Code Reviewer sobre `1e65906`, publicada en el grupo del equipo el 23 nov 2026 y aceptada por Product Manager. Estos siete requisitos son criterios de aceptación obligatorios y testeables.
+
+Cada número es una comprobación. Falla si el resultado no es el que dice la frase.
+
+1. El nombre del Space activo se obtiene solo a partir del `userId` de la sesión (D-020/D-031). No se toma el primer Space de la tabla ni un identificador que llegue en la query (`?spaceId=` u otro parámetro equivalente). El nombre se renderiza como texto; interpolarlo como HTML no pasa.
+2. La sesión válida es únicamente la que pasa `readSession` en la puerta de F1-05 (D-034). Una cookie con forma correcta no basta. Una cuenta desactivada o con `deletedAt` no obtiene 200 en las rutas del shell. Esas rutas están dentro del matcher de F1-05 y no entran en `PUBLIC_PAGES`. El layout de la aplicación autenticada no envuelve `/login` ni `/register`.
+3. Las páginas autenticadas del shell envían `Cache-Control: private, no-store`. No se sirven como HTML estático compartido: incluyen el nombre de la cuenta y un nonce que cambia en cada respuesta.
+4. Un login con éxito redirige siempre a `/inicio`. No hay un parámetro `next` ni `returnTo` que altere el destino, salvo que exista una lista cerrada de rutas internas. Sin esa lista, un valor externo no redirige fuera de la aplicación (open redirect).
+5. No hay un alias de `/inicio` fuera del matcher, incluidos `/_next` y `favicon.ico`. Las variantes en mayúsculas, con `..` o con caracteres codificados (`%6c` u otros equivalentes) no se tratan como rutas públicas.
+6. Esta especificación no crea acciones de servidor nuevas y tampoco exime a ninguna. Cualquier acción de servidor futura (por ejemplo, en Más o en el tema) pasa la guardia Origin/Host de D-036 antes de escribir, también cuando llega un `X-Forwarded-Host` forjado.
+7. D-033 no se modifica: F1-11 no cambia la política de contraseñas.
+
 ## Fuera de alcance
 
 - Menú hamburguesa, cajón lateral, hoja, panel o desplegable de Más, y cualquier control que oculte la navegación.
