@@ -3,6 +3,7 @@ name: CI
 on:
   pull_request:
     branches: ['**']
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -11,11 +12,12 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event.action != 'edited' || github.event.changes.base }}
 
 jobs:
   secrets-scan:
     name: Secret scan (gitleaks)
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -61,7 +63,7 @@ jobs:
             echo "El rango ${RANGO} no tiene commits. El job de gitleaks no puede pasar en verde sin escanear ningún commit (CR55-1 / QA55-1)." >&2
             exit 1
           fi
-          ./gitleaks git --redact --no-banner -v --log-opts="${RANGO}" .
+          ./gitleaks git --redact --no-banner -v --log-opts="-m ${RANGO}" .
       - name: Scan history of the pushed SHA
         if: github.event_name == 'push'
         env:
@@ -77,10 +79,11 @@ jobs:
             exit 1
           fi
           echo "Escaneo gitleaks del historial alcanzable desde ${PUSH_SHA}"
-          ./gitleaks git --redact --no-banner -v --log-opts="${PUSH_SHA}" .
+          ./gitleaks git --redact --no-banner -v --log-opts="-m ${PUSH_SHA}" .
 
   node:
     name: Install, lint, typecheck, test, build
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -135,6 +138,7 @@ jobs:
 
   docker:
     name: Docker Compose (build, arranque, red y persistencia)
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     env:
       POSTGRES_PASSWORD: ci${{ github.run_id }}x
