@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { POST_LOGIN_PATH } from "@/server/auth/route-policy";
 import { Button, Card, Input } from "@/ui/components";
 
 type FieldErrors = Partial<Record<"email" | "password", string>>;
@@ -33,7 +34,8 @@ export function LoginForm() {
         error?: { message: string; details?: { path: string[]; message: string }[] };
       };
       if (res.ok && json.user) {
-        window.location.assign("/login");
+        // Destino fijo (D-037, requisito 4 de CR): sin `next` ni `returnTo`.
+        window.location.assign(POST_LOGIN_PATH);
         return;
       }
       const fields: FieldErrors = {};
