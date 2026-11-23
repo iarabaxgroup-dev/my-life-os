@@ -1,11 +1,12 @@
 // Respuestas de la puerta. No importa Prisma: el middleware Edge también las usa.
 import { NotFoundError, UnauthenticatedError, toHttpError } from "@/core/errors";
-import { securityHeaders } from "@/core/security-headers";
+import { baseSecurityHeaders } from "@/core/security-headers";
 import type { RouteSurface } from "./route-policy";
 
 function applyCommon(res: Response): Response {
-  const dev = process.env.NODE_ENV !== "production";
-  for (const header of securityHeaders(dev)) res.headers.set(header.key, header.value);
+  // La CSP con nonce la pone el middleware: aquí no hay un nonce fiable
+  // (un header del cliente no cuenta) y una CSP distinta se sumaría a la otra.
+  for (const header of baseSecurityHeaders()) res.headers.set(header.key, header.value);
   res.headers.set("Cache-Control", "no-store");
   return res;
 }

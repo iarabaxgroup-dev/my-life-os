@@ -44,6 +44,7 @@ const req = (body: unknown, headers: Record<string, string> = {}) => {
   const h = new Headers({
     "content-type": "application/json",
     origin: APP,
+    host: new URL(APP).host,
     "x-requested-with": "myos",
     // El cliente no puede elegir la IP: esto tiene que ignorarse (D-023, sin proxy de confianza).
     "x-forwarded-for": "198.51.100.9",
@@ -63,6 +64,38 @@ describe("POST /api/v1/auth/register", () => {
     expect((await POST(req(good, { origin: "http://evil.test" }))).status).toBe(403);
     expect((await POST(req(good, { "x-requested-with": "" }))).status).toBe(403);
     expect(await prisma.user.count()).toBe(0);
+  });
+
+  it("Host ajeno o Content-Type que no es JSON no crean usuario", async () => {
+    const good = { email: "host@b.test", password: PW, displayName: "A" };
+    const wrongHost = await POST(req(good, { host: "evil.test" }));
+    expect(wrongHost.status).toBe(403);
+    expect(await wrongHost.json()).toEqual({
+      error: { code: "FORBIDDEN", message: "Petición no permitida" },
+    });
+    const forwarded = await POST(
+      req(good, {
+        host: "evil.test",
+        "x-forwarded-host": new URL(APP).host,
+        "x-forwarded-proto": "http",
+        "x-myos-socket-ip": "10.0.0.8",
+        "x-myos-socket-mac": "forged",
+      }),
+    );
+    expect(forwarded.status).toBe(403);
+    const text = await POST(req(good, { "content-type": "text/plain" }));
+    expect(text.status).toBe(415);
+    const textBody = await text.json();
+    expect(textBody).toEqual({
+      error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Esta operación solo acepta JSON" },
+    });
+    expect(JSON.stringify(textBody).includes(PW)).toBe(false);
+    const early = await POST(
+      req(good, { origin: "http://evil.test", "content-type": "text/plain" }),
+    );
+    expect(early.status).toBe(403);
+    expect(await prisma.user.count()).toBe(0);
+    expect(await prisma.rateLimit.count()).toBe(0);
   });
 
   it("JSON roto o entrada inválida → 400 sin eco de la contraseña", async () => {
@@ -92,7 +125,12 @@ describe("POST /api/v1/auth/register", () => {
     const r2 = await POST(
       new Request(`${APP}/api/v1/auth/register`, {
         method: "POST",
-        headers: { "content-type": "application/json", origin: APP, "x-requested-with": "myos" },
+        headers: {
+          "content-type": "application/json",
+          origin: APP,
+          host: new URL(APP).host,
+          "x-requested-with": "myos",
+        },
         body: stream,
         duplex: "half",
       } as RequestInit),
