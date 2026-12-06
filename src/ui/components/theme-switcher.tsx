@@ -31,10 +31,15 @@ export function ThemeSwitcher(props: { theme: ThemePreference; accent: AccentNam
     paint(next);
     start(async () => {
       try {
-        await setAppearance(next);
+        const result = await setAppearance(next);
+        if (!result.ok) {
+          paint(prev); // no se guardó: revertir para no mostrar un tema que no persiste
+          toast("No se pudo guardar la apariencia", "error");
+          return;
+        }
         router.refresh();
       } catch {
-        paint(prev); // no se guardó: revertir para no mostrar un tema que no persiste
+        paint(prev);
         toast("No se pudo guardar la apariencia", "error");
       }
     });

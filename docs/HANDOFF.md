@@ -51,11 +51,17 @@
 
 **#60 fusionado:** 6 dic 2026 (hora de Madrid). Squash `9d7ae6c` ([PR #60](https://github.com/iarabaxgroup-dev/my-life-os/pull/60)): tailwindcss 4.3.4, `@playwright/test` 1.65.0 y override de `cross-spawn`.
 
-**Actualizado:** 6 dic 2026, 23:31 (hora de Madrid). Estado contrastado en remoto, sin dar por fusionado lo que aún no lo está.
+**Actualizado:** 6 dic 2026, 23:31 (hora de Madrid). Foto de esa hora: `main` estaba en `039562b`, con el #53, el #60 y el #57 dentro; el #62 y el #59 aún no estaban fusionados.
 
-- `main` está en `039562b`. En `main` de hoy están el #53 (`dc0aeaf`), el #60 (`9d7ae6c`) y el #57 (`039562b`). El #52 está cerrado.
-- En cola, sin fusionar: el [PR #62](https://github.com/iarabaxgroup-dev/my-life-os/pull/62) (Next 15.5.29) es el siguiente; el [PR #59](https://github.com/iarabaxgroup-dev/my-life-os/pull/59) (F1-12); el [PR #63](https://github.com/iarabaxgroup-dev/my-life-os/pull/63) (OBS-1, cuelgue con `Content-Length`); este [PR #61](https://github.com/iarabaxgroup-dev/my-life-os/pull/61) (docs); y las Actions #12, #11, #10 y #41, una a una.
-- F1-17 (Liquid Glass) está en curso en local, a cargo de Senior Developer. El PR de F1-17 saldrá después del #59 y de este #61.
+**#62 fusionado:** 6 dic 2026, 23:55 (hora de Madrid). Squash `f74ae2e` desde el head `cef3051` ([PR #62](https://github.com/iarabaxgroup-dev/my-life-os/pull/62), Next 15.5.29), con CR APROBADO con observaciones, QA VALIDADO y CI verde ([run 47710189421](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/47710189421)) sobre ese mismo SHA. La rama se restauró a `cef3051`.
+
+**F1-12 fusionado:** 7 dic 2026, 00:30 (hora de Madrid). Squash `de94c34` desde el head `91087aa` ([PR #59](https://github.com/iarabaxgroup-dev/my-life-os/pull/59)). CR APROBADO con observaciones, QA VALIDADO y CI verde ([run 47713706600](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/47713706600)) sobre ese mismo SHA. La rama se restauró a `91087aa`. F1-12 queda DONE y no se reabre.
+
+**Actualizado:** 7 dic 2026, 00:40 (hora de Madrid). Estado contrastado en remoto, sin dar por fusionado lo que aún no lo está.
+
+- `main` está en `de94c34`. En `main` están el #53 (`dc0aeaf`), el #60 (`9d7ae6c`), el #57 (`039562b`), el #62 (`f74ae2e`) y el #59 (`de94c34`). El #52 está cerrado.
+- En cola, sin fusionar: el [PR #63](https://github.com/iarabaxgroup-dev/my-life-os/pull/63) (OBS-1, con CR63-1, CR63-3 y CR63-8); este [PR #61](https://github.com/iarabaxgroup-dev/my-life-os/pull/61) (docs); el [PR #64](https://github.com/iarabaxgroup-dev/my-life-os/pull/64) (OBS-3, arreglo de concurrencia en `ci.yml`); y las Actions #12, #11, #10 y #41, una a una.
+- F1-17 (Liquid Glass) tiene el PR pendiente desde `main`. Se fusionará después de este #61.
 
 ## 1. Terminado (en `main`)
 | Tarea | Qué | PR |
@@ -76,6 +82,8 @@
 | Docs / D-037 | Cierre documental limpio, especificación de F1-11 y decisiones asociadas. Squash `dc0aeaf` desde el head `d6a3f60`. CR APROBADO con observaciones, QA VALIDADO (como docs) y CI verde sobre ese head ([run 45159061616](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/45159061616)). El #52 quedó cerrado. | #53 |
 | F1-11 | App shell (D-037): sidebar, barra inferior y siete rutas placeholder. Squash `039562b` desde el head `ec70899`. CR APROBADO con observaciones, QA VALIDADO y CI verde sobre ese head ([run 47708175256](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/47708175256)). La rama se restauró a `ec70899`. CR57-1 sigue como seguimiento BAJO. F1-11 no se reabre. | #57 |
 | Deps | tailwindcss 4.3.4, `@playwright/test` 1.65.0 y override de `cross-spawn`. Squash `9d7ae6c`. | #60 |
+| Deps | Next y `eslint-config-next` 15.5.29. Squash `f74ae2e` desde el head `cef3051`. CR APROBADO con observaciones, QA VALIDADO y CI verde sobre ese head ([run 47710189421](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/47710189421)). La rama se restauró a `cef3051`. | #62 |
+| F1-12 | Preferencias en BD, API `/api/v1/preferences` y campos de D-039 (`appearanceStyle`, `reducedTransparency`). Squash `de94c34` desde el head `91087aa`. CR APROBADO con observaciones, QA VALIDADO y CI verde sobre ese head ([run 47713706600](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/47713706600)). La rama se restauró a `91087aa`. F1-12 no se reabre. | #59 |
 
 ## 2. A medias o abierto
 - **Código a medias** (marcado con comentarios `TODO(<tarea>)` en el [PR #37](https://github.com/iarabaxgroup-dev/my-life-os/pull/37), sin cambiar lógica; fichero y línea de cada uno en `docs/DEV_NOTES.md`):
@@ -83,13 +91,14 @@
   - **F1-05 está en `main`.** Protección de rutas, `requireSpaceAccess` y revocación al cambiar `status` o `deletedAt`. D-035 acepta el alcance sin API de baja. CR-49-1 quedó fusionado en `main` (`87bba98`, PR #54). F1-05 sigue COMPLETED y no se reabre.
   - **F1-09:** no se aceptan invitaciones. La IP de auditoría del registro y del login ya se rellena en la rama de F1-04 (D-023).
   - **F1-06 está en `main`.** Squash `f74c717` desde `d7fe67e` (PR #50), 23 nov 2026, 10:09 (hora de Londres). El guardia de la API cubre login, registro y logout (Origin exacto, Host de `APP_URL`, `X-Requested-With: myos`, 415 si el cuerpo no es JSON). `Next-Action` no lo exime. La acción nativa, antes de escribir, pasa el mismo Origin y Host (D-036) y conserva su `Content-Type`. `script-src` lleva nonce y no lleva `unsafe-inline`. `style-src` sigue con `'unsafe-inline'`, fuera de ese criterio de scripts.
-  - **F1-12:** la apariencia solo se guarda en cookies en `main`. La sesión ya existe, pero `setAppearance` todavía no la usa en este árbol. La acción de tema del PR #50 no cierra esta tarea y no añade persistencia ni endpoints. En curso a 6 dic 2026 (hora de Madrid): el [PR #59](https://github.com/iarabaxgroup-dev/my-life-os/pull/59) está en revisión (HEAD `4a723dc` al escribir esta nota) y no está fusionado. Los campos de D-039 van en esa tarea; esta nota no adelanta su implementación.
+  - **F1-11 está en `main`** (PR #57, squash `039562b` sobre `ec70899`, 6 dic 2026; CR APROBADO con observaciones y QA VALIDADO sobre `ec70899`). El shell trae `SHELL_PAGES` en `route-policy.ts`, el bloque de shell del middleware y las siete páginas placeholder; `/configuracion` aún no tiene la pantalla de ajustes de F1-12 / F1-17.
+  - **F1-12 está en `main`** (PR #59, squash `de94c34` sobre `91087aa`, 7 dic 2026, 00:30 hora de Madrid; CR APROBADO con observaciones, QA VALIDADO y CI verde ([run 47713706600](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/47713706600)) sobre ese head). Preferencias en BD con sesión, `GET`/`PATCH /api/v1/preferences` y, de D-039, `appearanceStyle` y `reducedTransparency` (solo los datos y los atributos `data-appearance-style` y `data-reduced-transparency`; los estilos son F1-17). Sin sesión, `setAppearance` sigue guardando solo cookies para el catálogo público `/dev/ui`. Las acciones devuelven un resultado discriminado (CR59-1). Las cookies de apariencia llevan `Secure` si `APP_URL` es https (CR59-2) y el logout las caduca (CR59-3). La pantalla de ajustes va en `/configuracion` (ruta ya en `main` con el #57) y queda para F1-17.
   - **D-029:** un borrado directo sigue chocando con Restrict; `toHttpError` responde 409 también si el 23001 llega como P2010 (`meta.code`). No hay listados de dominio. El conteo del registro no filtra `deletedAt` (D-031). Si la página de registro no puede leer la BD, no enseña el formulario.
   - **D-034:** leer una sesión de una cuenta inactiva sigue revocando las suyas (F1-04). En `main`, el trigger de F1-05 borra las sesiones si cambia `status` o `deletedAt`, aunque nadie presente la cookie. D-035 acepta ese alcance, sin API.
   - **CR-49-1:** `createSession` bloquea y relee la cuenta (`SELECT … FOR UPDATE` de `status`/`deletedAt`) antes de insertar. El login reutiliza esa lectura y conserva el 401 genérico. No hay migración. F1-05 sigue COMPLETED y no se reabre. Fusionado en `main` (`87bba98`, squash del PR #54) el 23 nov 2026, 10:32 (hora de Londres). La rama se restauró a `d4d004a`.
   - **F1-16:** AuditLog sigue siendo modificable. **Fase 2:** `startDesktopId` sin FK hasta que exista Desktop.
   - **T-1 ([issue #32](https://github.com/iarabaxgroup-dev/my-life-os/issues/32)):** fusionado el 9 nov 2026 (PR #47, `bc5a31e`). `slice(0,-1)+"A"` coincidía con el token real cuando este acababa en «A»; en un token de 32 bytes en base64url eso ocurre 1 de cada 16 (el último carácter solo codifica 4 bits), no 1 de cada 64. **Errata (9 nov 2026):** `TEST_REPORT` conservaba «~1 de cada 64»; la proporción correcta es 1/16. El candidato nuevo cambia ese carácter («A»→«B», cualquier otro→«A») y el rechazo se comprueba con finales fijos, sin azar.
-  - **Ramas:** `feature/f1-04-login-sessions` no se reutiliza. `cursor/f1-04-login-sessions-4fb7` fue la excepción del PR #48 y ya está fusionada. `cursor/f1-05-route-isolation-ff3e` apunta a `2c3b78c` (PR #49) y no se reabre. F1-06 quedó fusionado: la rama `cursor/f1-06-csrf-csp-6a9c` se restauró a `d7fe67e`. CR-49-1 quedó fusionado: la rama `cursor/cr-49-1-create-session-lock-fc8f` se restauró a `d4d004a`. El arreglo de CI del #55 quedó fusionado en `main` (`b490e57`) desde `fix/ci-gitleaks-scope-y-effect` (`6843cac`). El #58 quedó fusionado: la rama `fix/ci-gitleaks-rango-vacio-y-pr-apilados` se restauró a `ca08682`. F1-11 está en el [PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57) (borrador, rama `feature/f1-11-app-shell`, `078f473`, base `main`, QA VALIDADO sobre `a8d29bf`, `aria-current` cerrado en `6744fa7`). La entrega de operaciones de DevOps sigue en `cursor/ops-parada-9nov-4f13` (`7b2f93f`). Corrección (6 dic 2026, 23:31, hora de Madrid): el #57 quedó fusionado en `main` (`039562b`) y el #60 en `9d7ae6c`. El #53 está en `main` (`dc0aeaf`) y el #52 está cerrado. El #59 (F1-12) sigue en revisión y no está fusionado. Ver la foto de las 23:31 en la cabecera.
+  - **Ramas:** `feature/f1-04-login-sessions` no se reutiliza. `cursor/f1-04-login-sessions-4fb7` fue la excepción del PR #48 y ya está fusionada. `cursor/f1-05-route-isolation-ff3e` apunta a `2c3b78c` (PR #49) y no se reabre. F1-06 quedó fusionado: la rama `cursor/f1-06-csrf-csp-6a9c` se restauró a `d7fe67e`. CR-49-1 quedó fusionado: la rama `cursor/cr-49-1-create-session-lock-fc8f` se restauró a `d4d004a`. El arreglo de CI del #55 quedó fusionado en `main` (`b490e57`) desde `fix/ci-gitleaks-scope-y-effect` (`6843cac`). El #58 quedó fusionado: la rama `fix/ci-gitleaks-rango-vacio-y-pr-apilados` se restauró a `ca08682`. F1-11 está en `main` ([PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57), squash `039562b`). El #62 (Next 15.5.29) está en `main` (squash `f74ae2e`). F1-12 está en `main` ([PR #59](https://github.com/iarabaxgroup-dev/my-life-os/pull/59), squash `de94c34`; la rama se restauró a `91087aa`). El #53 está en `main` (`dc0aeaf`), el #60 en `9d7ae6c` y el #52 está cerrado. La entrega de operaciones de DevOps sigue en `cursor/ops-parada-9nov-4f13` (`7b2f93f`).
 - **PR, lectura de la API el 23 nov 2026, hacia las 09:20 (hora de Londres):**
   - #55, CI (gitleaks por alcance y D-038): abierto, sin fusionar, HEAD `6843cac`. CI en verde (run 45144169585). Pendiente CR y QA. Es el primero en el orden de fusión cuando Nacho reanude.
   - #54, CR-49-1: abierto, HEAD `7fe0d7b`. CR APROBADO en código (integración no). QA NO VALIDADO, pendiente del SHA tras el #55. Esta rama no lo fusiona.
@@ -151,6 +160,13 @@
   - En cola, no fusionados: #62 (Next 15.5.29, el siguiente), #59 (F1-12, en revisión), #63 (OBS-1), este #61 (docs), y las Actions #12, #11, #10 y #41.
   - F1-17 está en curso en local (Senior Developer). El PR saldrá después del #59 y de este #61.
   - #51: sigue abierto, sin decisión de integración.
+- **PR, actualización el 7 dic 2026, 00:40 (hora de Madrid).** La lista de las 23:31 queda como foto de esa hora:
+  - #53, #52, #60 y #57: sin cambio (el #53, el #60 y el #57 en `main`; el #52 cerrado).
+  - #62: fusionado en `main` (`f74ae2e`) por squash desde `cef3051`, el 6 dic 2026 a las 23:55 (hora de Madrid), con CR APROBADO con observaciones, QA VALIDADO y CI verde sobre ese head ([run 47710189421](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/47710189421)). La rama se restauró a `cef3051`.
+  - #59, F1-12: fusionado en `main` (`de94c34`) por squash desde `91087aa`, el 7 dic 2026 a las 00:30 (hora de Madrid), con CR APROBADO con observaciones, QA VALIDADO y CI verde sobre ese head ([run 47713706600](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/47713706600)). La rama se restauró a `91087aa`.
+  - En cola, no fusionados: #63 (OBS-1, con CR63-1, CR63-3 y CR63-8), este #61 (docs), #64 (OBS-3, `ci.yml`) y las Actions #12, #11, #10 y #41.
+  - F1-17 tiene el PR pendiente desde `main` y se fusionará después de este #61.
+  - #51: sigue abierto, sin decisión de integración.
 - **Issues de hallazgos BAJO (ninguno bloquea):**
   - #21: F1-01 (embedded-postgres en versión beta, D-018). Responsable: DevOps.
   - #24: Docker y copias, incluidos los digests de imágenes, `read_only` en `web`, la firma del manifiesto, `--keep 08`, `schemaVersion` y `-i` sin valor.
@@ -164,29 +180,29 @@
 - **Necesita a Nacho:** quitar `gist` y confirmar 2FA; activar las alertas de Dependabot; autorizar el borrado de ramas fusionadas; decidir los PR que siguen abiertos (#10, #11, #12 y los Dependabot #41 a #46). #4 ya está fusionado y #9 cerrado, según la API de la tarde del 9 nov. Siguen pendientes cómo probar Docker de verdad, el tema por defecto `dark` (NFR-11) y cuándo instalar las librerías de ARCHITECTURE §3. No se deciden en este cierre.
 
 ## 3. Qué falta
-- **Fase 1, pendientes:** F1-07, F1-08, F1-09, F1-12 (en curso a 6 dic en el [PR #59](https://github.com/iarabaxgroup-dev/my-life-os/pull/59), en revisión, no fusionado), F1-13, F1-14, F1-16 y F1-17 (Liquid Glass, D-039, PENDING, depende de F1-11 y F1-12; en curso en local, el PR saldrá después del #59 y de este #61). F1-04, F1-05, F1-06, F1-11, CR-49-1, el #58, el #53 y el #60 están en `main` y no se reabren. Los criterios están en `TASKS.md`.
+- **Fase 1, pendientes:** F1-07, F1-08, F1-09, F1-13, F1-14, F1-16 y F1-17 (Liquid Glass, D-039, PENDING, depende de F1-11 y F1-12; el PR saldrá desde `main` y se fusionará después de este #61). F1-04, F1-05, F1-06, F1-11 ([PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57), squash `039562b`), F1-12 ([PR #59](https://github.com/iarabaxgroup-dev/my-life-os/pull/59), squash `de94c34`), CR-49-1, el #58, el #53, el #60 y el #62 (squash `f74ae2e`, Next 15.5.29) están en `main` y no se reabren. Los criterios están en `TASKS.md`.
 - **Fase 2:** F2-01 a F2-12.
 - **Fases 3 a 9:** según `PLAN.md`. Se detallan en `TASKS.md` al cerrar la Fase 2.
 
-## 4. Orden vigente (6 dic 2026, 23:31, hora de Madrid)
+## 4. Orden vigente (7 dic 2026, 00:40, hora de Madrid)
 
-La parada del 23 nov a las 10:47 (hora de Londres; 11:47, hora de Madrid) por uso semanal del 46,6 % (umbral 40 %), con todo el equipo parado, y la reanudación del 6 dic 2026 a las 22:34 (hora de Madrid) quedan como antecedente. En `main` están, entre lo anterior, el #55 (`b490e57`), el #50 (`f74c717`), el #54 (`87bba98`), el #58 (`67747c5`), el #53 (`dc0aeaf`), el #60 (`9d7ae6c`) y el #57 (`039562b`). El #52 está cerrado.
+La parada del 23 nov a las 10:47 (hora de Londres; 11:47, hora de Madrid) por uso semanal del 46,6 % (umbral 40 %), con todo el equipo parado, y la reanudación del 6 dic 2026 a las 22:34 (hora de Madrid) quedan como antecedente. En `main` (`de94c34`) están, entre lo anterior, el #55 (`b490e57`), el #50 (`f74c717`), el #54 (`87bba98`), el #58 (`67747c5`), el #53 (`dc0aeaf`), el #60 (`9d7ae6c`), el #57 (`039562b`), el #62 (`f74ae2e`, Next 15.5.29, 6 dic 2026, 23:55 hora de Madrid) y el #59 (`de94c34`, F1-12, 7 dic 2026, 00:30 hora de Madrid). El #52 está cerrado.
 
-1. El #53, el #60 y el #57 ya están en `main`. El #52 está cerrado y no se reabre.
-2. El siguiente en entrar es el [PR #62](https://github.com/iarabaxgroup-dev/my-life-os/pull/62) (Next 15.5.29), cuando tenga `main` y el gate de CR y QA sobre el SHA exacto, con la CI verde. No se da por fusionado.
-3. El [PR #59](https://github.com/iarabaxgroup-dev/my-life-os/pull/59) (F1-12) se revisa en paralelo y se fusiona con `main` metido, aunque el merge salga limpio. No está fusionado.
-4. El [PR #63](https://github.com/iarabaxgroup-dev/my-life-os/pull/63) (OBS-1, cuelgue con `Content-Length`) sigue en cola. No está fusionado.
-5. Este [PR #61](https://github.com/iarabaxgroup-dev/my-life-os/pull/61) (docs: D-039, F1-17 y estado) mete `main` y no se fusiona sin CR, QA y CI sobre el mismo SHA.
-6. Las Actions van una a una, en este orden: #12, #11, #10 y #41. Cada una mete `main` justo antes de su turno.
-7. F1-17 (Liquid Glass) está en curso en local, a cargo de Senior Developer. El PR saldrá después del #59 y de este #61.
-8. No se fusiona nada sin CR APROBADO, QA VALIDADO y CI en verde, los tres sobre el mismo SHA.
+1. El #53, el #60, el #57, el #62 y el #59 ya están en `main`. El #52 está cerrado y no se reabre.
+2. El [PR #63](https://github.com/iarabaxgroup-dev/my-life-os/pull/63) (OBS-1, cuelgue con `Content-Length`, con CR63-1, CR63-3 y CR63-8) es el siguiente. Debe meter `de94c34` con un commit de merge. No está fusionado.
+3. Este [PR #61](https://github.com/iarabaxgroup-dev/my-life-os/pull/61) (docs: D-039, F1-17 y estado) mete `main` y no se fusiona sin CR, QA y CI sobre el mismo SHA.
+4. El [PR #64](https://github.com/iarabaxgroup-dev/my-life-os/pull/64) (OBS-3, `ci.yml`: `cancel-in-progress` booleano en eventos `edited`) va después del #61. No está fusionado.
+5. Las Actions van una a una, en este orden: #12, #11, #10 y #41. Cada una mete `main` justo antes de su turno.
+6. F1-17 (Liquid Glass) tiene el PR pendiente desde `main` (`de94c34`) y se fusionará después de este #61.
+7. No se fusiona nada sin CR APROBADO, QA VALIDADO y CI en verde, los tres sobre el mismo SHA.
+8. DevOps: los issues #24 y #21, el PR #12, las copias diarias desde el worker (F1-14) y el perfil HTTPS para la LAN. CR58-3 y QA58-1 quedan como seguimiento BAJO; `--remerge-diff` se valora más adelante. QA: `TEST_REPORT.md`, actualizar `TEST_STRATEGY` y volver a probar los issues #24, #29 y #30 cuando se arreglen.
 
 El PR #51 sigue sin decisión de integración. T-1 (issue #32) ya estaba fusionado (PR #47) y no forma parte de F1-04. La errata de la proporción, 1/16, está en `TEST_REPORT.md`.
 
 ## Reglas que siguen vigentes
 - El equipo está reanudado por orden de Nacho el 6 dic 2026 a las 22:34 (hora de Madrid). La reanudación de las 09:33 (hora de Londres) del 23 nov y la parada posterior de las 10:47 (hora de Londres) de ese mismo día quedan como antecedente.
 - Solo con `main`.
-- F1-06, el cierre documental del #53, el #60 y F1-11 ya están en `main`. Sigue sin haber autorización de Nacho para datos reales, producción ni acceso desde la red local.
+- F1-06, el cierre documental del #53, el #60, F1-11, el #62 y F1-12 ya están en `main`. Sigue sin haber autorización de Nacho para datos reales, producción ni acceso desde la red local.
 - Squash merge únicamente con APROBADO de CR y VALIDADO de QA sobre el mismo SHA, y el CI en verde. Este PR de docs no queda aprobado por ser documentación.
 - Nada de producción, servicios de pago ni secretos en GitHub sin autorización de Nacho.
 - Coste cero. No se relanza el CI a mano y no se cambia el workflow.

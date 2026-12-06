@@ -58,3 +58,5 @@ Nota del 23 nov 2026, 10:36 (hora de Londres). Se precisa D-038 (QA53b-1): D-036
 Nota del 6 dic 2026, 22:48 (hora de Madrid). Entra D-039, aceptada por Nacho el 23 nov 2026. El [PR #53](https://github.com/iarabaxgroup-dev/my-life-os/pull/53) ya está en `main` (squash `dc0aeaf` desde el head `d6a3f60`). El [PR #52](https://github.com/iarabaxgroup-dev/my-life-os/pull/52) quedó cerrado. Las notas del 23 nov de más arriba se conservan como foto de aquel día; el estado vigente está en `HANDOFF.md`.
 
 Nota del 6 dic 2026, 23:31 (hora de Madrid). Se precisa D-039: la refracción SVG queda fuera de F1-17 (posible mejora futura solo para Chromium) y el contraste sobre fotos de fondo es criterio obligatorio de F2-06. F1-11 ya está en `main` (`039562b`). El #60 está en `main` (`9d7ae6c`).
+
+Nota del 7 dic 2026, 00:40 (hora de Madrid). F1-12 ya está en `main` (`de94c34`, PR #59). El #62 (Next 15.5.29, `f74ae2e`) también. D-039 no cambia: los campos de preferencia los cubre F1-12; la pantalla y los estilos siguen en F1-17.
