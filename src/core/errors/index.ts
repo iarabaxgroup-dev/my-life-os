@@ -5,6 +5,7 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "PAYLOAD_TOO_LARGE"
+  | "REQUEST_TIMEOUT"
   | "UNSUPPORTED_MEDIA_TYPE"
   | "RATE_LIMITED"
   | "INTERNAL_ERROR";
@@ -174,6 +175,18 @@ export class UnsupportedMediaTypeError extends AppError {
   readonly status = 415;
   readonly code = "UNSUPPORTED_MEDIA_TYPE" as const;
   constructor(message = "Esta operación solo acepta JSON") {
+    super(message);
+  }
+}
+
+/**
+ * El cuerpo de la petición no llegó entero a tiempo (OBS-1): `Content-Length` mayor que
+ * lo enviado, cliente lento o socket abierto sin datos. No incluye tiempos ni detalles internos.
+ */
+export class RequestTimeoutError extends AppError {
+  readonly status = 408;
+  readonly code = "REQUEST_TIMEOUT" as const;
+  constructor(message = "El cuerpo de la petición no llegó a tiempo") {
     super(message);
   }
 }
