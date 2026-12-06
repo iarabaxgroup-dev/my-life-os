@@ -54,7 +54,7 @@ Al registrarse la política es siempre `nfc` (se guarda explícita, no se fía s
 ## Preferencias y archivos
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET/PATCH | /preferences | Tema, acento, zona, `maxDesktops` (1-10). Bajar el límite por debajo de los escritorios existentes → 409. |
+| GET/PATCH | /preferences | Tema, acento, `appearanceStyle` (`standard`/`liquidGlass`, D-039), idioma (`es-ES`), zona IANA, `maxDesktops` (1-10) y `reducedMotion`. Con sesión (401 sin ella) y `no-store`. PATCH parcial con Zod estricto (clave extra o valor no válido → 400) y guardia D-036. Bajar el límite por debajo de los escritorios existentes → 409. |
 | POST | /files | Subida multipart (tipo y tamaño verificados) → FileObject. |
 | GET | /files/:id | Descarga con control de permisos. |
 

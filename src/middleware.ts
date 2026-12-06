@@ -101,6 +101,14 @@ export function middleware(req: NextRequest) {
     return res;
   }
 
+  if (decision.kind === "api") {
+    // F1-12: el handler comprueba la sesión con readSession. Respuesta personal: no-store.
+    const res = NextResponse.next({ request: { headers: requestHeaders } });
+    res.headers.set("Cache-Control", "no-store");
+    applyDocumentHeaders(res.headers, csp, https);
+    return res;
+  }
+
   if (decision.kind === "verify") {
     requestHeaders.set("x-mylifeos-path", decision.pathname);
     const url = req.nextUrl.clone();

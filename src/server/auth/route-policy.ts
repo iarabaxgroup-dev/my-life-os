@@ -8,6 +8,13 @@ const PUBLIC_PAGES = new Set(["/", "/login", "/register", "/dev/ui"]);
 /** Login, registro y logout no exigen sesión. Logout sin cookie ya es 204. */
 const PUBLIC_API = new Set(["/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/logout"]);
 
+/**
+ * API privada con handler propio (F1-12). El middleware la deja pasar solo con un
+ * token de forma válida y `no-store`; el handler llama a `readSession` (la misma
+ * comprobación de la puerta, D-034) antes de leer o escribir nada. Comparación exacta.
+ */
+export const PRIVATE_API: ReadonlySet<string> = new Set(["/api/v1/preferences"]);
+
 /** Puerta Node. No es un endpoint de producto: no devuelve datos de cuenta. */
 export const ACCESS_GATE_PATH = "/acceso-interno";
 
@@ -16,6 +23,7 @@ export type RouteSurface = "page" | "api";
 export type EdgeDecision =
   | { kind: "next" }
   | { kind: "deny"; surface: RouteSurface }
+  | { kind: "api"; pathname: string }
   | { kind: "verify"; surface: RouteSurface; pathname: string };
 
 export function normalizePath(pathname: string): string {
@@ -31,6 +39,7 @@ export function pathSurface(pathname: string): RouteSurface {
  * `next`: pública, estática, o la puerta Node (para no reescribirla en bucle).
  * `deny`: privada y el token ni siquiera tiene forma de cookie de sesión.
  * `verify`: la forma es válida; Node tiene que leer la fila.
+ * `api`: API privada de `PRIVATE_API` con token de forma válida; su handler lee la sesión.
  */
 export function edgeDecision(pathname: string, token: string | null): EdgeDecision {
   const path = normalizePath(pathname);
@@ -45,5 +54,6 @@ export function edgeDecision(pathname: string, token: string | null): EdgeDecisi
   }
   const surface = path.startsWith("/api/") ? "api" : "page";
   if (!token || !isSessionToken(token)) return { kind: "deny", surface };
+  if (PRIVATE_API.has(path)) return { kind: "api", pathname: path };
   return { kind: "verify", surface, pathname: path.slice(0, 512) };
 }

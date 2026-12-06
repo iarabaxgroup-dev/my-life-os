@@ -95,6 +95,16 @@ export const ACCENT_KEYS = ACCENT_NAMES as [AccentName, ...AccentName[]];
 export const DEFAULT_THEME: ThemePreference = "system";
 export const DEFAULT_ACCENT: AccentName = "indigo";
 
+/** Estilos de apariencia (D-039). Debe coincidir con el enum `AppearanceStyle` de Prisma. */
+export const APPEARANCE_STYLES = ["standard", "liquidGlass"] as const;
+export type AppearanceStyle = (typeof APPEARANCE_STYLES)[number];
+export const DEFAULT_APPEARANCE_STYLE: AppearanceStyle = "standard";
+
+/** Valor de `data-appearance-style` en `<html>`: kebab-case en HTML, camelCase en TS (D-039). */
+export function appearanceStyleAttr(style: AppearanceStyle): "standard" | "liquid-glass" {
+  return style === "liquidGlass" ? "liquid-glass" : "standard";
+}
+
 export function isTheme(v: unknown): v is ThemePreference {
   return typeof v === "string" && (THEMES as readonly string[]).includes(v);
 }

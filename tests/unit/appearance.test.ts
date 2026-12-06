@@ -15,12 +15,22 @@ function rejection(input: unknown) {
 
 describe("apariencia", () => {
   it("cookies inválidas caen a system/indigo (sin error)", () => {
+    const std = { appearanceStyle: "standard" };
     expect(parseAppearance("<script>", "javascript:")).toEqual({
       theme: "system",
       accent: "indigo",
+      ...std,
     });
-    expect(parseAppearance(undefined, "#4f46e5")).toEqual({ theme: "system", accent: "indigo" });
-    expect(parseAppearance("dark", "rose")).toEqual({ theme: "dark", accent: "rose" });
+    expect(parseAppearance(undefined, "#4f46e5")).toEqual({
+      theme: "system",
+      accent: "indigo",
+      ...std,
+    });
+    expect(parseAppearance("dark", "rose")).toEqual({ theme: "dark", accent: "rose", ...std });
+    expect(parseAppearance("dark", "rose", "liquidGlass").appearanceStyle).toBe("liquidGlass");
+    for (const bad of ["liquid-glass", "LiquidGlass", "", "<x>", 1, null]) {
+      expect(parseAppearance("dark", "rose", bad).appearanceStyle).toBe("standard");
+    }
   });
 
   it("ACCENT_KEYS son exactamente las claves de ACCENTS", () => {
