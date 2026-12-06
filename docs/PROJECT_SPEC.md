@@ -33,7 +33,7 @@ Cada requisito tiene ID para trazabilidad con TASKS.md y los tests.
 - DSK-2 Crear, eliminar, duplicar, renombrar, reordenar, elegir escritorio inicial.
 - DSK-3 Límite configurable (por defecto 3, máximo 10); el servidor impide superarlo.
 - DSK-4 Fondo independiente por escritorio: incluidos, imagen subida, color sólido, gradiente, oscurecimiento, posición/encuadre.
-- DSK-5 Barra de navegación: cambiar/ver escritorio activo, módulos, favoritos, configuración, añadir widget, modo edición. Lateral en escritorio; táctil (barra inferior + gestos de deslizamiento) en móvil.
+- DSK-5 Barra de navegación: cambiar/ver escritorio activo, módulos, favoritos, configuración, añadir widget, modo edición. Lateral en escritorio; táctil (barra inferior + gestos de deslizamiento) en móvil. F1-11 no construye este requisito entero. Su corte es D-037: shell con sidebar desde 768 px y barra inferior por debajo, sin menú hamburguesa, sin widget, sin modo edición y sin gestos. El detalle está en `docs/proposals/F1-11-app-shell.md`.
 - DSK-6 Cuadrícula responsive sin solapamientos; tamaños S/M/L/XL con límites por tipo de widget.
 - DSK-7 Modo edición: límites, mover, redimensionar, eliminar, añadir, configurar, salir. Fuera de él los widgets son interactivos y no se mueven.
 - DSK-8 Widgets: añadir, eliminar, mover, redimensionar, duplicar (si aplica), ocultar, configurar, apariencia, restaurar configuración.

@@ -17,9 +17,13 @@ Aquí están las revisiones de código y seguridad de Code Reviewer, para que no
 
 La auditoría de seguridad del 2 nov 2026, hecha sobre `main` en `7dd078b`, está en [AUDITORIA_2026-11-02_CODE_REVIEWER.md](AUDITORIA_2026-11-02_CODE_REVIEWER.md). Ninguna revisión garantiza que la aplicación sea totalmente segura.
 
-## Pendiente (estado a 4 nov 2026)
+## Estado al cierre documental del 9 nov 2026
 
-- **No implementado todavía:** login, sesiones, protección de rutas, permisos, aislamiento de datos entre usuarios y rate limit (F1-04), y CSRF y CSP con nonce (F1-06). Hasta entonces **no se deben meter datos reales**.
+F1-04 y F1-05 están en `main`. F1-06 sigue fuera de `main`, en el PR #50, sin integrar. **No se deben meter datos reales.** El informe de este cierre decía, en su texto, que estaba preparado y no publicado. Esa exportación queda archivada en [`../cierre/2026-11-09/fuentes/CR_PR50_canvas_da6f00ee.txt`](../cierre/2026-11-09/fuentes/CR_PR50_canvas_da6f00ee.txt). No es un comentario ni una review del PR #50, y este directorio no añade un `PR-50`. Los comentarios ya publicados del PR #49 se citan desde [`../cierre/2026-11-09/REGISTRO.md`](../cierre/2026-11-09/REGISTRO.md). `docs/OPERATIONS.md` no se toca aquí; la entrega de DevOps es el [PR #51](https://github.com/iarabaxgroup-dev/my-life-os/pull/51).
+
+## Pendiente (fotografía del 4 nov 2026, conservada)
+
+- **No implementado en aquella fecha:** login, sesiones, protección de rutas, permisos, aislamiento de datos entre usuarios y rate limit (F1-04), y CSRF y CSP con nonce (F1-06). El párrafo describe el 4 nov, no el 9 nov.
 - **F1-04 debe traer:** rate limit en login y registro, la IP en AuditLog, la comprobación de contraseñas filtradas y la traducción del error 23001 a 409.
 - **F1-06** debe fusionarse antes de cualquier PR que muestre contenido de usuarios.
 - **F1-12:** `saveAppearance` tiene que sacar el `userId` de la sesión.

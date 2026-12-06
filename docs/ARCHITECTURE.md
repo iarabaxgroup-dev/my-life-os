@@ -72,7 +72,7 @@ my-life-os/
 ├─ src/
 │  ├─ app/
 │  │  ├─ (auth)/login, register, recover
-│  │  ├─ (app)/layout.tsx        # shell: barra lateral / barra inferior móvil
+│  │  ├─ (app)/layout.tsx        # shell F1-11 (D-037): sidebar ≥768 px, barra inferior por debajo; sin hamburguesa
 │  │  ├─ (app)/desktop/[id]/     # escritorios
 │  │  ├─ (app)/tasks, calendar, habits, goals, finance, knowledge, food, identity, settings, notifications, search
 │  │  └─ api/                    # route handlers REST (v1) → /api/v1/...
@@ -96,6 +96,8 @@ my-life-os/
 └─ docs/ PROJECT_SPEC.md ARCHITECTURE.md DATABASE_SCHEMA.md API_SPEC.md TASKS.md DECISIONS.md TEST_REPORT.md SECURITY_REPORT.md DEPLOYMENT.md CONTRIBUTING.md
 ```
 README.md en la raíz.
+
+F1-11 (D-037) añade solo las páginas placeholder `/inicio`, `/finanzas`, `/escritorios`, `/segundo-cerebro`, `/mas`, `/favoritos` y `/configuracion`. El mapa de carpetas de arriba sigue siendo el de los módulos posteriores. F1-11 no crea esas carpetas de dominio, ni endpoints, ni modelos.
 
 ## 5. Principios de diseño
 1. **Una sola fuente de datos.** Los widgets son vistas: llaman al `service` del módulo (mismas consultas y mutaciones que la página del módulo) y comparten caché de TanStack Query por clave. Completar una tarea en un widget invalida `['tasks']` y se refleja en todas partes.
