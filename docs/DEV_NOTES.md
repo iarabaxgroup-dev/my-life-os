@@ -1,7 +1,9 @@
 # Notas de desarrollo: código a medias y TODOs
 
-Estado a 4 nov 2026 sobre `main` (`7dd078b`), con la actualización del 9 nov 2026 (T-1 fusionado en `bc5a31e`; F1-04 fusionado por squash en `8382abf`; F1-05 fusionado por squash en `862e7e1`; F1-06 en revisión y **no** COMPLETED).
+Estado al cierre documental del 9 nov 2026 sobre `main` (`862e7e1`). T-1 está fusionado en `bc5a31e`. F1-04 está fusionado por squash en `8382abf`. F1-05 está en `main` (squash `862e7e1`) y CR-49-1 sigue en BAJO. La fotografía del 4 nov sobre `7dd078b` queda como antecedente. Este merge incorpora F1-06 desde `main` (`f74c717`, squash del PR #50).
 Formato de los comentarios: `TODO(<tarea>): <qué falta> — ver docs/TASKS.md`.
+
+Las filas de F1-06 describen `main`. No describen el árbol del PR #50.
 
 El 9 nov 2026 se quitó la fila de `tests/integration/register.test.ts` (T-1, issue #32): el test ya no construye el token «incorrecto» con `slice(0, -1) + "A"`. Esa corrección está en `main` (PR #47).
 
@@ -12,19 +14,19 @@ El 9 nov 2026 se quitó la fila de `tests/integration/register.test.ts` (T-1, is
 | `src/app/actions/appearance.ts` | `setAppearance` | Sigue sin leer la sesión y solo guarda cookies, después de `assertActionMutation`. El esquema estricto rechaza `userId`, `spaceId` y `role`. No persiste en BD. `/dev/ui` no está en producción | F1-12; el guardia es F1-06 |
 | `src/server/preferences/appearance.ts` | `saveAppearance`, lectura | Sin llamar todavía desde la acción (`userId` tiene que salir de la sesión) | F1-12 |
 | `src/server/auth/register.ts` | invitaciones | El alta ya guarda la IP y comprueba filtraciones. La invitación sigue en 403 | F1-09 |
-| `src/app/login/page.tsx` | escritorio | Tras entrar no hay app shell al que ir. La página de login sigue siendo pública | F1-11 |
-| `src/middleware.ts` | `middleware` | Edge: sin cookie válida redirige o responde 401. Con forma de token reescribe a la puerta Node. Genera el nonce y no se fía del que mande el cliente. En la segunda pasada de `/acceso-interno` conserva `x-mylifeos-path`; un cliente que llame a la puerta directo todavía puede mandarlo, y la puerta no devuelve datos de cuenta | F1-05 hecho; nonce en F1-06, en revisión |
-| `src/app/acceso-interno/route.ts` | puerta | Node: `readSession`. No es un endpoint de producto y no devuelve datos de cuenta | F1-05 hecho |
-| `src/server/auth/access.ts` | `requireSpaceAccess` | Membresía, rol de la base, 404 o 403. `assertSameSpace` para `space`, `file` y `notification` | F1-05 hecho |
+| `src/app/login/page.tsx` | escritorio | Tras entrar no hay app shell al que ir. D-037 fija el destino en `/inicio` cuando se implemente F1-11. La página de login sigue siendo pública. El TODO se queda hasta esa implementación | F1-11 |
+| `src/middleware.ts` | `middleware` | Edge: sin cookie válida redirige o responde 401. Con forma de token reescribe a la puerta Node. No usa Prisma. Genera el nonce y no se fía del que mande el cliente. En la segunda pasada de `/acceso-interno` conserva `x-mylifeos-path`; un cliente que llame a la puerta directo todavía puede mandarlo, y la puerta no devuelve datos de cuenta | F1-05, en `main`; nonce de F1-06 |
+| `src/app/acceso-interno/route.ts` | puerta | Node: `readSession`. No es un endpoint de producto y no devuelve datos de cuenta | F1-05, en `main` |
+| `src/server/auth/access.ts` | `requireSpaceAccess` | Membresía, rol de la base, 404 o 403. `assertSameSpace` para `space`, `file` y `notification` | F1-05, en `main` |
 | `src/server/auth/account-state.ts` | transiciones | Funciones internas, sin ruta ni script. D-035 acepta ese alcance; la operación de producto queda diferida y no es de F1-08 | D-035 |
 | `prisma/migrations/20261109180000_revoke_sessions_on_account_transition` | trigger | No está en el modelo de Prisma. `migrate diff` de la base ya migrada hacia el esquema sale vacío y no propone borrarlo. No hace falta otra migración | F1-05 |
 | `src/server/db/index.ts` | cabecera | No hay listados de dominio. El conteo del registro NO filtra `deletedAt` (D-031). El 23001 ya lo traduce `toHttpError` | Hecho en lo que existe |
-| `src/server/auth/login.ts` | carrera con la baja | Reutiliza el bloqueo de `createSession`. El 401 genérico no cambia. El Space personal borrado no se audita | F1-05 hecho; CR-49-1 en revisión |
+| `src/server/auth/login.ts` | carrera con la baja | Reutiliza el bloqueo de `createSession`. El 401 genérico no cambia. El Space personal borrado no se audita. CR-49-1 quedó fusionado en `main` (`87bba98`, PR #54) | F1-05, en `main`; CR-49-1 integrado |
 | `src/server/auth/password-policy.ts` | F1-08 | El login no cambia una marca `raw`. Al cambiar la contraseña hay que guardarla como `nfc` (D-033) | F1-08 |
 | `src/server/auth/session.ts` | `readSession` | Sigue revocando si observa una cuenta inactiva (F1-04). No cubre, por sí solo, la transición que nadie lee | Conservado |
-| `src/server/auth/session.ts` | `createSession` | Bloquea la fila y relee `status`/`deletedAt` en la misma transacción. No inserta si la cuenta no admite sesión. CR-49-1 en revisión, no cerrada | CR-49-1 |
+| `src/server/auth/session.ts` | `createSession` | Bloquea la fila y relee `status`/`deletedAt` en la misma transacción. No inserta si la cuenta no admite sesión. CR-49-1 quedó fusionado en `main` (`87bba98`, PR #54) | CR-49-1, integrado |
 | `src/server/auth/account-row.ts` | `lockAccountRow` | Única lectura `FOR UPDATE` de la cuenta para el login, `createSession` y las transiciones internas | CR-49-1 |
 | `prisma/schema.prisma` | `UserPreference.startDesktopId` | Sin FK hasta que exista `Desktop` | Fase 2 |
 | `prisma/schema.prisma` | `AuditLog` | Sigue siendo modificable; falta REVOKE UPDATE/DELETE | F1-16 |
 
-F1-04 está fusionado (`8382abf`). F1-05 está fusionado (`862e7e1`, PR #49) y no se reabre. F1-06 no está COMPLETED. No metáis datos reales hasta cerrar F1-06 con CR y QA. No se borra la rama de T-1 desde aquí: ya está en `main`. La rama de F1-06 es `cursor/f1-06-csrf-csp-6a9c` porque el entorno no acepta `feature/*`; no se reutiliza la del PR #49. **Errata (9 nov 2026):** la proporción del fallo T-1 es 1/16, no 1/64. CR-49-1 (23 nov 2026, en revisión, no cerrada) va en `cursor/cr-49-1-create-session-lock-fc8f`: el entorno impone `cursor/*` y no acepta `fix/cr-49-1-create-session-lock`.
+F1-04 está fusionado (`8382abf`). F1-05 está en `main` (`862e7e1`, PR #49) y no se reabre. F1-06 quedó fusionado en `main` (`f74c717`) el 23 nov 2026, 10:09 (hora de Londres). Este merge incorpora CR-49-1 desde `main` (`87bba98`, squash del PR #54), 23 nov 2026, 10:32 (hora de Londres). No se borra la rama de T-1 desde aquí: ya está en `main`. La rama de F1-05 queda en `2c3b78c`. La de F1-06 es `cursor/f1-06-csrf-csp-6a9c` porque el entorno no acepta `feature/*`; no se reutiliza la del PR #49. La de CR-49-1 es `cursor/cr-49-1-create-session-lock-fc8f` porque el entorno no acepta `fix/cr-49-1-create-session-lock`; se restauró a `d4d004a`. **Errata (9 nov 2026):** la proporción del fallo T-1 es 1/16, no 1/64. F1-11 está en el PR #57, en borrador, con base en `main`.
