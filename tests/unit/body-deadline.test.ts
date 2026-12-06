@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import net, { type AddressInfo } from "node:net";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   declaredLengthRejected,
   enforceBodyDeadline,
@@ -184,17 +184,39 @@ describe("helpers puros", () => {
     expect(declaredLengthRejected({ "content-length": "abc" }, 10)).toBe(true);
   });
 
-  it("sin APP_URL no rechaza por tamaño por adelantado", () => {
-    vi.stubEnv("APP_URL", "");
-    const headers = { "content-length": "99999" };
-    const res = { headersSent: false, writableEnded: false } as never;
+  it("sin APP_URL (no hay criterio D-036 que aplicar) el tamaño decide: 413 por adelantado", () => {
+    const sent: { status?: number; body?: string } = {};
+    const res = {
+      headersSent: false,
+      writableEnded: false,
+      statusCode: 0,
+      setHeader: () => {},
+      end: (body: string) => {
+        sent.status = res.statusCode;
+        sent.body = body;
+      },
+    };
     const req = {
-      headers,
+      headers: { "content-length": "99999" },
       url: "/api/v1/auth/login",
       method: "POST",
       complete: true,
     } as never;
-    expect(enforceBodyDeadline(req, res, { appUrl: "" })).toBe(false);
-    vi.unstubAllEnvs();
+    expect(enforceBodyDeadline(req, res as never, { appUrl: "" })).toBe(true);
+    expect(sent.status).toBe(413);
+  });
+
+  it("política por ruta: una ruta de subida puede fijar su propio tope", () => {
+    const policies = [
+      { match: (p: string) => p === "/api/v1/files", policy: { maxBytes: 5 * 1024 * 1024 } },
+    ];
+    const res = { headersSent: false, writableEnded: false } as never;
+    const upload = {
+      headers: { "content-length": String(2 * 1024 * 1024) },
+      url: "/api/v1/files",
+      method: "POST",
+      complete: true,
+    } as never;
+    expect(enforceBodyDeadline(upload, res, { routePolicies: policies })).toBe(false);
   });
 });

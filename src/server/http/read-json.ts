@@ -1,12 +1,10 @@
 import { PayloadTooLargeError, RequestTimeoutError, ValidationError } from "@/core/errors";
 
-export const DEFAULT_JSON_LIMIT = 16 * 1024;
+import { BODY_READ_TIMEOUT_MS, DEFAULT_JSON_LIMIT } from "./body-limits";
 
-/**
- * Plazo TOTAL para recibir el cuerpo (OBS-1). Un cuerpo JSON de 16 KB llega en milisegundos:
- * 10 s sobra incluso con una red móvil mala y corta a quien se queda esperando (o gotea bytes).
- */
-export const BODY_READ_TIMEOUT_MS = 10_000;
+// Un cuerpo JSON de 16 KB llega en milisegundos: 10 s sobra incluso con una red móvil mala
+// y corta a quien se queda esperando (o gotea bytes).
+export { BODY_READ_TIMEOUT_MS, DEFAULT_JSON_LIMIT };
 
 export interface ReadJsonOptions {
   /** Solo para tests; en producción vale `BODY_READ_TIMEOUT_MS`. */
