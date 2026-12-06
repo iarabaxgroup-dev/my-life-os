@@ -19,13 +19,13 @@ const PW = "fake-e2e-owner-pass-01"; // valor de prueba
 const BREACHED = "fake-breached-pass-01"; // el doble local de e2e-server la marca; no sale a la red
 const headers = { origin: APP, "x-requested-with": "myos" };
 
-// El éxito de «Sesión iniciada» sigue en 5 s. Un fallo no se reintenta.
+// El éxito (llegar a /inicio, F1-11) sigue en 5 s. Un fallo no se reintenta.
 test.describe.configure({ retries: 0 });
 
 /** El botón existe antes de hidratar; se reintenta el click hasta que el POST cierra la sesión. */
 async function cerrarSesion(page: Page) {
   await expect(async () => {
-    if (await page.getByRole("heading", { name: "Sesión iniciada" }).isVisible()) {
+    if (await page.getByRole("heading", { level: 1, name: "Inicio" }).isVisible()) {
       await page.getByRole("button", { name: "Cerrar sesión" }).click();
     }
     await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible({
@@ -104,8 +104,15 @@ test.describe.serial("registro, login y logout (F1-03 y F1-04)", () => {
     await expect(page.getByRole("heading", { name: "Cuenta creada" })).toBeVisible();
     await expect(page.getByText("Hola, Nacho.")).toBeVisible();
     await expect(page.getByText("ya has iniciado sesión")).toBeVisible();
+    // F1-11: la sesión ya creada sigue a /inicio, y el shell muestra el Space guardado.
+    const ir = page.getByRole("link", { name: "Ir a Inicio" });
+    await expect(ir).toHaveAttribute("href", "/inicio");
+    await ir.click();
+    await expect(page).toHaveURL(/\/inicio$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
+    await expect(page.locator("[data-space-name]")).toHaveText("Personal");
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sesión iniciada" })).toBeVisible();
+    await expect(page).toHaveURL(/\/inicio$/);
   });
 
   test("un segundo registro sin invitación da 403 (API y página)", async ({ page, request }) => {
@@ -161,7 +168,9 @@ test.describe.serial("registro, login y logout (F1-03 y F1-04)", () => {
     await page.getByRole("button", { name: "Entrar" }).click();
     const loginRes = await first;
     expect(loginRes.status()).toBe(200);
-    await expect(page.getByRole("heading", { name: "Sesión iniciada" })).toBeVisible();
+    // F1-11: un login con éxito termina siempre en /inicio.
+    await expect(page).toHaveURL(/\/inicio$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
     expect(await page.content()).not.toContain(PW);
     await page.goto("/cuenta");
     await expect(page).toHaveURL(/\/cuenta$/);
@@ -169,7 +178,7 @@ test.describe.serial("registro, login y logout (F1-03 y F1-04)", () => {
     await expect(page.getByText("nacho@example.test")).toHaveCount(0);
     await expect(page.getByText("No encontrado")).toBeVisible();
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: "Sesión iniciada" })).toBeVisible();
+    await expect(page).toHaveURL(/\/inicio$/);
     // Chromium no muestra Set-Cookie al test; la cookie que guarda sí trae los atributos.
     const stored = (await page.context().cookies()).find((c) => c.name === "mlos_session");
     expect(stored?.httpOnly).toBe(true);
@@ -187,7 +196,8 @@ test.describe.serial("registro, login y logout (F1-03 y F1-04)", () => {
     const entrar = page.getByRole("button", { name: "Entrar" });
     await expect(entrar).toBeEnabled();
     await entrar.click();
-    await expect(page.getByRole("heading", { name: "Sesión iniciada" })).toBeVisible();
+    await expect(page).toHaveURL(/\/inicio$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
     const tokenB =
       (await page.context().cookies()).find((c) => c.name === "mlos_session")?.value ?? "";
     expect(tokenB).toMatch(/^[A-Za-z0-9_-]{43}$/);

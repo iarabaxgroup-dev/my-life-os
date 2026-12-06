@@ -37,6 +37,12 @@
 
 **Actualizado:** 23 nov 2026, 10:44 (hora de Londres). El [PR #58](https://github.com/iarabaxgroup-dev/my-life-os/pull/58) ya está en `main` (`67747c5`). El [PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57) sigue en borrador, con QA VALIDADO sobre `a8d29bf` y CR en curso (HEAD `078f473`). Este #53 incorpora `67747c5` y espera el veredicto de integración de CR y QA sobre el SHA final. El [PR #52](https://github.com/iarabaxgroup-dev/my-life-os/pull/52) se cierra y se borra su rama cuando este #53 esté en `main`.
 
+**F1-11 en revisión, no COMPLETED:** 23 nov 2026. Hecho en un clon local propio del ordenador compartido (`/workspace/repos/my-life-os-f111`), con la autorización de Nacho de ese día para trabajar en local, cada agente en su directorio. Rama `feature/f1-11-app-shell` desde `ef2f7dd` (HEAD del PR #50, F1-06); la base del PR fue `cursor/f1-06-csrf-csp-6a9c` hasta que F1-06 entró en `main` (`f74c717`); desde entonces la base es `main`. Spec usada: PR #53 en `a0736aa` (D-037 y los 7 requisitos de CR), leída sin mezclar esa rama. `main` se mete en la rama con commits de merge, sin rebase ni force-push (`f74c717`, F1-06; `87bba98`, CR-49-1; `67747c5`, PR #58, en el merge `ef6ac7b`), y CR y QA verifican el SHA que se vaya a fusionar. Sin datos reales, sin producción, sin endpoints, modelos, migraciones ni acciones nuevas. D-033 no se toca.
+
+**Parada del 23 nov 2026 (10:47, hora de Londres), por orden de Nacho (uso semanal 46,6 %, umbral 40 %):** F1-11 queda en REVIEW, no COMPLETED, y sin fusionar. CR dio APROBADO con observaciones y CI verde en `078f473`, y QA tenía pendiente el delta `a8d29bf..078f473`. El merge de `main` `67747c5` (`ef6ac7b`) se subió a las 10:44, antes de la orden de parada, y no se deshace porque haría falta un force-push. Contra `078f473` solo trae los 3 ficheros del #58; el remerge-diff está vacío y en local lint, tipos, formato, build y Vitest 513/513 pasan. Para fusionar, CR y QA tienen que validar el HEAD final, y la CI debe salir verde en ese mismo SHA. Sigue abierto como seguimiento CR57-1 (BAJO: el 308 de `/inicio/` sale sin CSP ni Cache-Control). No queda trabajo a medias ni ningún `TODO(F1-11)`.
+
+**6 dic 2026:** `main` (`dc0aeaf`, #53) metido en el #57 con merge commit; delta solo docs.
+
 ## 1. Terminado (en `main`)
 | Tarea | Qué | PR |
 |---|---|---|
