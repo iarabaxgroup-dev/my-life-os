@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+const APP = `http://127.0.0.1:${process.env.E2E_APP_PORT ?? 3100}`;
 const ACCENTS = ["indigo", "blue", "violet", "emerald", "rose", "amber"];
 
 async function bg(page: Page) {
@@ -20,8 +21,8 @@ test.describe("design system (F1-10)", () => {
     }) => {
       for (const accent of ACCENTS) {
         await context.addCookies([
-          { name: "mlos-theme", value: theme, url: "http://127.0.0.1:3100" },
-          { name: "mlos-accent", value: accent, url: "http://127.0.0.1:3100" },
+          { name: "mlos-theme", value: theme, url: APP },
+          { name: "mlos-accent", value: accent, url: APP },
         ]);
         await page.goto("/dev/ui");
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
