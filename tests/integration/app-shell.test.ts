@@ -210,12 +210,15 @@ describe("el diff del shell no abre caminos nuevos (requisitos 1, 4 y 6)", () =>
     }
   });
 
-  it("no hay rutas /api nuevas", () => {
+  // F1-11 no añade rutas /api. Desde F1-12 existe `/api/v1/preferences`, que no es del shell:
+  // cualquier otra ruta nueva tiene que decidirse y entrar en esta lista a propósito.
+  it("el shell no añade rutas /api (solo las de auth y la de preferencias de F1-12)", () => {
     const api = files(path.join(root, "app", "api")).map((f) => path.relative(root, f));
     expect(api.sort()).toEqual([
       "app/api/v1/auth/login/route.ts",
       "app/api/v1/auth/logout/route.ts",
       "app/api/v1/auth/register/route.ts",
+      "app/api/v1/preferences/route.ts",
     ]);
   });
 });
