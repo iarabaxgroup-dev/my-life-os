@@ -61,7 +61,7 @@
 
 - `main` está en `de94c34`. En `main` están el #53 (`dc0aeaf`), el #60 (`9d7ae6c`), el #57 (`039562b`), el #62 (`f74ae2e`) y el #59 (`de94c34`). El #52 está cerrado.
 - En cola, sin fusionar: el [PR #63](https://github.com/iarabaxgroup-dev/my-life-os/pull/63) (OBS-1, con CR63-1, CR63-3 y CR63-8); este [PR #61](https://github.com/iarabaxgroup-dev/my-life-os/pull/61) (docs); el [PR #64](https://github.com/iarabaxgroup-dev/my-life-os/pull/64) (OBS-3, arreglo de concurrencia en `ci.yml`); y las Actions #12, #11, #10 y #41, una a una.
-- F1-17 (Liquid Glass) tiene el PR pendiente desde `main`. Se fusionará después de este #61.
+- F1-17 (Liquid Glass) está en curso en local (Senior Developer); su PR se abrirá desde main y se fusionará después del #61.
 
 ## 1. Terminado (en `main`)
 | Tarea | Qué | PR |
@@ -165,7 +165,7 @@
   - #62: fusionado en `main` (`f74ae2e`) por squash desde `cef3051`, el 6 dic 2026 a las 23:55 (hora de Madrid), con CR APROBADO con observaciones, QA VALIDADO y CI verde sobre ese head ([run 47710189421](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/47710189421)). La rama se restauró a `cef3051`.
   - #59, F1-12: fusionado en `main` (`de94c34`) por squash desde `91087aa`, el 7 dic 2026 a las 00:30 (hora de Madrid), con CR APROBADO con observaciones, QA VALIDADO y CI verde sobre ese head ([run 47713706600](https://github.com/iarabaxgroup-dev/my-life-os/actions/runs/47713706600)). La rama se restauró a `91087aa`.
   - En cola, no fusionados: #63 (OBS-1, con CR63-1, CR63-3 y CR63-8), este #61 (docs), #64 (OBS-3, `ci.yml`) y las Actions #12, #11, #10 y #41.
-  - F1-17 tiene el PR pendiente desde `main` y se fusionará después de este #61.
+  - F1-17 está en curso en local (Senior Developer); su PR se abrirá desde main y se fusionará después del #61.
   - #51: sigue abierto, sin decisión de integración.
 - **Issues de hallazgos BAJO (ninguno bloquea):**
   - #21: F1-01 (embedded-postgres en versión beta, D-018). Responsable: DevOps.
@@ -180,7 +180,7 @@
 - **Necesita a Nacho:** quitar `gist` y confirmar 2FA; activar las alertas de Dependabot; autorizar el borrado de ramas fusionadas; decidir los PR que siguen abiertos (#10, #11, #12 y los Dependabot #41 a #46). #4 ya está fusionado y #9 cerrado, según la API de la tarde del 9 nov. Siguen pendientes cómo probar Docker de verdad, el tema por defecto `dark` (NFR-11) y cuándo instalar las librerías de ARCHITECTURE §3. No se deciden en este cierre.
 
 ## 3. Qué falta
-- **Fase 1, pendientes:** F1-07, F1-08, F1-09, F1-13, F1-14, F1-16 y F1-17 (Liquid Glass, D-039, PENDING, depende de F1-11 y F1-12; el PR saldrá desde `main` y se fusionará después de este #61). F1-04, F1-05, F1-06, F1-11 ([PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57), squash `039562b`), F1-12 ([PR #59](https://github.com/iarabaxgroup-dev/my-life-os/pull/59), squash `de94c34`), CR-49-1, el #58, el #53, el #60 y el #62 (squash `f74ae2e`, Next 15.5.29) están en `main` y no se reabren. Los criterios están en `TASKS.md`.
+- **Fase 1, pendientes:** F1-07, F1-08, F1-09, F1-13, F1-14, F1-16 y F1-17 (Liquid Glass, D-039, PENDING, depende de F1-11 y F1-12; en curso en local (Senior Developer); su PR se abrirá desde main y se fusionará después del #61). F1-04, F1-05, F1-06, F1-11 ([PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57), squash `039562b`), F1-12 ([PR #59](https://github.com/iarabaxgroup-dev/my-life-os/pull/59), squash `de94c34`), CR-49-1, el #58, el #53, el #60 y el #62 (squash `f74ae2e`, Next 15.5.29) están en `main` y no se reabren. Los criterios están en `TASKS.md`.
 - **Fase 2:** F2-01 a F2-12.
 - **Fases 3 a 9:** según `PLAN.md`. Se detallan en `TASKS.md` al cerrar la Fase 2.
 
@@ -193,7 +193,7 @@ La parada del 23 nov a las 10:47 (hora de Londres; 11:47, hora de Madrid) por us
 3. Este [PR #61](https://github.com/iarabaxgroup-dev/my-life-os/pull/61) (docs: D-039, F1-17 y estado) mete `main` y no se fusiona sin CR, QA y CI sobre el mismo SHA.
 4. El [PR #64](https://github.com/iarabaxgroup-dev/my-life-os/pull/64) (OBS-3, `ci.yml`: `cancel-in-progress` booleano en eventos `edited`) va después del #61. No está fusionado.
 5. Las Actions van una a una, en este orden: #12, #11, #10 y #41. Cada una mete `main` justo antes de su turno.
-6. F1-17 (Liquid Glass) tiene el PR pendiente desde `main` (`de94c34`) y se fusionará después de este #61.
+6. F1-17 (Liquid Glass) está en curso en local (Senior Developer); su PR se abrirá desde `main` (`de94c34`) y se fusionará después del #61.
 7. No se fusiona nada sin CR APROBADO, QA VALIDADO y CI en verde, los tres sobre el mismo SHA.
 8. DevOps: los issues #24 y #21, el PR #12, las copias diarias desde el worker (F1-14) y el perfil HTTPS para la LAN. CR58-3 y QA58-1 quedan como seguimiento BAJO; `--remerge-diff` se valora más adelante. QA: `TEST_REPORT.md`, actualizar `TEST_STRATEGY` y volver a probar los issues #24, #29 y #30 cuando se arreglen.
 

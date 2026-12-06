@@ -4,7 +4,7 @@
 
 **Fecha de la investigación:** 23 de noviembre de 2026 (Europe/London).
 
-**Alcance de este documento:** la investigación original y la decisión ya aceptada. El texto de las secciones 1 a 10 se conserva como la propuesta que Nacho aprobó. Los campos de preferencia (`appearanceStyle`, `reducedTransparency`) entran en F1-12; la pantalla de Apariencia y los estilos son F1-17, después de F1-11 y F1-12. Este fichero no incluye la demo ni las capturas PNG de la investigación: no forman parte del repositorio.
+**Alcance de este documento:** la investigación original y la decisión ya aceptada. El texto de las secciones 1 a 10 se conserva como la propuesta que Nacho aprobó. Los campos de preferencia (`appearanceStyle`, `reducedTransparency`) entran en F1-12; la pantalla de Apariencia y los estilos son F1-17, después de F1-11 y F1-12. La refracción SVG no forma parte de F1-17 (ver §11). Este fichero no incluye la demo ni las capturas PNG de la investigación: no forman parte del repositorio.
 
 **Nota de registro (6 dic 2026, hora de Madrid):** el clon de aquella investigación se inspeccionó en `origin/main` (`f74c717`). Al registrar esta decisión, `main` ya incluye F1-06, CR-49-1, el #58 y el #53 (`dc0aeaf`). Eso no cambia el contenido de la decisión.
 
@@ -18,7 +18,7 @@ Nacho pide que la app (botones, tarjetas, barras, diálogos, en general la inter
 
 En la web se puede aproximar una parte visible de ese material con CSS (`backdrop-filter: blur() saturate()`, tintes, radios grandes, bordes claros y sombras interiores). La **refracción real** del fondo (el «lensing» que Apple describe) se puede simular con un filtro SVG `feDisplacementMap` referenciado desde `backdrop-filter: url(...)`. Esa refracción, en la práctica, **solo la pinta Chromium**. Safari y Firefox suelen aceptar la sintaxis o el `CSS.supports`, pero las fuentes técnicas coinciden en que no renderizan el desplazamiento. No he podido verificar Safari ni Firefox en esta sesión.
 
-**Recomendación (la más simple, segura y mantenible):** no añadir librerías. Extender el design system de F1-10 con una preferencia `appearanceStyle: standard | liquidGlass` (por defecto `standard`), pintada como `data-appearance-style` en `<html>` igual que el tema, con tokens CSS. El modo Liquid Glass aplica cristal esmerilado, radios tipo iOS y highlights en la **capa de controles y navegación**. La refracción SVG es **mejora progresiva solo donde Chromium la pinte**. Accesibilidad y contraste van primero: tinte suficiente para AA, y apagado del efecto con `prefers-reduced-transparency`, `prefers-contrast: more` y un control propio (necesario porque Safari, el navegador de iPhone, no expone `prefers-reduced-transparency`).
+**Recomendación (la más simple, segura y mantenible):** no añadir librerías. Extender el design system de F1-10 con una preferencia `appearanceStyle: standard | liquidGlass` (por defecto `standard`), pintada como `data-appearance-style` en `<html>` igual que el tema, con tokens CSS. El modo Liquid Glass aplica cristal esmerilado, radios tipo iOS y highlights en la **capa de controles y navegación**. La refracción SVG es **mejora progresiva solo donde Chromium la pinte** *(decisión vigente, §11: queda fuera de F1-17)*. Accesibilidad y contraste van primero: tinte suficiente para AA, y apagado del efecto con `prefers-reduced-transparency`, `prefers-contrast: more` y un control propio (necesario porque Safari, el navegador de iPhone, no expone `prefers-reduced-transparency`).
 
 ---
 
@@ -74,13 +74,15 @@ Capa técnica importante (MDN y Filter Effects Level 2): un elemento con `filter
 
 ## 4. Opción recomendada
 
+El texto de esta sección es el de la propuesta original. La decisión vigente (§11) deja la refracción SVG fuera de F1-17.
+
 **CSS propio sobre el design system actual, sin dependencias npm nuevas.**
 
 1. Preferencia de usuario `appearanceStyle: "standard" | "liquidGlass"`, por defecto **`standard`** (es una opción activable, no un cambio silencioso de toda la app).
 2. Persistencia igual que el tema: cookie httpOnly (p. ej. `mlos-appearance-style`) leída en `src/app/layout.tsx`, atributo `data-appearance-style` en `<html>`. Persistencia en `UserPreference` cuando se haga F1-12 (o en la misma tarea si se adelanta la columna).
 3. Tokens y reglas en `src/app/globals.css` bajo `[data-appearance-style="liquid-glass"]`, sincronizados con `src/ui/tokens.ts` y el test `tests/unit/design-tokens.test.ts`.
 4. Componentes actuales (`Button`, `Card`, `Dialog`, `Input`, `Toast`, y el shell de F1-11) reaccionan al atributo: radios mayores, tinte, `backdrop-filter` con prefijo `-webkit-`, highlights. No hace falta un wrapper React por cada control.
-5. Refracción SVG: un `<svg hidden>` con el filtro en el layout, aplicado en una capa `::after`. Es mejora progresiva. Si el motor no la pinta, queda el cristal esmerilado (ya útil y más cercano a lo que verá Safari en iPhone).
+5. Refracción SVG: un `<svg hidden>` con el filtro en el layout, aplicado en una capa `::after`. En la propuesta original era mejora progresiva; la decisión vigente (§11) la deja fuera de F1-17. Si en una mejora futura el motor no la pinta, queda el cristal esmerilado (ya útil y más cercano a lo que verá Safari en iPhone).
 6. Variante **Regular** para diálogos, tarjetas con texto, sidebar y formularios. Variante **Clear** solo en controles que flotan sobre fondos ricos de F2-06 (barra inferior, pills de navegación), nunca sobre texto largo.
 7. Fallbacks: `@supports not` → superficie opaca `var(--surface)`; `prefers-reduced-transparency: reduce` y `prefers-contrast: more` → superficie casi sólida y sin refracción; interruptor en Ajustes «Reducir transparencia» que fuerce el mismo resultado (cubre Safari).
 8. No animar `backdrop-filter` ni el `scale` del displacement. Animar solo `transform` y `opacity`, y respetar el recorte de movimiento ya presente y el flag `UserPreference.reducedMotion` (F1-12).
@@ -243,7 +245,7 @@ La fila formal, en estado PENDING y con dependencia de F1-11 y F1-12, está en `
 | --- | --- | --- | --- | --- |
 | **F1-17** | Estilo de apariencia Liquid Glass (opción activable) | DEV | F1-10 (hecho), F1-11 (shell a estilar) | Persistencia en BD: coordinar con F1-12. Integración visual plena con fondos: F2-06. |
 
-**Descripción:** Añadir la preferencia `appearanceStyle: standard | liquidGlass` (defecto `standard`). Con Liquid Glass activo, la capa de controles y navegación usa radios tipo iOS, superficies semitransparentes, highlights y `backdrop-filter`; la refracción SVG es mejora progresiva. El modo estándar no cambia el look aceptado en F1-10.
+**Descripción:** Añadir la preferencia `appearanceStyle: standard | liquidGlass` (defecto `standard`). Con Liquid Glass activo, la capa de controles y navegación usa radios tipo iOS, superficies semitransparentes, highlights y `backdrop-filter`. La refracción SVG queda fuera de F1-17 (posible mejora futura solo para Chromium). El modo `standard` no cambia el look aceptado en F1-10: conserva el blur suave (`backdrop-blur-md` en `Card`); solo «Reducir transparencia» lo deja opaco.
 
 **Criterios de aceptación (borrador):**
 
@@ -252,9 +254,9 @@ La fila formal, en estado PENDING y con dependencia de F1-11 y F1-12, está en `
 3. En Liquid Glass: botones en cápsula, tarjetas/diálogos/toasts/inputs y la barra/sidebar de F1-11 tienen radios grandes, tinte y blur; el fondo de prueba se ve a través de ellos. En Estándar, los radios y fondos coinciden con F1-10 (tests visuales o de clase/token).
 4. Contraste AA demostrado con `contrastRatio` sobre los peores fondos de fixture; los 6 acentos siguen cumpliendo AA en ambos estilos y ambos temas.
 5. `prefers-reduced-transparency: reduce`, `prefers-contrast: more` y el interruptor «Reducir transparencia» de la app dejan superficies sólidas, sin blur ni refracción. `prefers-reduced-motion` no añade animaciones nuevas.
-6. En un motor sin `backdrop-filter`, la UI sigue siendo usable (superficie opaca, texto legible). En Chromium, la capa de refracción no rompe el blur si el filtro no se pinta.
-7. e2e (Playwright) en 1440×900 y 390×844, ambos estilos, con un fondo rico de fixture: capturas o asertos de `data-appearance-style` y de la ausencia de refracción cuando aplica el fallback. No se añade dependencia npm de efectos.
-8. Informe breve de rendimiento del scroll de la shell (criterio de la sección 7). Si hay jank visible en móvil, la refracción se desactiva bajo un breakpoint o bajo `prefers-reduced-transparency`, y se documenta.
+6. En un motor sin `backdrop-filter`, la UI sigue siendo usable (superficie opaca, texto legible). F1-17 no implementa la capa de refracción SVG.
+7. e2e (Playwright) en 1440×900 y 390×844, ambos estilos, con un fondo rico de fixture: capturas o asertos de `data-appearance-style`. Se admite `E2E_APP_PORT` (por defecto 3100) y un proyecto `webkit` opcional con `E2E_WEBKIT=1`; sin esas variables la CI no cambia. No se añade dependencia npm de efectos.
+8. Informe breve de rendimiento del scroll de la shell (criterio de la sección 7). Si hay jank visible en móvil, se documenta y se mitiga el `backdrop-filter` (área, intensidad o apagado bajo `prefers-reduced-transparency`).
 9. No se usa Liquid Glass como fondo de página ni en listas largas de contenido. Documentado en DECISIONS (D-039) y en el HANDOFF.
 
 ---
@@ -275,16 +277,16 @@ La fila formal, en estado PENDING y con dependencia de F1-11 y F1-12, está en `
 
 Nacho aceptó D-039 el 23 nov 2026. Las respuestas a las preguntas de la propuesta son estas:
 
-1. Se acepta D-039 con la opción recomendada: CSS propio sobre los tokens de F1-10 y refracción SVG como mejora progresiva solo en Chromium, sin librerías de efectos.
+1. Se acepta D-039 con CSS propio sobre los tokens de F1-10, sin librerías de efectos. La refracción SVG queda fuera de F1-17 (posible mejora futura solo para Chromium).
 2. El valor por defecto es `standard`. Liquid Glass es una opción activable.
 3. El alcance es la capa de controles y navegación, más tarjetas, diálogos y toasts con material Regular. No se aplica como fondo de página ni a listas largas de contenido.
-4. En Safari y Firefox se ve el cristal esmerilado sin el doblado del fondo. La refracción queda como mejora progresiva en Chrome, Edge y otros Chromium.
+4. F1-17 no incluye la refracción SVG. El cristal esmerilado (blur y tinte) es lo que se entrega en todos los motores. Una refracción futura, si se acepta, sería solo para Chromium.
 5. El interruptor «Reducir transparencia» (`reducedTransparency`, booleano, `false` por defecto) entra en F1-12, junto con `appearanceStyle`. F1-17 pinta esas preferencias (atributos en `<html>`) y aplica los estilos.
 6. La maqueta original y sus capturas no se incluyen en el repositorio. La implementación visible llega con F1-17, después de F1-11 y F1-12.
 
 Hasta que F1-17 esté fusionada, el estilo Liquid Glass no está implementado en la app.
 
-**Precisión (6 dic 2026, 23:31, hora de Madrid):** la refracción SVG queda fuera de F1-17; es una posible mejora futura, solo para Chromium. Contraste: en F2-06 (fotos de fondo) las tarjetas sobre foto usan el tinte Strong y el AA se verifica con `src/ui/contrast.ts` (criterio obligatorio).
+**Precisión (6 dic 2026, 23:31, hora de Madrid; actualizada el 7 dic 2026, 01:00, hora de Madrid):** la refracción SVG queda fuera de F1-17; es una posible mejora futura, solo para Chromium. El estilo `standard` conserva el blur suave de F1-10 (`backdrop-blur-md` en `Card`); solo «Reducir transparencia» lo deja opaco. Contraste: en F2-06 (fotos de fondo) las tarjetas sobre foto usan el tinte Strong y el AA se verifica con `src/ui/contrast.ts` (criterio obligatorio). En F1-17 se admite `E2E_APP_PORT` (por defecto 3100) y un proyecto `webkit` opcional con `E2E_WEBKIT=1`; sin esas variables la CI no cambia.
 
 ## 12. Demo de la investigación (no forma parte del repositorio)
 
