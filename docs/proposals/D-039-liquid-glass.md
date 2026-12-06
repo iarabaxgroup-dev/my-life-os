@@ -284,6 +284,8 @@ Nacho aceptó D-039 el 23 nov 2026. Las respuestas a las preguntas de la propues
 
 Hasta que F1-17 esté fusionada, el estilo Liquid Glass no está implementado en la app.
 
+**Precisión (6 dic 2026, 23:31, hora de Madrid):** la refracción SVG queda fuera de F1-17; es una posible mejora futura, solo para Chromium. Contraste: en F2-06 (fotos de fondo) las tarjetas sobre foto usan el tinte Strong y el AA se verifica con `src/ui/contrast.ts` (criterio obligatorio).
+
 ## 12. Demo de la investigación (no forma parte del repositorio)
 
 La investigación del 23 nov 2026 produjo una demostración autónoma (`demo.html`), un guion de captura y cuatro PNG (escritorio y móvil, ambos estilos, tema oscuro). Esos ficheros se quedaron fuera del repo, en el entorno de trabajo de aquella investigación, y **no se copian ni se publican aquí**.
