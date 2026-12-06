@@ -15,6 +15,13 @@ export const THEME_COOKIE = "mlos-theme";
 export const ACCENT_COOKIE = "mlos-accent";
 /** D-039. Caché del estilo para pintarlo en servidor; la fuente con sesión es la BD (F1-12). */
 export const APPEARANCE_STYLE_COOKIE = "mlos-appearance-style";
+/** D-039. Caché de «Reducir transparencia» (`1` activo); la fuente con sesión es la BD. */
+export const REDUCED_TRANSPARENCY_COOKIE = "mlos-reduced-transparency";
+
+/** Valor de la cookie → booleano. Cualquier cosa distinta de `1` es `false`. */
+export function parseReducedTransparency(raw: unknown): boolean {
+  return raw === "1";
+}
 
 export interface Appearance {
   theme: ThemePreference;

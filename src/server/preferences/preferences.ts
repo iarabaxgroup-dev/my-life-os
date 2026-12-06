@@ -46,6 +46,7 @@ export const preferencesPatchSchema = z
     timezone: timezoneSchema,
     maxDesktops: z.number().int().min(MIN_DESKTOPS).max(MAX_DESKTOPS),
     reducedMotion: z.boolean(),
+    reducedTransparency: z.boolean(),
   })
   .partial()
   .strict()
@@ -57,6 +58,7 @@ export interface Preferences extends Appearance {
   timezone: string;
   maxDesktops: number;
   reducedMotion: boolean;
+  reducedTransparency: boolean;
 }
 
 /** `userId` DEBE salir de la sesión verificada en servidor, nunca del input. */
@@ -90,6 +92,7 @@ type Row = {
   timezone: string;
   maxDesktops: number;
   reducedMotion: boolean;
+  reducedTransparency: boolean;
 } | null;
 
 function toPreferences(row: Row): Preferences {
@@ -100,6 +103,7 @@ function toPreferences(row: Row): Preferences {
     timezone: row && isIanaTimeZone(row.timezone) ? row.timezone : DEFAULT_TIMEZONE,
     maxDesktops: row?.maxDesktops ?? DEFAULT_MAX_DESKTOPS,
     reducedMotion: row?.reducedMotion ?? false,
+    reducedTransparency: row?.reducedTransparency ?? false,
   };
 }
 

@@ -42,6 +42,7 @@ const DEFAULTS = {
   timezone: "Europe/Madrid",
   maxDesktops: 3,
   reducedMotion: false,
+  reducedTransparency: false,
 };
 
 describe("servicio de preferencias (F1-12)", () => {
@@ -59,12 +60,14 @@ describe("servicio de preferencias (F1-12)", () => {
       accent: "rose",
       appearanceStyle: "liquidGlass",
       reducedMotion: true,
+      reducedTransparency: true,
     });
     expect(p).toEqual({
       ...DEFAULTS,
       accent: "rose",
       appearanceStyle: "liquidGlass",
       reducedMotion: true,
+      reducedTransparency: true,
       maxDesktops: 7,
       timezone: "UTC",
     });
@@ -72,6 +75,7 @@ describe("servicio de preferencias (F1-12)", () => {
     expect(row).toMatchObject({
       accentColor: "rose",
       appearanceStyle: "liquidGlass",
+      reducedTransparency: true,
       maxDesktops: 7,
     });
   });
@@ -163,16 +167,30 @@ describe("/api/v1/preferences (F1-12)", () => {
     expect(await r1.json()).toEqual({ preferences: DEFAULTS });
 
     const r2 = await PATCH(
-      patch({ theme: "light", appearanceStyle: "liquidGlass", maxDesktops: 6 }, cookie),
+      patch(
+        {
+          theme: "light",
+          appearanceStyle: "liquidGlass",
+          maxDesktops: 6,
+          reducedTransparency: true,
+        },
+        cookie,
+      ),
     );
     expect(r2.status).toBe(200);
     expect(r2.headers.get("cache-control")).toBe("no-store");
     const setCookie = r2.headers.getSetCookie().join("\n");
     expect(setCookie).toMatch(/mlos-theme=light/);
     expect(setCookie).toMatch(/mlos-appearance-style=liquidGlass/);
+    expect(setCookie).toMatch(/mlos-reduced-transparency=1/);
     expect(setCookie).toMatch(/HttpOnly/i);
     const row = await prisma.userPreference.findUniqueOrThrow({ where: { userId: u.id } });
-    expect(row).toMatchObject({ theme: "light", appearanceStyle: "liquidGlass", maxDesktops: 6 });
+    expect(row).toMatchObject({
+      theme: "light",
+      appearanceStyle: "liquidGlass",
+      maxDesktops: 6,
+      reducedTransparency: true,
+    });
   });
 
   it("PATCH no permite elegir otro usuario ni valores fuera de rango", async () => {

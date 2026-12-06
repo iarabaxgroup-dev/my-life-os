@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import {
   ACCENT_COOKIE,
   APPEARANCE_STYLE_COOKIE,
+  REDUCED_TRANSPARENCY_COOKIE,
+  parseReducedTransparency,
   THEME_COOKIE,
   parseAppearance,
 } from "@/ui/appearance";
@@ -36,6 +38,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       data-theme={theme}
       data-accent={accent}
       data-appearance-style={appearanceStyleAttr(appearanceStyle)}
+      data-reduced-transparency={
+        parseReducedTransparency(jar.get(REDUCED_TRANSPARENCY_COOKIE)?.value) ? "true" : "false"
+      }
     >
       <body className="min-h-screen bg-bg text-fg antialiased">
         <ToastProvider>{children}</ToastProvider>

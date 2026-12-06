@@ -181,6 +181,8 @@ model UserPreference {
   // CHECK (maxDesktops BETWEEN 1 AND 10) añadido en SQL de la migración.
   maxDesktops          Int      @default(3)
   reducedMotion        Boolean  @default(false)
+  /// D-039: interruptor «Reducir transparencia» (Safari no expone prefers-reduced-transparency).
+  reducedTransparency  Boolean  @default(false)
   notificationSettings Json     @default("{}")
   createdAt            DateTime @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime @updatedAt @db.Timestamptz(3)

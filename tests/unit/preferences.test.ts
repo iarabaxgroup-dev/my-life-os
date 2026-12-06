@@ -5,6 +5,7 @@ import { isIanaTimeZone, validatePreferencesPatch } from "@/server/preferences/p
 import { edgeDecision } from "@/server/auth/route-policy";
 import { isGuardedApiMutation } from "@/server/http/mutation-guard";
 import { APPEARANCE_STYLES, appearanceStyleAttr } from "@/ui/tokens";
+import { parseReducedTransparency } from "@/ui/appearance";
 
 const TOKEN = "a".repeat(43);
 
@@ -34,8 +35,13 @@ describe("preferencias (F1-12)", () => {
         timezone: "Europe/Madrid",
         maxDesktops: 5,
         reducedMotion: true,
+        reducedTransparency: true,
       }),
-    ).toMatchObject({ appearanceStyle: "liquidGlass", reducedMotion: true });
+    ).toMatchObject({
+      appearanceStyle: "liquidGlass",
+      reducedMotion: true,
+      reducedTransparency: true,
+    });
   });
 
   it.each([
@@ -58,6 +64,8 @@ describe("preferencias (F1-12)", () => {
     { timezone: "europe/madrid" },
     { timezone: "x".repeat(65) },
     { reducedMotion: "true" },
+    { reducedTransparency: "true" },
+    { reducedTransparency: 1 },
     { userId: "user-ajeno" },
     { theme: "dark", spaceId: "space-ajeno" },
     { startDesktopId: "00000000-0000-0000-0000-000000000000" },
@@ -107,5 +115,11 @@ describe("preferencias (F1-12)", () => {
     }
     expect(isGuardedApiMutation("/api/v1/preferences", "PATCH")).toBe(true);
     expect(isGuardedApiMutation("/api/v1/preferences", "GET")).toBe(false);
+  });
+
+  it("la cookie de «Reducir transparencia» solo activa con `1` (D-039)", () => {
+    expect(parseReducedTransparency("1")).toBe(true);
+    for (const raw of ["0", "true", "", undefined, 1])
+      expect(parseReducedTransparency(raw)).toBe(false);
   });
 });

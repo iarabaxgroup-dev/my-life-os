@@ -6,8 +6,8 @@ import { attachSessionCookie, sealAuthResponse } from "@/server/auth/http-cookie
 import { loginUser } from "@/server/auth/login";
 import { sanitizeUserAgent } from "@/server/auth/session";
 import { prisma } from "@/server/db";
-import { loadAppearance } from "@/server/preferences/appearance";
 import { writeAppearanceCookies } from "@/server/preferences/appearance-cookies";
+import { loadPreferences } from "@/server/preferences/preferences";
 import { clientIpFrom } from "@/server/http/request-ip";
 import { readJsonBody } from "@/server/http/read-json";
 import { assertApiMutation } from "@/server/http/same-origin";
@@ -38,7 +38,10 @@ export async function POST(req: Request): Promise<NextResponse> {
     // F1-12: la BD manda; las cookies de apariencia se rehacen al entrar. Si esa lectura
     // falla, el login sigue (las cookies son solo caché para pintar).
     try {
-      writeAppearanceCookies(res.cookies, await loadAppearance(prisma, { userId: result.user.id }));
+      writeAppearanceCookies(
+        res.cookies,
+        await loadPreferences(prisma, { userId: result.user.id }),
+      );
     } catch (err) {
       logger.error("auth.login.appearance_sync_failed", { error: (err as Error)?.name });
     }
