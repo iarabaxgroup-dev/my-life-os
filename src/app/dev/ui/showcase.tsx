@@ -2,14 +2,29 @@
 
 import { useState } from "react";
 import { Button, Dialog, Input, ThemeSwitcher, useToast } from "@/ui/components";
-import type { AccentName, ThemePreference } from "@/ui/tokens";
+import type { AccentName, AppearanceStyle, ThemePreference } from "@/ui/tokens";
 
-export function Showcase({ theme, accent }: { theme: ThemePreference; accent: AccentName }) {
+export function Showcase({
+  theme,
+  accent,
+  appearanceStyle,
+  reducedTransparency,
+}: {
+  theme: ThemePreference;
+  accent: AccentName;
+  appearanceStyle: AppearanceStyle;
+  reducedTransparency: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
   return (
     <div className="flex flex-col gap-6">
-      <ThemeSwitcher theme={theme} accent={accent} />
+      <ThemeSwitcher
+        theme={theme}
+        accent={accent}
+        appearanceStyle={appearanceStyle}
+        reducedTransparency={reducedTransparency}
+      />
       <div className="flex flex-wrap gap-2">
         <Button>Primario</Button>
         <Button variant="secondary">Secundario</Button>

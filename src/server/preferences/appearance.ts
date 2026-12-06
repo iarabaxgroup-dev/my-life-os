@@ -27,15 +27,32 @@ function pickAppearance(p: Appearance): Appearance {
   return { theme: p.theme, accent: p.accent, appearanceStyle: p.appearanceStyle };
 }
 
-/** Persiste tema, CLAVE del acento y, si viene, el estilo en `UserPreference` (F1-12). */
+/** Apariencia guardada; `reducedTransparency` solo está si quien llamó lo envió (F1-17). */
+export type SavedAppearance = Appearance & { reducedTransparency?: boolean };
+
+/**
+ * Persiste tema, CLAVE del acento y, si vienen, el estilo y «Reducir transparencia» en
+ * `UserPreference` (F1-12, F1-17). Lo que no viene no se toca.
+ */
 export async function saveAppearance(
   db: PrismaClient,
   ctx: AppearanceContext,
   input: unknown,
-): Promise<Appearance> {
+): Promise<SavedAppearance> {
   const a = validateAppearance(input);
-  const patch = a.appearanceStyle === undefined ? { theme: a.theme, accent: a.accent } : a;
-  return pickAppearance(await updatePreferences(db, ctx, patch));
+  const patch = {
+    theme: a.theme,
+    accent: a.accent,
+    ...(a.appearanceStyle === undefined ? {} : { appearanceStyle: a.appearanceStyle }),
+    ...(a.reducedTransparency === undefined ? {} : { reducedTransparency: a.reducedTransparency }),
+  };
+  const saved = await updatePreferences(db, ctx, patch);
+  return {
+    ...pickAppearance(saved),
+    ...(a.reducedTransparency === undefined
+      ? {}
+      : { reducedTransparency: saved.reducedTransparency }),
+  };
 }
 
 /** Lee la apariencia guardada; valores desconocidos caen a los por defecto. */

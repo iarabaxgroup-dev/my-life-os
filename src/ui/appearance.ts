@@ -44,6 +44,8 @@ export const appearanceSchema = z
     theme: themeSchema,
     accent: accentSchema,
     appearanceStyle: appearanceStyleSchema.optional(),
+    /** «Reducir transparencia» (D-039). Opcional por la misma razón que el estilo. */
+    reducedTransparency: z.boolean().optional(),
   })
   .strict();
 export type AppearanceInput = z.infer<typeof appearanceSchema>;
