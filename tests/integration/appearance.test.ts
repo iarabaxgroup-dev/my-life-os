@@ -26,10 +26,15 @@ describe("persistencia de la apariencia en BD (F1-10)", () => {
   it("guarda la CLAVE del acento y rechaza valores no válidos sin tocar la BD", async () => {
     const u = await user("tema@test.local");
     const ctx = { userId: u.id };
-    expect(await loadAppearance(prisma, ctx)).toEqual({ theme: "system", accent: "indigo" });
+    const std = { appearanceStyle: "standard" };
+    expect(await loadAppearance(prisma, ctx)).toEqual({
+      theme: "system",
+      accent: "indigo",
+      ...std,
+    });
 
     await saveAppearance(prisma, ctx, { theme: "dark", accent: "emerald" });
-    expect(await loadAppearance(prisma, ctx)).toEqual({ theme: "dark", accent: "emerald" });
+    expect(await loadAppearance(prisma, ctx)).toEqual({ theme: "dark", accent: "emerald", ...std });
     const row = await prisma.userPreference.findUniqueOrThrow({ where: { userId: u.id } });
     expect(row).toMatchObject({ theme: "dark", accentColor: "emerald" });
 
@@ -40,7 +45,7 @@ describe("persistencia de la apariencia en BD (F1-10)", () => {
     ]) {
       await expect(saveAppearance(prisma, ctx, bad)).rejects.toBeInstanceOf(ValidationError);
     }
-    expect(await loadAppearance(prisma, ctx)).toEqual({ theme: "dark", accent: "emerald" });
+    expect(await loadAppearance(prisma, ctx)).toEqual({ theme: "dark", accent: "emerald", ...std });
   });
 
   it("el default de BD es 'indigo'", async () => {
