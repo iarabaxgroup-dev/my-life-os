@@ -51,7 +51,7 @@ export async function PATCH(req: Request): Promise<NextResponse> {
     const body = await readJsonBody(req);
     const preferences = await updatePreferences(prisma, { userId }, body);
     const res = NextResponse.json({ preferences });
-    writeAppearanceCookies(res.cookies, preferences);
+    writeAppearanceCookies(res.cookies, preferences, getEnv().APP_URL);
     return seal(res);
   } catch (err) {
     return fail(err, "preferences.update.failed");

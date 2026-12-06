@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ValidationError, toHttpError } from "@/core/errors";
 import { validateAppearance } from "@/server/preferences/appearance";
+import {
+  APPEARANCE_COOKIE_NAMES,
+  appearanceCookieOptions,
+  clearAppearanceCookies,
+  writeAppearanceCookies,
+} from "@/server/preferences/appearance-cookies";
 import { accentSchema, parseAppearance, themeSchema } from "@/ui/appearance";
 import { ACCENTS, ACCENT_KEYS } from "@/ui/tokens";
 
@@ -70,5 +76,66 @@ describe("apariencia", () => {
     expect(JSON.stringify(http.body)).not.toContain("#123456");
     expect(JSON.stringify(http.body)).not.toContain("user-ajeno");
     expect(JSON.stringify(http.body)).not.toContain("space-ajeno");
+  });
+});
+
+describe("cookies de apariencia (CR59-2, CR59-3)", () => {
+  it("Secure solo cuando APP_URL es https", () => {
+    expect(appearanceCookieOptions("https://app.example").secure).toBe(true);
+    expect(appearanceCookieOptions("http://127.0.0.1:3000").secure).toBe(false);
+    expect(appearanceCookieOptions("http://127.0.0.1:3000").httpOnly).toBe(true);
+    expect(appearanceCookieOptions("https://app.example").sameSite).toBe("lax");
+    expect(appearanceCookieOptions("https://app.example").path).toBe("/");
+  });
+
+  it("escribe Secure en https y no en http; el logout caduca las 4", () => {
+    const httpsJar: {
+      name: string;
+      value: string;
+      options: ReturnType<typeof appearanceCookieOptions>;
+    }[] = [];
+    writeAppearanceCookies(
+      {
+        set(name, value, options) {
+          httpsJar.push({ name, value, options });
+        },
+      },
+      {
+        theme: "dark",
+        accent: "indigo",
+        appearanceStyle: "standard",
+        reducedTransparency: true,
+      },
+      "https://app.example",
+    );
+    expect(httpsJar).toHaveLength(4);
+    expect(httpsJar.every((c) => c.options.secure && c.options.httpOnly)).toBe(true);
+
+    const httpJar: typeof httpsJar = [];
+    writeAppearanceCookies(
+      {
+        set(name, value, options) {
+          httpJar.push({ name, value, options });
+        },
+      },
+      { theme: "light", accent: "rose", appearanceStyle: "liquidGlass" },
+      "http://127.0.0.1:3000",
+    );
+    expect(httpJar).toHaveLength(3);
+    expect(httpJar.every((c) => c.options.secure === false)).toBe(true);
+
+    const cleared: typeof httpsJar = [];
+    clearAppearanceCookies(
+      {
+        set(name, value, options) {
+          cleared.push({ name, value, options });
+        },
+      },
+      "https://app.example",
+    );
+    expect(cleared.map((c) => c.name)).toEqual([...APPEARANCE_COOKIE_NAMES]);
+    expect(cleared.every((c) => c.value === "" && c.options.maxAge === 0 && c.options.secure)).toBe(
+      true,
+    );
   });
 });

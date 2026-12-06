@@ -184,6 +184,7 @@ describe("/api/v1/preferences (F1-12)", () => {
     expect(setCookie).toMatch(/mlos-appearance-style=liquidGlass/);
     expect(setCookie).toMatch(/mlos-reduced-transparency=1/);
     expect(setCookie).toMatch(/HttpOnly/i);
+    expect(setCookie).not.toMatch(/Secure/i);
     const row = await prisma.userPreference.findUniqueOrThrow({ where: { userId: u.id } });
     expect(row).toMatchObject({
       theme: "light",

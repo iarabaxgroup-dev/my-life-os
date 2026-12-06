@@ -41,6 +41,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       writeAppearanceCookies(
         res.cookies,
         await loadPreferences(prisma, { userId: result.user.id }),
+        env.APP_URL,
       );
     } catch (err) {
       logger.error("auth.login.appearance_sync_failed", { error: (err as Error)?.name });
