@@ -40,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <div
                 key={t.id}
                 className={cn(
-                  "pointer-events-auto flex items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-sm text-fg shadow-lg",
+                  "glass-surface glass-strong glass-toast pointer-events-auto flex items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-sm text-fg shadow-lg",
                   t.tone === "error"
                     ? "border-danger"
                     : t.tone === "success"
@@ -67,7 +67,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <div
                 key={t.id}
                 className={cn(
-                  "pointer-events-auto flex items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-sm text-fg shadow-lg",
+                  "glass-surface glass-strong glass-toast pointer-events-auto flex items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-sm text-fg shadow-lg",
                   t.tone === "error"
                     ? "border-danger"
                     : t.tone === "success"

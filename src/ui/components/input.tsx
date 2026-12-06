@@ -27,7 +27,7 @@ export function Input({ label, hint, error, id, className, ...props }: InputProp
         aria-invalid={error ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
         className={cn(
-          "min-h-10 rounded-lg border border-border bg-surface px-3 text-fg placeholder:text-muted",
+          "glass-surface glass-strong glass-input min-h-10 rounded-lg border border-border bg-surface px-3 text-fg placeholder:text-muted",
           focusRing,
           error && "border-danger",
           className,

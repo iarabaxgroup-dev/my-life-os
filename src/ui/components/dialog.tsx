@@ -33,7 +33,7 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
       onClose={onClose}
-      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-border bg-surface p-6 text-fg shadow-2xl backdrop:bg-black/60"
+      className="glass-surface glass-strong glass-dialog m-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-border bg-surface p-6 text-fg shadow-2xl backdrop:bg-black/60"
     >
       <h2 id={titleId} className="text-lg font-semibold">
         {title}
