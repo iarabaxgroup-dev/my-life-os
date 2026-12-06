@@ -15,6 +15,27 @@ const PUBLIC_API = new Set(["/api/v1/auth/login", "/api/v1/auth/register", "/api
  */
 export const PRIVATE_API: ReadonlySet<string> = new Set(["/api/v1/preferences"]);
 
+/**
+ * Páginas del app shell (F1-11, D-037). Son privadas: no están en `PUBLIC_PAGES`.
+ * La comparación es exacta y distingue mayúsculas; `/Inicio`, `/inicio/..` o
+ * `/%69nicio` no son estas rutas y siguen el camino privado normal (puerta Node).
+ */
+export const SHELL_PAGES: ReadonlySet<string> = new Set([
+  "/inicio",
+  "/finanzas",
+  "/escritorios",
+  "/segundo-cerebro",
+  "/mas",
+  "/favoritos",
+  "/configuracion",
+]);
+
+/** Las páginas del shell son personales: ninguna caché compartida las guarda (requisito 3 de CR). */
+export const SHELL_CACHE_CONTROL = "private, no-store";
+
+/** Destino fijo tras el login y el registro (D-037, requisito 4 de CR). Sin `next` ni `returnTo`. */
+export const POST_LOGIN_PATH = "/inicio";
+
 /** Puerta Node. No es un endpoint de producto: no devuelve datos de cuenta. */
 export const ACCESS_GATE_PATH = "/acceso-interno";
 
@@ -24,6 +45,7 @@ export type EdgeDecision =
   | { kind: "next" }
   | { kind: "deny"; surface: RouteSurface }
   | { kind: "api"; pathname: string }
+  | { kind: "shell"; pathname: string }
   | { kind: "verify"; surface: RouteSurface; pathname: string };
 
 export function normalizePath(pathname: string): string {
@@ -40,6 +62,9 @@ export function pathSurface(pathname: string): RouteSurface {
  * `deny`: privada y el token ni siquiera tiene forma de cookie de sesión.
  * `verify`: la forma es válida; Node tiene que leer la fila.
  * `api`: API privada de `PRIVATE_API` con token de forma válida; su handler lee la sesión.
+ * `shell`: página del app shell con token de forma válida. Pasa a la página, cuyo
+ * layout llama a `readSession` (la misma comprobación de la puerta, D-034) antes de
+ * pintar nada; sin sesión vigente redirige a `/login`.
  */
 export function edgeDecision(pathname: string, token: string | null): EdgeDecision {
   const path = normalizePath(pathname);
@@ -55,5 +80,6 @@ export function edgeDecision(pathname: string, token: string | null): EdgeDecisi
   const surface = path.startsWith("/api/") ? "api" : "page";
   if (!token || !isSessionToken(token)) return { kind: "deny", surface };
   if (PRIVATE_API.has(path)) return { kind: "api", pathname: path };
+  if (SHELL_PAGES.has(path)) return { kind: "shell", pathname: path };
   return { kind: "verify", surface, pathname: path.slice(0, 512) };
 }

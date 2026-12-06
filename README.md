@@ -4,12 +4,13 @@
 
 Sistema operativo personal: escritorios personalizables con widgets y módulos de organización, finanzas, segundo cerebro, alimentación e identidad digital. Funciona 100 % en local y a coste cero.
 
-## Estado (4 nov 2026)
+## Estado (23 nov 2026, 10:44, hora de Londres)
 
-Fase 1 (fundamentos) en curso. Terminado y en `main`: esquema de base de datos, configuración y logger, registro del primer usuario con `SETUP_TOKEN`, sistema de diseño y copias de seguridad cifradas. **Todavía no hay login ni sesiones (F1-04): no uses la app con datos reales ni la abras a la red local.**
+Fase 1 en curso. Nacho ordenó reanudar a tope a las 09:33 (hora de Londres), hasta el reinicio del límite semanal de uso. En `main` están el registro, el login y las sesiones (F1-04), la protección de rutas (F1-05), el arreglo de CI del [PR #55](https://github.com/iarabaxgroup-dev/my-life-os/pull/55) (gitleaks por alcance y override de `effect`, D-038; squash `b490e57` desde `6843cac`), F1-06 (CSRF común y CSP con nonce, D-036; squash `f74c717` desde `d7fe67e`), CR-49-1 (squash `87bba98` desde `d4d004a`) y el [PR #58](https://github.com/iarabaxgroup-dev/my-life-os/pull/58). El #58 se fusionó a las 10:43 (hora de Londres) por squash `67747c5` desde `ca08682`, con CR APROBADO con observaciones, QA VALIDADO y CI en verde sobre ese head; la rama se restauró a `ca08682`. Trae gitleaks con `-m`, `types` con `edited`, rango vacío que hace fallar el job, CI en PR apilados y push solo sobre el historial de `main`. Quedan como seguimiento BAJO CR58-3 (aceptado por PM como fail-closed; `--remerge-diff` a valorar más adelante) y QA58-1. F1-11 está en el [PR #57](https://github.com/iarabaxgroup-dev/my-life-os/pull/57) (borrador; QA VALIDADO sobre `a8d29bf`, CR en curso; HEAD `078f473`). Sigue sin haber autorización de Nacho para datos reales, producción ni acceso desde la red local. La entrega de operaciones de DevOps sigue en el [PR #51](https://github.com/iarabaxgroup-dev/my-life-os/pull/51), con decisión pendiente. El PR #52 sigue abierto; se cerrará y se borrará su rama cuando este cierre (PR #53) esté en `main`.
 
-- Estado detallado y cómo retomar: [`docs/HANDOFF.md`](docs/HANDOFF.md)
-- Auditoría completa del 2 nov 2026: [`docs/AUDIT_2026-11-02.md`](docs/AUDIT_2026-11-02.md)
+- Estado, reanudación y cómo queda el trabajo: [`docs/HANDOFF.md`](docs/HANDOFF.md)
+- Registro de este cierre, fuentes y SHA: [`docs/cierre/2026-11-09/REGISTRO.md`](docs/cierre/2026-11-09/REGISTRO.md)
+- Auditoría del 2 nov 2026, histórica: [`docs/AUDIT_2026-11-02.md`](docs/AUDIT_2026-11-02.md)
 - Tareas: [`docs/TASKS.md`](docs/TASKS.md) · Decisiones: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 
 ## Stack
