@@ -1,6 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, generateNonce, HSTS_VALUE, baseSecurityHeaders } from "@/core/security-headers";
-import { ACCESS_GATE_PATH, edgeDecision, normalizePath } from "@/server/auth/route-policy";
+import {
+  ACCESS_GATE_PATH,
+  SHELL_CACHE_CONTROL,
+  edgeDecision,
+  normalizePath,
+} from "@/server/auth/route-policy";
 import { denyUnauthenticated } from "@/server/auth/route-guard";
 import { sessionTokenFromRequest } from "@/server/auth/session-cookie";
 import {
@@ -107,6 +112,15 @@ export function middleware(req: NextRequest) {
     url.pathname = ACCESS_GATE_PATH;
     url.search = "";
     const res = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+    applyDocumentHeaders(res.headers, csp, https);
+    return res;
+  }
+
+  if (decision.kind === "shell") {
+    // F1-11: la página del shell lleva el nombre de la cuenta y un nonce por respuesta.
+    // Nunca se sirve como HTML compartido. La sesión la comprueba el layout con readSession.
+    const res = NextResponse.next({ request: { headers: requestHeaders } });
+    res.headers.set("Cache-Control", SHELL_CACHE_CONTROL);
     applyDocumentHeaders(res.headers, csp, https);
     return res;
   }
