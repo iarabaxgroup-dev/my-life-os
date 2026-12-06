@@ -247,6 +247,18 @@ describe("login, logout y sesión (F1-04)", () => {
     );
     expect(gone.status).toBe(204);
     expect(cookieOf(gone).header.toLowerCase()).toContain("max-age=0");
+    const cleared = cookieOf(gone).header;
+    for (const name of [
+      "mlos-theme",
+      "mlos-accent",
+      "mlos-appearance-style",
+      "mlos-reduced-transparency",
+    ] as const) {
+      const line = cleared.split("\n").find((row) => row.startsWith(`${name}=`)) ?? "";
+      expect(line.startsWith(`${name}=`)).toBe(true);
+      expect(line.toLowerCase()).toContain("max-age=0");
+      expect(line).toContain("Secure");
+    }
     expect(await readSession(prisma, first.token)).toBeNull();
     expect(
       await prisma.session.findUnique({ where: { tokenHash: hashSessionToken(first.token) } }),
