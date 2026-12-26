@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { newPrisma, seedAccount, type SeededAccount } from "../helpers/e2e-shell-seed";
 
 /**
  * Liquid Glass (D-039, F1-17) en `/dev/ui`. Comprueba estilos calculados, no capturas, para que
@@ -236,4 +237,113 @@ test.describe("Liquid Glass (F1-17)", () => {
     await page.keyboard.press("Escape");
     expect(problems).toEqual([]);
   });
+});
+
+test.describe("Liquid Glass en /configuracion y app shell (F1-17)", () => {
+  const db = newPrisma();
+  let acc: SeededAccount;
+
+  test.beforeAll(async () => {
+    const tag = `f117-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    acc = await seedAccount(db, {
+      email: `${tag}@test.local`,
+      spaceName: "Espacio Glass",
+    });
+  });
+
+  test.afterAll(async () => {
+    await db.$disconnect();
+  });
+
+  async function signIn(
+    page: Page,
+    extra: { theme?: string; style?: string; reduced?: string } = {},
+  ) {
+    await page.context().clearCookies();
+    await page.context().addCookies([{ name: "mlos_session", value: acc.token, url: APP }]);
+    await setCookies(page, extra);
+  }
+
+  function blurOf(page: Page, selector: string) {
+    return page.evaluate((sel) => {
+      const el = document.querySelector(sel) as HTMLElement;
+      const cs = getComputedStyle(el);
+      return {
+        blur:
+          cs.backdropFilter ||
+          (cs as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter ||
+          "none",
+        topLeft: cs.borderTopLeftRadius,
+        bottomLeft: cs.borderBottomLeftRadius,
+      };
+    }, selector);
+  }
+
+  test("Configuración > Apariencia guarda Liquid Glass y Reducir transparencia en BD y aplica glass-bar al shell", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page);
+    await page.goto("/configuracion");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Configuración" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Apariencia" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-appearance-style", "standard");
+
+    // En estándar la navegación del shell no tiene blur.
+    expect((await blurOf(page, ".shell-nav")).blur).toBe("none");
+
+    // Activar Liquid Glass desde /configuracion: persiste en BD y tras recargar.
+    await page.getByLabel("Liquid Glass").click();
+    await expect(page.locator("html")).toHaveAttribute("data-appearance-style", "liquid-glass");
+    await expect
+      .poll(async () => {
+        const row = await db.userPreference.findUnique({ where: { userId: acc.userId } });
+        return row?.appearanceStyle;
+      })
+      .toBe("liquidGlass");
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-appearance-style", "liquid-glass");
+    await expect(page.getByLabel("Liquid Glass")).toBeChecked();
+
+    // La navegación del shell y la cabecera usan glass-surface; la barra inferior redondea arriba.
+    const navStyle = await blurOf(page, ".shell-nav");
+    const headerStyle = await blurOf(page, ".shell-header");
+    expect(navStyle.blur).toContain("blur(");
+    expect(navStyle.topLeft).toBe("32px");
+    expect(navStyle.bottomLeft).toBe("0px");
+    expect(headerStyle.blur).toContain("blur(");
+
+    // En escritorio la sidebar sticky no redondea esquinas.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect((await blurOf(page, ".shell-nav")).topLeft).toBe("0px");
+
+    // Activar Reducir transparencia: persiste en BD y apaga el blur del shell.
+    await page.getByRole("switch", { name: "Reducir transparencia" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-reduced-transparency", "true");
+    await expect
+      .poll(async () => {
+        const row = await db.userPreference.findUnique({ where: { userId: acc.userId } });
+        return row?.reducedTransparency;
+      })
+      .toBe(true);
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-reduced-transparency", "true");
+    expect((await blurOf(page, ".shell-nav")).blur).toBe("none");
+    expect((await blurOf(page, ".shell-header")).blur).toBe("none");
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`axe WCAG A/AA sin violaciones en /configuracion con Liquid Glass (${theme})`, async ({
+      page,
+    }) => {
+      await signIn(page, { theme, style: "liquidGlass", reduced: "0" });
+      await page.goto("/configuracion");
+      await expect(page.locator("html")).toHaveAttribute("data-appearance-style", "liquid-glass");
+      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      expect(r.violations, JSON.stringify(r.violations, null, 2)).toEqual([]);
+    });
+  }
 });

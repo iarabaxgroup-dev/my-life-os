@@ -405,6 +405,14 @@ body {
 :where([data-appearance-style="liquid-glass"]) .glass-bar {
   border-radius: var(--radius-bar);
 }
+:where([data-appearance-style="liquid-glass"]) .shell-nav.glass-bar {
+  border-radius: var(--radius-bar) var(--radius-bar) 0 0;
+}
+@media (min-width: 768px) {
+  :where([data-appearance-style="liquid-glass"]) .shell-nav.glass-bar {
+    border-radius: 0;
+  }
+}
 
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   :where([data-appearance-style="liquid-glass"]) .glass-surface {
