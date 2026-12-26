@@ -46,6 +46,12 @@ enum Theme {
   system
 }
 
+// D-039: estilo de apariencia. `standard` es el look de F1-10; `liquidGlass` lo pinta F1-17.
+enum AppearanceStyle {
+  standard
+  liquidGlass
+}
+
 enum FileKind {
   background
   attachment
@@ -167,6 +173,7 @@ model UserPreference {
   theme                Theme    @default(system)
   // Clave de ACCENTS (src/ui/tokens.ts). CHECK en SQL (migración accent_color_key).
   accentColor          String   @default("indigo")
+  appearanceStyle      AppearanceStyle @default(standard)
   locale               String   @default("es-ES")
   timezone             String   @default("Europe/Madrid")
   // TODO(Fase 2): FK a Desktop cuando exista el modelo; hoy sin integridad referencial — ver docs/DEV_NOTES.md.
@@ -174,6 +181,8 @@ model UserPreference {
   // CHECK (maxDesktops BETWEEN 1 AND 10) añadido en SQL de la migración.
   maxDesktops          Int      @default(3)
   reducedMotion        Boolean  @default(false)
+  /// D-039: interruptor «Reducir transparencia» (Safari no expone prefers-reduced-transparency).
+  reducedTransparency  Boolean  @default(false)
   notificationSettings Json     @default("{}")
   createdAt            DateTime @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime @updatedAt @db.Timestamptz(3)

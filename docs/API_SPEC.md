@@ -1,6 +1,6 @@
 # MY LIFE OS — API_SPEC.md
 Versión 0.1 (contrato inicial Fases 1-2; se amplía por módulo)
-Base: `/api/v1` · JSON · Auth por cookie de sesión · Validación Zod · Errores `{error:{code,message,details?}}` con 400/401/403/404/409/413/422/429.
+Base: `/api/v1` · JSON · Auth por cookie de sesión · Validación Zod · Errores `{error:{code,message,details?}}` con 400/401/403/404/408/409/413/422/429.
 Mutaciones: exigen `Origin` igual a `APP_URL` y cabecera `X-Requested-With: myos`. Paginación por cursor `?cursor=&limit=` (máx. 100).
 Regla de autorización: recurso de otro Space o usuario → **404** (no revela existencia).
 
@@ -24,7 +24,8 @@ Regla de autorización: recurso de otro Space o usuario → **404** (no revela e
 - **429:** `RATE_LIMITED` tras 5 peticiones ya validadas en 15 minutos, por IP (D-023). El cuerpo no dice si el registro está abierto.
 - **403:** `{error:{code:"FORBIDDEN",message:"El registro está cerrado. Necesitas una invitación"}}`. Es la misma respuesta para cualquier rechazo: ya existe un usuario (aunque esté borrado con soft-delete), carrera con otro registro, `setupToken` ausente o incorrecto, o `invitationToken` antes de F1-09.
 - **400:** validación. Nunca devuelve la contraseña.
-- **413:** `PAYLOAD_TOO_LARGE` si el cuerpo pasa de 16 KB, comprobando tanto `Content-Length` como los bytes que llegan.
+- **413:** `PAYLOAD_TOO_LARGE` si el cuerpo pasa de 16 KB, comprobando tanto `Content-Length` como los bytes que llegan. La capa HTTP de Node lo aplica antes de que Next reciba el cuerpo: también cuenta los bytes de cuerpos `chunked` o con `Content-Length` falso y corta la conexión al pasar 16 KB en las mutaciones JSON (1 MB en cualquier otra petición con cuerpo; una ruta de subida puede fijar el suyo). Con Origin, Host, `X-Requested-With` o `Content-Type` incorrectos, ese exceso da el 403/415 del guardia de F1-06.
+- **408:** `REQUEST_TIMEOUT` (`El cuerpo de la petición no llegó a tiempo`) si el cuerpo no llega entero en 10 s: `Content-Length` mayor que lo enviado, cliente lento o socket abierto sin datos (OBS-1). La respuesta lleva `Connection: close` y no incluye tiempos ni detalles internos. Aplica a toda petición con cuerpo, y la corta la capa HTTP de Node antes de que Next llame al handler; `readJsonBody` repite el plazo en el handler como segunda barrera. En las mutaciones JSON, un `Content-Length` mayor de 16 KB que ya cumple Origin, Host, `X-Requested-With` y `Content-Type` JSON da 413 sin esperar el cuerpo; si el criterio de F1-06 falla, manda su 403/415 (o el 408 si el cuerpo no llega). Estos códigos valen para `login`, `register` y cualquier mutación JSON futura.
 - Los emails con dominio internacional (IDN) se aceptan en punycode (`xn--…`), no en Unicode.
 - Que el `Content-Type` no sea JSON (415) lo comprueba el guardia común de F1-06 en `POST /auth/login`, `POST /auth/register` y `POST /auth/logout`, después de Origin, `X-Requested-With` y Host. El código es `UNSUPPORTED_MEDIA_TYPE` y el mensaje no repite el tipo recibido. `POST /files` es multipart y no está en ese guardia. Las acciones de servidor tampoco: ver `docs/proposals/F1-06-acciones-servidor.md`.
 
@@ -46,7 +47,7 @@ Decisión de PM del 9 nov 2026, 18:11 (Londres): no es la propuesta íntegra ni 
 - El HTML de `/login` y de `/register` envía `method="post"` a su propia ruta. El click, Enter y `requestSubmit` los intercepta el navegador y salen como `fetch` POST a la API. `HTMLFormElement.submit()` no dispara ese manejador: el navegador hace POST a la página, sin query. Un GET con la contraseña o el `setupToken` en la URL no es un camino válido. Sin JS el botón no llega a enviar; si el envío nativo ocurriera, seguiría siendo POST y no autenticaría.
 
 ### Detalle de `POST /auth/logout`
-`POST /auth/logout` borra la fila de la cookie actual y envía `Set-Cookie` con `Max-Age=0` y los mismos `HttpOnly` / `SameSite` / `Secure`. **204** sin cuerpo, también si no había sesión (no dice si existía). Un `Origin` distinto da 403 y **no** borra la sesión. Otras sesiones del mismo usuario siguen vivas (cerrarlas una a una es F1-08).
+`POST /auth/logout` borra la fila de la cookie actual y envía `Set-Cookie` con `Max-Age=0` y los mismos `HttpOnly` / `SameSite` / `Secure` para `mlos_session`. Además caduca las 4 cookies de preferencias `mlos-theme`, `mlos-accent`, `mlos-appearance-style` y `mlos-reduced-transparency` (`Max-Age=0`; CR59-3). **204** sin cuerpo, también si no había sesión (no dice si existía). Un `Origin` distinto da 403 y **no** borra la sesión ni caduca esas cookies. Otras sesiones del mismo usuario siguen vivas (cerrarlas una a una es F1-08).
 
 ### Contraseñas filtradas
 Al registrarse la política es siempre `nfc` (se guarda explícita, no se fía solo del default `raw`). Orden: forma NFC, luego longitud 12–128 y controles sobre esa forma, luego la comprobación por prefijo y el Argon2id de esa misma forma. El tope de la cadena tal como llega es 2048, para no normalizar entradas enormes; el cuerpo sigue limitado a 16 KB. La consulta es k-anónima: SHA-1 local y solo los 5 primeros caracteres hexadecimales salen en la URL (`PWNED_RANGE_URL`, por defecto `https://api.pwnedpasswords.com/range`). No se envía la contraseña ni el hash completo, y no se sigue una redirección. Si el sufijo está en la respuesta con cuenta mayor que cero, **400** «Elige otra contraseña: es demasiado común o ha aparecido en una filtración» (el texto no incluye la contraseña). Si el servicio no responde, **400** «No se ha podido comprobar la contraseña. Inténtalo más tarde» (no se crea la cuenta). En tests el URL apunta a un doble en `127.0.0.1`; en producción solo se admite el host oficial. Entrar no cambia la marca. Cambiar la contraseña (F1-08) pasará la cuenta a `nfc`.
@@ -54,7 +55,7 @@ Al registrarse la política es siempre `nfc` (se guarda explícita, no se fía s
 ## Preferencias y archivos
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET/PATCH | /preferences | Tema, acento, zona, `maxDesktops` (1-10). Bajar el límite por debajo de los escritorios existentes → 409. |
+| GET/PATCH | /preferences | Tema, acento, `appearanceStyle` (`standard`/`liquidGlass`, D-039), idioma (`es-ES`), zona IANA, `maxDesktops` (1-10), `reducedMotion` y `reducedTransparency` (D-039). Con sesión (401 sin ella) y `no-store`. PATCH parcial con Zod estricto (clave extra o valor no válido → 400) y guardia D-036. Bajar el límite por debajo de los escritorios existentes → 409. |
 | POST | /files | Subida multipart (tipo y tamaño verificados) → FileObject. |
 | GET | /files/:id | Descarga con control de permisos. |
 
