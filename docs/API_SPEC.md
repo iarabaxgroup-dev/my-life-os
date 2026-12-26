@@ -1,6 +1,6 @@
 # MY LIFE OS — API_SPEC.md
 Versión 0.1 (contrato inicial Fases 1-2; se amplía por módulo)
-Base: `/api/v1` · JSON · Auth por cookie de sesión · Validación Zod · Errores `{error:{code,message,details?}}` con 400/401/403/404/409/413/422/429.
+Base: `/api/v1` · JSON · Auth por cookie de sesión · Validación Zod · Errores `{error:{code,message,details?}}` con 400/401/403/404/408/409/413/422/429.
 Mutaciones: exigen `Origin` igual a `APP_URL` y cabecera `X-Requested-With: myos`. Paginación por cursor `?cursor=&limit=` (máx. 100).
 Regla de autorización: recurso de otro Space o usuario → **404** (no revela existencia).
 
@@ -24,7 +24,8 @@ Regla de autorización: recurso de otro Space o usuario → **404** (no revela e
 - **429:** `RATE_LIMITED` tras 5 peticiones ya validadas en 15 minutos, por IP (D-023). El cuerpo no dice si el registro está abierto.
 - **403:** `{error:{code:"FORBIDDEN",message:"El registro está cerrado. Necesitas una invitación"}}`. Es la misma respuesta para cualquier rechazo: ya existe un usuario (aunque esté borrado con soft-delete), carrera con otro registro, `setupToken` ausente o incorrecto, o `invitationToken` antes de F1-09.
 - **400:** validación. Nunca devuelve la contraseña.
-- **413:** `PAYLOAD_TOO_LARGE` si el cuerpo pasa de 16 KB, comprobando tanto `Content-Length` como los bytes que llegan.
+- **413:** `PAYLOAD_TOO_LARGE` si el cuerpo pasa de 16 KB, comprobando tanto `Content-Length` como los bytes que llegan. La capa HTTP de Node lo aplica antes de que Next reciba el cuerpo: también cuenta los bytes de cuerpos `chunked` o con `Content-Length` falso y corta la conexión al pasar 16 KB en las mutaciones JSON (1 MB en cualquier otra petición con cuerpo; una ruta de subida puede fijar el suyo). Con Origin, Host, `X-Requested-With` o `Content-Type` incorrectos, ese exceso da el 403/415 del guardia de F1-06.
+- **408:** `REQUEST_TIMEOUT` (`El cuerpo de la petición no llegó a tiempo`) si el cuerpo no llega entero en 10 s: `Content-Length` mayor que lo enviado, cliente lento o socket abierto sin datos (OBS-1). La respuesta lleva `Connection: close` y no incluye tiempos ni detalles internos. Aplica a toda petición con cuerpo, y la corta la capa HTTP de Node antes de que Next llame al handler; `readJsonBody` repite el plazo en el handler como segunda barrera. En las mutaciones JSON, un `Content-Length` mayor de 16 KB que ya cumple Origin, Host, `X-Requested-With` y `Content-Type` JSON da 413 sin esperar el cuerpo; si el criterio de F1-06 falla, manda su 403/415 (o el 408 si el cuerpo no llega). Estos códigos valen para `login`, `register` y cualquier mutación JSON futura.
 - Los emails con dominio internacional (IDN) se aceptan en punycode (`xn--…`), no en Unicode.
 - Que el `Content-Type` no sea JSON (415) lo comprueba el guardia común de F1-06 en `POST /auth/login`, `POST /auth/register` y `POST /auth/logout`, después de Origin, `X-Requested-With` y Host. El código es `UNSUPPORTED_MEDIA_TYPE` y el mensaje no repite el tipo recibido. `POST /files` es multipart y no está en ese guardia. Las acciones de servidor tampoco: ver `docs/proposals/F1-06-acciones-servidor.md`.
 

@@ -17,7 +17,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:prod-csp": "E2E_PRODUCTION=1 E2E_EXPECT_PRODUCTION=1 playwright test tests/e2e/csp-nonce.spec.ts tests/e2e/csrf.spec.ts tests/e2e/shell.spec.ts",
+    "test:e2e:prod-csp": "E2E_PRODUCTION=1 E2E_EXPECT_PRODUCTION=1 playwright test tests/e2e/csp-nonce.spec.ts tests/e2e/csrf.spec.ts tests/e2e/shell.spec.ts tests/e2e/body-limits.spec.ts",
     "db:dev": "tsx scripts/db-dev.mts",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
