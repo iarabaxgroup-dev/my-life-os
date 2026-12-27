@@ -1,6 +1,7 @@
 // Solo runtime Node: lo importa src/instrumentation.ts.
 import { setupTokenStore } from "@/server/auth/setup-token";
 import { prisma } from "@/server/db";
+import { installBodyDeadline } from "@/server/http/body-deadline";
 import { installSocketStamp } from "@/server/http/socket-stamp";
 
 /**
@@ -10,6 +11,8 @@ import { installSocketStamp } from "@/server/http/socket-stamp";
 export async function initSetupToken(): Promise<void> {
   // D-023: sella la IP del socket antes de que la ruta vea la petición.
   installSocketStamp();
+  // OBS-1: corta los cuerpos que no llegan (Next los espera antes del handler).
+  installBodyDeadline();
   try {
     if ((await prisma.user.count()) === 0) setupTokenStore.ensure();
   } catch {
