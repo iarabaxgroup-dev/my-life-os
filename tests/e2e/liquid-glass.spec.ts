@@ -252,7 +252,14 @@ test.describe("Liquid Glass en /configuracion y app shell (F1-17)", () => {
   });
 
   test.afterAll(async () => {
-    await db.$disconnect();
+    try {
+      if (acc) {
+        await db.space.deleteMany({ where: { ownerId: acc.userId } });
+        await db.user.deleteMany({ where: { id: acc.userId } });
+      }
+    } finally {
+      await db.$disconnect();
+    }
   });
 
   async function signIn(
