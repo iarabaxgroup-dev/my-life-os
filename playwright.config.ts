@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3100;
+// 3100 por defecto (CI). En local se puede mover con E2E_APP_PORT (y E2E_PG_PORT para la BD)
+// si el puerto está ocupado: con `reuseExistingServer` un servidor ajeno en 3100 se reutilizaría.
+const PORT = Number(process.env.E2E_APP_PORT ?? 3100);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -10,7 +12,14 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"], ["html", { open: "never" }]],
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // WebKit (Safari) es opcional: `E2E_WEBKIT=1 pnpm test:e2e --project=webkit` (QA60-4).
+    // Sin la variable no existe el proyecto y la CI no cambia.
+    ...(process.env.E2E_WEBKIT === "1"
+      ? [{ name: "webkit", use: { ...devices["Desktop Safari"] } }]
+      : []),
+  ],
   webServer: {
     // next dev + PostgreSQL efímero con migraciones (necesario para /register, F1-03).
     command: "pnpm exec tsx scripts/e2e-server.mts",

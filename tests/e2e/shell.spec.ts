@@ -199,7 +199,8 @@ test("con sesión: 200, h1 exacto, placeholder, private no-store y nonce por res
     expect(scripts.length).toBeGreaterThan(0);
     for (const s of scripts) expect(s).toContain(`nonce="${nonce(one.headers)}"`);
     expect(one.body).toContain(`>${r.name}</h1>`);
-    expect(one.body).toContain("Próximamente");
+    // F1-17 sustituye el placeholder de /configuracion por la pantalla de Apariencia.
+    expect(one.body).toContain(r.path === "/configuracion" ? "Apariencia" : "Próximamente");
     expect(one.body).toContain("Espacio de A");
     expect(one.body).not.toMatch(/<form\b/);
   }

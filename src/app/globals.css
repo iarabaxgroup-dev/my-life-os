@@ -324,3 +324,187 @@ body {
     animation: none !important;
   }
 }
+
+/*
+ * Liquid Glass (D-039, F1-17). Material web inspirado en iOS 26, sin librerías ni script:
+ * cristal esmerilado (blur + saturación + tinte) con canto y brillo. La refracción SVG de la
+ * propuesta NO está: solo la pintaría Chromium y queda para una decisión aparte.
+ *
+ * Reglas del archivo:
+ *  - Se activa solo con `data-appearance-style="liquid-glass"` en <html>. Con `standard` no
+ *    cambia nada de F1-10.
+ *  - Los componentes llevan clases marcadoras (`glass-surface`, `glass-strong`, `glass-card`,
+ *    `glass-button`, `glass-input`, `glass-dialog`, `glass-toast`, `glass-bar`). Estas reglas no
+ *    van en una @layer, así que ganan a las utilidades de Tailwind (que sí van en capa).
+ *  - `:where()` baja la especificidad del selector de estilo para que los apagados de abajo
+ *    (transparencia reducida, contraste alto, colores forzados) ganen siempre por orden.
+ *  - Todo el cristal va dentro de `@supports (backdrop-filter)`. Sin soporte queda el aspecto
+ *    estándar con superficie opaca (nunca un tinte translúcido sin desenfoque debajo).
+ *  - Safari: `-webkit-backdrop-filter` primero (Safari <18 solo conoce el prefijo). Safari no
+ *    expone `prefers-reduced-transparency`, por eso existe el interruptor propio
+ *    `data-reduced-transparency`. Se apaga con consultas POSITIVAS (`: reduce`, `: more`):
+ *    una consulta negada con una característica desconocida desactivaría el cristal en Safari.
+ *  - Alfas del tinte y su contraste: src/ui/tokens.ts (GLASS_TOKENS) y su test.
+ *  - No se anima `backdrop-filter` (solo color, sombra y transform).
+ *  - Sin estilos en línea: todo es CSS de la hoja, compatible con la CSP.
+ */
+:where([data-appearance-style="liquid-glass"]) {
+  --glass-blur: 14px;
+  --glass-saturate: 160%;
+  --radius-control: 999px;
+  --radius-input: 16px;
+  --radius-card: 28px;
+  --radius-dialog: 28px;
+  --radius-toast: 22px;
+  --radius-bar: 32px;
+  --glass-tint: rgb(255 255 255 / 0.82);
+  --glass-tint-strong: rgb(255 255 255 / 0.96);
+  --glass-edge: rgb(15 23 42 / 0.14);
+  --glass-highlight: rgb(255 255 255 / 0.7);
+  --glass-shadow: rgb(15 23 42 / 0.18);
+}
+
+[data-appearance-style="liquid-glass"][data-theme="dark"] {
+  --glass-tint: rgb(19 28 51 / 0.9);
+  --glass-tint-strong: rgb(19 28 51 / 0.94);
+  --glass-edge: rgb(255 255 255 / 0.18);
+  --glass-highlight: rgb(255 255 255 / 0.16);
+  --glass-shadow: rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-appearance-style="liquid-glass"][data-theme="system"] {
+    --glass-tint: rgb(19 28 51 / 0.9);
+    --glass-tint-strong: rgb(19 28 51 / 0.94);
+    --glass-edge: rgb(255 255 255 / 0.18);
+    --glass-highlight: rgb(255 255 255 / 0.16);
+    --glass-shadow: rgb(0 0 0 / 0.45);
+  }
+}
+
+/* Formas: no dependen del soporte de backdrop-filter. */
+:where([data-appearance-style="liquid-glass"]) .glass-card {
+  border-radius: var(--radius-card);
+}
+:where([data-appearance-style="liquid-glass"]) .glass-button {
+  border-radius: var(--radius-control);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 1px 3px var(--glass-shadow);
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+}
+:where([data-appearance-style="liquid-glass"]) .glass-input {
+  border-radius: var(--radius-input);
+}
+:where([data-appearance-style="liquid-glass"]) .glass-dialog {
+  border-radius: var(--radius-dialog);
+}
+:where([data-appearance-style="liquid-glass"]) .glass-toast {
+  border-radius: var(--radius-toast);
+}
+:where([data-appearance-style="liquid-glass"]) .glass-bar {
+  border-radius: var(--radius-bar);
+}
+:where([data-appearance-style="liquid-glass"]) .shell-nav.glass-bar {
+  border-radius: var(--radius-bar) var(--radius-bar) 0 0;
+}
+@media (min-width: 768px) {
+  :where([data-appearance-style="liquid-glass"]) .shell-nav.glass-bar {
+    border-radius: 0;
+  }
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :where([data-appearance-style="liquid-glass"]) .glass-surface {
+    --glass-elev: 0 8px 32px var(--glass-shadow);
+    background-color: var(--glass-bg, var(--glass-tint));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    box-shadow:
+      inset 0 0 0 1px var(--glass-edge),
+      inset 0 1px 0 var(--glass-highlight),
+      var(--glass-elev);
+  }
+  :where([data-appearance-style="liquid-glass"]) .glass-surface.glass-strong {
+    --glass-bg: var(--glass-tint-strong);
+  }
+  :where([data-appearance-style="liquid-glass"]) .glass-surface.glass-button,
+  :where([data-appearance-style="liquid-glass"]) .glass-surface.glass-input {
+    --glass-elev: 0 1px 4px var(--glass-shadow);
+  }
+  :where([data-appearance-style="liquid-glass"]) .glass-dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.35);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+}
+
+/*
+ * Apagados. «Reducir transparencia» vale con cualquier estilo (también quita el 85 % y el
+ * blur de la tarjeta estándar). Se suman la preferencia del sistema, el contraste alto y
+ * los colores forzados. Mismas formas, superficie opaca y sin desenfoque. No tocan la
+ * sombra: con el estilo estándar el aspecto de F1-10 solo pierde la transparencia.
+ */
+[data-reduced-transparency="true"] .glass-surface {
+  background-color: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-reduced-transparency="true"] .glass-dialog::backdrop {
+  background-color: rgb(0 0 0 / 0.6);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root .glass-surface {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root .glass-dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.6);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root .glass-surface {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 0 0 2px var(--fg);
+  }
+  :root .glass-dialog::backdrop {
+    background-color: rgb(0 0 0 / 0.6);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :root .glass-surface {
+    background-color: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  :root .glass-dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Fondo de prueba solo para el catálogo /dev/ui: sin un fondo rico el cristal casi no se nota
+ * (el de verdad llega con F2-06). No es un fondo de producto. */
+.dev-wallpaper {
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 15% 20%, #6366f1 0, transparent 38%),
+    radial-gradient(circle at 85% 15%, #f43f5e 0, transparent 34%),
+    radial-gradient(circle at 70% 85%, #10b981 0, transparent 40%),
+    radial-gradient(circle at 10% 90%, #f59e0b 0, transparent 32%);
+  background-attachment: fixed;
+}

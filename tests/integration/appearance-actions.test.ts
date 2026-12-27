@@ -184,6 +184,79 @@ describe("acciones de apariencia (CR59-1)", () => {
     });
   });
 
+  it("setAppearance guarda estilo y «Reducir transparencia» (F1-17) y no los toca si no vienen", async () => {
+    const { user, token } = await userWithSession();
+    state.resetRequest({ session: token });
+
+    const on = await setAppearance({
+      theme: "dark",
+      accent: "rose",
+      appearanceStyle: "liquidGlass",
+      reducedTransparency: true,
+    });
+    expect(on).toEqual({
+      ok: true,
+      data: {
+        theme: "dark",
+        accent: "rose",
+        appearanceStyle: "liquidGlass",
+        reducedTransparency: true,
+      },
+    });
+    expect(
+      await prisma.userPreference.findUniqueOrThrow({ where: { userId: user.id } }),
+    ).toMatchObject({ appearanceStyle: "liquidGlass", reducedTransparency: true });
+    expect(state.cookies.get("mlos-appearance-style")).toBe("liquidGlass");
+    expect(state.cookies.get("mlos-reduced-transparency")).toBe("1");
+
+    // Sin esos campos (el ThemeSwitcher de F1-10) no se pisan.
+    const keep = await setAppearance({ theme: "light", accent: "rose" });
+    expect(keep).toEqual({
+      ok: true,
+      data: { theme: "light", accent: "rose", appearanceStyle: "liquidGlass" },
+    });
+    expect(
+      await prisma.userPreference.findUniqueOrThrow({ where: { userId: user.id } }),
+    ).toMatchObject({ appearanceStyle: "liquidGlass", reducedTransparency: true });
+    expect(state.cookies.get("mlos-reduced-transparency")).toBe("1");
+
+    const off = await setAppearance({
+      theme: "light",
+      accent: "rose",
+      appearanceStyle: "standard",
+      reducedTransparency: false,
+    });
+    expect(off.ok).toBe(true);
+    expect(
+      await prisma.userPreference.findUniqueOrThrow({ where: { userId: user.id } }),
+    ).toMatchObject({ appearanceStyle: "standard", reducedTransparency: false });
+    expect(state.cookies.get("mlos-reduced-transparency")).toBe("0");
+  });
+
+  it("setAppearance sin sesión: solo cookies, también con «Reducir transparencia»", async () => {
+    state.resetRequest();
+    const result = await setAppearance({
+      theme: "dark",
+      accent: "indigo",
+      appearanceStyle: "liquidGlass",
+      reducedTransparency: true,
+    });
+    expect(result.ok).toBe(true);
+    expect(state.cookies.get("mlos-appearance-style")).toBe("liquidGlass");
+    expect(state.cookies.get("mlos-reduced-transparency")).toBe("1");
+    expect(await prisma.userPreference.count()).toBe(0);
+  });
+
+  it("reducedTransparency no booleano: VALIDATION_ERROR y no escribe", async () => {
+    const { user, token } = await userWithSession();
+    state.resetRequest({ session: token });
+    for (const bad of ["true", 1, null]) {
+      const r = await setAppearance({ theme: "dark", accent: "rose", reducedTransparency: bad });
+      expect(r).toMatchObject({ ok: false, code: "VALIDATION_ERROR" });
+    }
+    expect(await prisma.userPreference.findUnique({ where: { userId: user.id } })).toBeNull();
+  });
+
   it("un Origin ajeno sigue lanzando (guardia) y no escribe", async () => {
     const { user, token } = await userWithSession();
     state.resetRequest({ origin: "http://evil.test", session: token });

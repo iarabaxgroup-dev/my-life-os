@@ -3,7 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setAppearance } from "@/app/actions/appearance";
-import { ACCENTS, ACCENT_NAMES, type AccentName, type ThemePreference } from "../tokens";
+import {
+  ACCENTS,
+  ACCENT_NAMES,
+  DEFAULT_APPEARANCE_STYLE,
+  appearanceStyleAttr,
+  type AccentName,
+  type AppearanceStyle,
+  type ThemePreference,
+} from "../tokens";
 import { cn } from "./cn";
 import { useToast } from "./toast";
 
@@ -13,20 +21,49 @@ const THEME_LABELS: Record<ThemePreference, string> = {
   system: "Sistema",
 };
 
-export function ThemeSwitcher(props: { theme: ThemePreference; accent: AccentName }) {
-  const [{ theme, accent }, setLocal] = useState(props);
+const STYLE_LABELS: Record<AppearanceStyle, string> = {
+  standard: "Estándar",
+  liquidGlass: "Liquid Glass",
+};
+
+interface Local {
+  theme: ThemePreference;
+  accent: AccentName;
+  appearanceStyle: AppearanceStyle;
+  reducedTransparency: boolean;
+}
+
+export interface ThemeSwitcherProps {
+  theme: ThemePreference;
+  accent: AccentName;
+  /** D-039. Por defecto `standard`. */
+  appearanceStyle?: AppearanceStyle;
+  /** D-039. Por defecto `false`. */
+  reducedTransparency?: boolean;
+}
+
+export function ThemeSwitcher(props: ThemeSwitcherProps) {
+  const [{ theme, accent, appearanceStyle, reducedTransparency }, setLocal] = useState<Local>({
+    theme: props.theme,
+    accent: props.accent,
+    appearanceStyle: props.appearanceStyle ?? DEFAULT_APPEARANCE_STYLE,
+    reducedTransparency: props.reducedTransparency ?? false,
+  });
   const router = useRouter();
   const { toast } = useToast();
   const [pending, start] = useTransition();
 
-  function paint(a: { theme: ThemePreference; accent: AccentName }) {
+  function paint(a: Local) {
     setLocal(a);
-    document.documentElement.dataset.theme = a.theme;
-    document.documentElement.dataset.accent = a.accent;
+    const root = document.documentElement.dataset;
+    root.theme = a.theme;
+    root.accent = a.accent;
+    root.appearanceStyle = appearanceStyleAttr(a.appearanceStyle);
+    root.reducedTransparency = a.reducedTransparency ? "true" : "false";
   }
 
-  function apply(next: { theme: ThemePreference; accent: AccentName }) {
-    const prev = { theme, accent };
+  function apply(next: Local) {
+    const prev: Local = { theme, accent, appearanceStyle, reducedTransparency };
     // Cambio inmediato en el cliente; la cookie hace que el siguiente render en servidor coincida.
     paint(next);
     start(async () => {
@@ -45,6 +82,8 @@ export function ThemeSwitcher(props: { theme: ThemePreference; accent: AccentNam
     });
   }
 
+  const current: Local = { theme, accent, appearanceStyle, reducedTransparency };
+
   return (
     <div className="flex flex-col gap-4" aria-busy={pending}>
       <fieldset className="flex flex-wrap gap-2">
@@ -59,7 +98,7 @@ export function ThemeSwitcher(props: { theme: ThemePreference; accent: AccentNam
               name="theme"
               value={t}
               checked={theme === t}
-              onChange={() => apply({ theme: t, accent })}
+              onChange={() => apply({ ...current, theme: t })}
               className="accent-accent"
             />
             {THEME_LABELS[t]}
@@ -81,7 +120,7 @@ export function ThemeSwitcher(props: { theme: ThemePreference; accent: AccentNam
               name="accent"
               value={a}
               checked={accent === a}
-              onChange={() => apply({ theme, accent: a })}
+              onChange={() => apply({ ...current, accent: a })}
               className="accent-accent"
             />
             <span aria-hidden className="size-3 rounded-full bg-accent" />
@@ -89,6 +128,36 @@ export function ThemeSwitcher(props: { theme: ThemePreference; accent: AccentNam
           </label>
         ))}
       </fieldset>
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="mb-2 text-sm font-medium">Estilo</legend>
+        {(Object.keys(STYLE_LABELS) as AppearanceStyle[]).map((st) => (
+          <label
+            key={st}
+            className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm has-[:checked]:border-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
+          >
+            <input
+              type="radio"
+              name="appearance-style"
+              value={st}
+              checked={appearanceStyle === st}
+              onChange={() => apply({ ...current, appearanceStyle: st })}
+              className="accent-accent"
+            />
+            {STYLE_LABELS[st]}
+          </label>
+        ))}
+      </fieldset>
+      <label className="flex cursor-pointer items-center gap-2 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+        <input
+          type="checkbox"
+          role="switch"
+          name="reduced-transparency"
+          checked={reducedTransparency}
+          onChange={(e) => apply({ ...current, reducedTransparency: e.target.checked })}
+          className="accent-accent"
+        />
+        Reducir transparencia
+      </label>
     </div>
   );
 }

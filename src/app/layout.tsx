@@ -31,7 +31,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     jar.get(ACCENT_COOKIE)?.value,
     jar.get(APPEARANCE_STYLE_COOKIE)?.value,
   );
-  // D-039: el atributo existe desde F1-12; los estilos de Liquid Glass llegan con F1-17.
+  // D-039: los atributos los pinta F1-12; F1-17 les da estilo en globals.css (clases `glass-*`).
   return (
     <html
       lang="es"

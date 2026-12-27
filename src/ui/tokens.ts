@@ -105,6 +105,37 @@ export function appearanceStyleAttr(style: AppearanceStyle): "standard" | "liqui
   return style === "liquidGlass" ? "liquid-glass" : "standard";
 }
 
+/**
+ * Liquid Glass (D-039, F1-17). Tinte del cristal por tema: `alpha` para la variante Regular
+ * (tarjetas, botones) y `strongAlpha` para superficies con texto o formularios (diálogo,
+ * aviso, input). Los alfas se fijaron midiendo `contrastRatio` del texto (fg y muted)
+ * sobre el tinte mezclado con los peores fondos previsibles: negro, blanco, una foto oscura
+ * y una clara (`tests/unit/design-tokens.test.ts`). Contrato:
+ *  - Regular: `fg` y `muted` ≥ 4,5:1 sobre TODOS esos fondos. El texto de color (peligro,
+ *    éxito, acento) también en el tema oscuro; en el claro solo sobre fondos claros o medios
+ *    (sobre negro o una foto oscura queda por debajo de 4,5:1).
+ *  - Strong: todo el texto, de color incluido, ≥ 4,5:1 sobre todos los fondos. Por eso va en
+ *    diálogo, aviso e input, donde viven los errores.
+ * `globals.css` debe declarar estos mismos valores.
+ */
+export interface GlassTokens {
+  tint: string;
+  alpha: number;
+  strongAlpha: number;
+}
+
+export const GLASS_TOKENS: Record<ResolvedTheme, GlassTokens> = {
+  light: { tint: "#ffffff", alpha: 0.82, strongAlpha: 0.96 },
+  dark: { tint: "#131c33", alpha: 0.9, strongAlpha: 0.94 },
+};
+
+/** Valor CSS del tinte: `rgb(r g b / a)`. Es el que escribe `globals.css`. */
+export function glassTintCss(theme: ResolvedTheme, strong = false): string {
+  const g = GLASS_TOKENS[theme];
+  const n = parseInt(g.tint.slice(1), 16);
+  return `rgb(${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255} / ${strong ? g.strongAlpha : g.alpha})`;
+}
+
 export function isTheme(v: unknown): v is ThemePreference {
   return typeof v === "string" && (THEMES as readonly string[]).includes(v);
 }

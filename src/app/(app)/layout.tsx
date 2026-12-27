@@ -22,7 +22,7 @@ export default async function AppShellLayout({ children }: { children: ReactNode
       <a href="#contenido" className="shell-skip">
         Saltar al contenido
       </a>
-      <header className="shell-header">
+      <header className="shell-header glass-surface">
         <p className="shell-brand">{APP_NAME}</p>
         <p className="shell-space">
           <span className="sr-only">Espacio: </span>

@@ -6,10 +6,14 @@ import { getEnv } from "@/core/env";
 import { actionSession } from "@/server/auth/action-session";
 import { prisma } from "@/server/db";
 import { assertActionMutation } from "@/server/http/same-origin";
-import { saveAppearance, validateAppearance } from "@/server/preferences/appearance";
+import {
+  saveAppearance,
+  validateAppearance,
+  type SavedAppearance,
+} from "@/server/preferences/appearance";
 import { writeAppearanceCookies } from "@/server/preferences/appearance-cookies";
 import { updatePreferences, type Preferences } from "@/server/preferences/preferences";
-import { APPEARANCE_STYLE_COOKIE, parseAppearanceStyle, type Appearance } from "@/ui/appearance";
+import { APPEARANCE_STYLE_COOKIE, parseAppearanceStyle } from "@/ui/appearance";
 
 /** Resultado de las acciones: no se lanzan los AppError esperados (CR59-1). */
 export type AppearanceActionOk<T> = { ok: true; data: T };
@@ -36,20 +40,25 @@ function actionFail(err: unknown): AppearanceActionFail {
  * en servidor sin parpadeo. Valores no válidos → `{ ok: false, code: "VALIDATION_ERROR" }`.
  * El contrato HTTP 400/401 sigue en `GET`/`PATCH /api/v1/preferences`.
  */
-export async function setAppearance(input: unknown): Promise<AppearanceActionResult<Appearance>> {
+export async function setAppearance(
+  input: unknown,
+): Promise<AppearanceActionResult<SavedAppearance>> {
   // Antes de las cookies y de la BD. No usa el id de la acción: Origin y Host de APP_URL.
   assertActionMutation(await headers(), getEnv().APP_URL);
   try {
     const a = validateAppearance(input);
     const jar = await cookies();
     const session = await actionSession();
-    const saved: Appearance = session
+    const saved: SavedAppearance = session
       ? await saveAppearance(prisma, { userId: session.userId }, a)
       : {
           theme: a.theme,
           accent: a.accent,
           appearanceStyle:
             a.appearanceStyle ?? parseAppearanceStyle(jar.get(APPEARANCE_STYLE_COOKIE)?.value),
+          ...(a.reducedTransparency === undefined
+            ? {}
+            : { reducedTransparency: a.reducedTransparency }),
         };
     writeAppearanceCookies(jar, saved, getEnv().APP_URL);
     return { ok: true, data: saved };

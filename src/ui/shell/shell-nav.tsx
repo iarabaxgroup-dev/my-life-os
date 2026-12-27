@@ -11,7 +11,7 @@ import { PRIMARY_NAV, isCurrent } from "./nav-items";
 export function ShellNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Principal" className="shell-nav" data-shell-nav="">
+    <nav aria-label="Principal" className="shell-nav glass-surface glass-bar" data-shell-nav="">
       <ul className="shell-nav-list">
         {PRIMARY_NAV.map((item) => {
           const current = isCurrent(pathname, item.href);
