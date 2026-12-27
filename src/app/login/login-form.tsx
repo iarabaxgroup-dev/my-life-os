@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { POST_LOGIN_PATH } from "@/server/auth/route-policy";
 import { Button, Card, Input } from "@/ui/components";
@@ -89,6 +90,11 @@ export function LoginForm() {
           {state.kind === "sending" ? "Entrando…" : "Entrar"}
         </Button>
       </form>
+      <p className="mt-4 text-center text-sm text-muted">
+        <Link href="/recuperar" className="underline hover:text-fg">
+          ¿Has olvidado tu contraseña? Recuperar acceso
+        </Link>
+      </p>
     </Card>
   );
 }
