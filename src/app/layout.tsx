@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
-import { ACCENT_COOKIE, THEME_COOKIE, parseAppearance } from "@/ui/appearance";
+import {
+  ACCENT_COOKIE,
+  APPEARANCE_STYLE_COOKIE,
+  REDUCED_TRANSPARENCY_COOKIE,
+  parseReducedTransparency,
+  THEME_COOKIE,
+  parseAppearance,
+} from "@/ui/appearance";
 import { ToastProvider } from "@/ui/components/toast";
+import { appearanceStyleAttr } from "@/ui/tokens";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,12 +26,22 @@ export const metadata: Metadata = {
  */
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const jar = await cookies();
-  const { theme, accent } = parseAppearance(
+  const { theme, accent, appearanceStyle } = parseAppearance(
     jar.get(THEME_COOKIE)?.value,
     jar.get(ACCENT_COOKIE)?.value,
+    jar.get(APPEARANCE_STYLE_COOKIE)?.value,
   );
+  // D-039: el atributo existe desde F1-12; los estilos de Liquid Glass llegan con F1-17.
   return (
-    <html lang="es" data-theme={theme} data-accent={accent}>
+    <html
+      lang="es"
+      data-theme={theme}
+      data-accent={accent}
+      data-appearance-style={appearanceStyleAttr(appearanceStyle)}
+      data-reduced-transparency={
+        parseReducedTransparency(jar.get(REDUCED_TRANSPARENCY_COOKIE)?.value) ? "true" : "false"
+      }
+    >
       <body className="min-h-screen bg-bg text-fg antialiased">
         <ToastProvider>{children}</ToastProvider>
       </body>
