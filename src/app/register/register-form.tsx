@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { LogoutButton } from "@/app/login/logout-button";
+import { POST_LOGIN_PATH } from "@/server/auth/route-policy";
 import { Button, Card, Input } from "@/ui/components";
 
 type FieldErrors = Partial<Record<"email" | "password" | "displayName" | "setupToken", string>>;
@@ -64,8 +65,14 @@ export function RegisterForm() {
           Hola, {state.displayName}. Tu cuenta de administrador y tu espacio personal están listos,
           y ya has iniciado sesión en este navegador.
         </p>
-        {/* TODO(F1-11): redirigir al escritorio cuando exista el app shell. */}
-        <div className="mt-6">
+        {/* F1-11: la sesión ya creada sigue a /inicio (destino fijo, sin `next`). */}
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <a
+            href={POST_LOGIN_PATH}
+            className="inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Ir a Inicio
+          </a>
           <LogoutButton />
         </div>
       </Card>
