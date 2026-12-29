@@ -73,6 +73,8 @@ export function recoverIdentityKey(normalizedEmail: string): string {
 }
 export const recoveryCodesIpKey = (ip: string) => `recovery-codes:ip:${ip}`;
 export const recoveryCodesUserKey = (userId: string) => `recovery-codes:user:${userId}`;
+export const passwordChangeIpKey = (ip: string) => `password-change:ip:${ip}`;
+export const passwordChangeUserKey = (userId: string) => `password-change:user:${userId}`;
 
 export function overLimit(count: number): boolean {
   return count > AUTH_ATTEMPT_LIMIT;

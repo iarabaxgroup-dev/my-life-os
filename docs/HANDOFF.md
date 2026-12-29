@@ -221,3 +221,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ## F1-07 en revisión (27 dic 2026)
 - Rama `feature/f1-07-recovery` sobre `main` (`0de39a5`): códigos de recuperación de un uso (`POST /api/v1/auth/recovery-codes`, `POST /api/v1/auth/recover`, `/recuperar`, panel en `/configuracion`) y CLI local `scripts/reset-password.ts` por `stdin`.
+
+## F1-08 en revisión (29 dic 2026)
+- Rama `feature/f1-08-profile-sessions` sobre `main` (`d2cd0f6`): perfil (`GET/PATCH /api/v1/auth/me`), cambio de contraseña con migración `raw → nfc` y rotación de sesión (`POST /api/v1/auth/password`), gestión de sesiones activas (`GET/DELETE /api/v1/auth/sessions`, `DELETE /api/v1/auth/sessions/:id`) y paneles en `/configuracion`.
