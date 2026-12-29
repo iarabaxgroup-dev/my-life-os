@@ -12,7 +12,8 @@ import { newPrisma, seedAccount, type SeededAccount } from "../helpers/e2e-shell
 // Las capturas solo se guardan si existe SHELL_SCREENSHOTS_DIR.
 test.describe.configure({ mode: "serial", retries: 0 });
 
-const APP = "http://127.0.0.1:3100";
+const PORT = Number(process.env.E2E_APP_PORT || 3100);
+const APP = `http://127.0.0.1:${PORT}`;
 const PRODUCTION = process.env.E2E_EXPECT_PRODUCTION === "1";
 const SHOTS = process.env.SHELL_SCREENSHOTS_DIR ?? "";
 const ROUTES = [
@@ -49,7 +50,7 @@ function raw(
 ): Promise<{ status: number; headers: IncomingHttpHeaders; body: string }> {
   return new Promise((resolve, reject) => {
     const req = httpRequest(
-      { hostname: "127.0.0.1", port: 3100, path: pathname, method, headers },
+      { hostname: "127.0.0.1", port: PORT, path: pathname, method, headers },
       (res) => {
         const chunks: Buffer[] = [];
         res.on("data", (c: Buffer) => chunks.push(c));
@@ -202,7 +203,12 @@ test("con sesión: 200, h1 exacto, placeholder, private no-store y nonce por res
     // F1-17 sustituye el placeholder de /configuracion por la pantalla de Apariencia.
     expect(one.body).toContain(r.path === "/configuracion" ? "Apariencia" : "Próximamente");
     expect(one.body).toContain("Espacio de A");
-    expect(one.body).not.toMatch(/<form\b/);
+    // F1-07 añade el formulario de códigos de recuperación (POST) en /configuracion.
+    if (r.path === "/configuracion") {
+      expect(one.body).toContain("Códigos de recuperación");
+    } else {
+      expect(one.body).not.toMatch(/<form\b/);
+    }
   }
 });
 
@@ -304,8 +310,8 @@ test("login con sesión va siempre a /inicio; next y returnTo no redirigen fuera
 test("POST de acción en rutas del shell: 403 de D-036 con Origin malo o X-Forwarded-Host forjado (req. 6)", async () => {
   for (const r of ROUTES) {
     const forged: Record<string, string>[] = [
-      { origin: "https://evil.example", "x-forwarded-host": "127.0.0.1:3100" },
-      { "x-forwarded-host": "127.0.0.1:3100", "x-forwarded-proto": "http" },
+      { origin: "https://evil.example", "x-forwarded-host": `127.0.0.1:${PORT}` },
+      { "x-forwarded-host": `127.0.0.1:${PORT}`, "x-forwarded-proto": "http" },
       { origin: "null" },
     ];
     for (const h of forged) {
