@@ -218,3 +218,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 - `/workspace/reviews/pr57-2483bf0-2026-12-06.md`
 - `/workspace/qa-evidence/QA_PR53_d6a3f60.md`
 - `/workspace/qa-evidence/QA_ESTADO_PARADA_2026-11-23_1047.md`
+
+## F1-07 en revisión (27 dic 2026)
+- Rama `feature/f1-07-recovery` sobre `main` (`0de39a5`): códigos de recuperación de un uso (`POST /api/v1/auth/recovery-codes`, `POST /api/v1/auth/recover`, `/recuperar`, panel en `/configuracion`) y CLI local `scripts/reset-password.ts` por `stdin`.
