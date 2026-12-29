@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, generateNonce, HSTS_VALUE, baseSecurityHeaders } from "@/core/security-headers";
 import {
   ACCESS_GATE_PATH,
+  NO_STORE_PUBLIC_PAGES,
   SHELL_CACHE_CONTROL,
   edgeDecision,
   normalizePath,
@@ -134,6 +135,9 @@ export function middleware(req: NextRequest) {
   }
 
   const res = NextResponse.next({ request: { headers: requestHeaders } });
+  if (NO_STORE_PUBLIC_PAGES.has(normalizePath(req.nextUrl.pathname))) {
+    res.headers.set("Cache-Control", "no-store");
+  }
   applyDocumentHeaders(res.headers, csp, https);
   return res;
 }

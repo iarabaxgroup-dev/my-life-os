@@ -4,16 +4,26 @@
 import { isSessionToken } from "./session-cookie";
 
 /** Páginas que no enseñan datos de una cuenta. `/dev/ui` sigue siendo el catálogo de F1-10. */
-const PUBLIC_PAGES = new Set(["/", "/login", "/register", "/dev/ui"]);
+const PUBLIC_PAGES = new Set(["/", "/login", "/register", "/recuperar", "/dev/ui"]);
+/** Páginas públicas con formularios sensibles que no deben guardarse en caché (F1-07). */
+export const NO_STORE_PUBLIC_PAGES: ReadonlySet<string> = new Set(["/recuperar"]);
 /** Login, registro y logout no exigen sesión. Logout sin cookie ya es 204. */
-const PUBLIC_API = new Set(["/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/logout"]);
+const PUBLIC_API = new Set([
+  "/api/v1/auth/login",
+  "/api/v1/auth/register",
+  "/api/v1/auth/logout",
+  "/api/v1/auth/recover",
+]);
 
 /**
  * API privada con handler propio (F1-12). El middleware la deja pasar solo con un
  * token de forma válida y `no-store`; el handler llama a `readSession` (la misma
  * comprobación de la puerta, D-034) antes de leer o escribir nada. Comparación exacta.
  */
-export const PRIVATE_API: ReadonlySet<string> = new Set(["/api/v1/preferences"]);
+export const PRIVATE_API: ReadonlySet<string> = new Set([
+  "/api/v1/preferences",
+  "/api/v1/auth/recovery-codes",
+]);
 
 /**
  * Páginas del app shell (F1-11, D-037). Son privadas: no están en `PUBLIC_PAGES`.

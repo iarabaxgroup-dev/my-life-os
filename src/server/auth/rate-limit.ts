@@ -66,6 +66,13 @@ export function loginIdentityKey(normalizedEmail: string): string {
   return `login:id:${digest}`;
 }
 export const registerIpKey = (ip: string) => `register:ip:${ip}`;
+export const recoverIpKey = (ip: string) => `recover:ip:${ip}`;
+export function recoverIdentityKey(normalizedEmail: string): string {
+  const digest = createHash("sha256").update(normalizedEmail, "utf8").digest("hex");
+  return `recover:id:${digest}`;
+}
+export const recoveryCodesIpKey = (ip: string) => `recovery-codes:ip:${ip}`;
+export const recoveryCodesUserKey = (userId: string) => `recovery-codes:user:${userId}`;
 
 export function overLimit(count: number): boolean {
   return count > AUTH_ATTEMPT_LIMIT;

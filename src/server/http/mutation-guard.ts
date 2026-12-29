@@ -21,6 +21,8 @@ const JSON_API_MUTATIONS = new Set([
   "/api/v1/auth/register",
   "/api/v1/auth/logout",
   "/api/v1/preferences",
+  "/api/v1/auth/recover",
+  "/api/v1/auth/recovery-codes",
 ]);
 
 const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
