@@ -57,9 +57,11 @@ test.afterAll(async () => {
     const allIds = Array.from(new Set([...createdUserIds, ...users.map((u) => u.id)]));
     await prisma.invitation.deleteMany({ where: { email: { in: createdEmails } } });
     if (allIds.length > 0) {
+      await prisma.auditLog.deleteMany({ where: { userId: { in: allIds } } });
       await prisma.space.deleteMany({ where: { ownerId: { in: allIds } } });
       await prisma.user.deleteMany({ where: { id: { in: allIds } } });
     }
+    await prisma.rateLimit.deleteMany({});
   } finally {
     await prisma.$disconnect();
   }
