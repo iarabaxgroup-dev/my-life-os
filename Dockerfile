@@ -45,6 +45,9 @@ RUN addgroup -S -g 1001 app && adduser -S -u 1001 -G app app \
 COPY --from=build /app/public ./public
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/.next/worker ./worker
+COPY --from=deps /app/node_modules/node-cron ./node_modules/node-cron
+RUN printf 'require("./worker/index.js");\n' > /app/worker.js
 # El código es de root y solo lectura para la app; solo data/ y la caché de Next son escribibles.
 RUN mkdir -p .next/cache && chown app:app .next/cache
 USER app

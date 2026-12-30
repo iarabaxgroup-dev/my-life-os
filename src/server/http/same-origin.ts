@@ -2,6 +2,7 @@ import { ForbiddenError, UnsupportedMediaTypeError } from "@/core/errors";
 import {
   evaluateActionMutation,
   evaluateApiMutation,
+  evaluateMultipartApiMutation,
   exactOriginAndRequestedWith,
   type HeaderSource,
   REQUESTED_WITH,
@@ -41,4 +42,12 @@ export function assertApiMutation(headers: HeaderSource, appUrl: string): void {
 export function assertActionMutation(headers: HeaderSource, appUrl: string): void {
   const verdict = evaluateActionMutation(headers, appUrl);
   if (!verdict.ok) throw new ForbiddenError(verdict.message);
+}
+
+export function assertMultipartApiMutation(headers: HeaderSource, appUrl: string): void {
+  const verdict = evaluateMultipartApiMutation(headers, appUrl);
+  if (!verdict.ok) {
+    if (verdict.status === 415) throw new UnsupportedMediaTypeError(verdict.message);
+    throw new ForbiddenError(verdict.message);
+  }
 }
