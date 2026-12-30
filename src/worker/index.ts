@@ -1,3 +1,4 @@
+import { unlinkSync, writeFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
 import {
   DEFAULT_WORKER_CRON,
@@ -84,14 +85,26 @@ async function main(): Promise<void> {
       return;
     }
 
+    await prisma.$queryRaw`SELECT 1`;
     const cronExpression = process.env.WORKER_CRON?.trim() || DEFAULT_WORKER_CRON;
     const worker = startWorker({ db: prisma, cronExpression });
+    const readyFile = "/tmp/worker.alive";
+    try {
+      writeFileSync(readyFile, `${process.pid}\n`, { mode: 0o600 });
+    } catch {
+      // Si el entorno no permite escribir en /tmp, el worker sigue funcionando.
+    }
 
     let stopping = false;
     const shutdown = async (signal: string) => {
       if (stopping) return;
       stopping = true;
       defaultWorkerLogger.info("worker.shutdown", { signal });
+      try {
+        unlinkSync(readyFile);
+      } catch {
+        // Ignorar si ya no existe.
+      }
       await worker.stop();
       await prisma.$disconnect();
       process.exit(0);

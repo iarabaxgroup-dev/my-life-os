@@ -72,6 +72,12 @@ services:
       migrate:
         condition: service_completed_successfully
     command: ["node", "worker.js"]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/worker.alive && kill -0 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-mylifeos}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-mylifeos}
       APP_URL: ${APP_URL:-http://127.0.0.1:3000}
