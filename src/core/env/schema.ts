@@ -20,6 +20,12 @@ export const envSchema = z
     TRUSTED_PROXY: z.union([z.ipv4(), z.ipv6()]).optional(),
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
     DATA_DIR: z.string().min(1).default("./data"),
+    MAX_UPLOAD_BYTES: z.coerce
+      .number()
+      .int()
+      .min(1024)
+      .max(10 * 1024 * 1024)
+      .default(10 * 1024 * 1024),
     // Solo el prefijo k-anónimo. En producción, el host oficial; en dev/test, un doble en loopback.
     PWNED_RANGE_URL: z.string().url().default("https://api.pwnedpasswords.com/range"),
     BACKUP_AGE_PUBLIC_KEY: z
