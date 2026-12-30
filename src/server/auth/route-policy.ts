@@ -23,7 +23,22 @@ const PUBLIC_API = new Set([
 export const PRIVATE_API: ReadonlySet<string> = new Set([
   "/api/v1/preferences",
   "/api/v1/auth/recovery-codes",
+  "/api/v1/auth/me",
+  "/api/v1/auth/password",
+  "/api/v1/auth/sessions",
 ]);
+
+const SESSION_DETAIL_API_RE = /^\/api\/v1\/auth\/sessions\/[0-9a-f-]{1,64}$/i;
+
+/** Segmento exacto `/api/v1/auth/sessions/:id` (sin subrutas ni traversal, F1-08). */
+export function isSessionDetailApiPath(pathname: string): boolean {
+  return SESSION_DETAIL_API_RE.test(normalizePath(pathname));
+}
+
+export function isPrivateApiPath(pathname: string): boolean {
+  const path = normalizePath(pathname);
+  return PRIVATE_API.has(path) || isSessionDetailApiPath(path);
+}
 
 /**
  * Páginas del app shell (F1-11, D-037). Son privadas: no están en `PUBLIC_PAGES`.
@@ -89,7 +104,7 @@ export function edgeDecision(pathname: string, token: string | null): EdgeDecisi
   }
   const surface = path.startsWith("/api/") ? "api" : "page";
   if (!token || !isSessionToken(token)) return { kind: "deny", surface };
-  if (PRIVATE_API.has(path)) return { kind: "api", pathname: path };
+  if (isPrivateApiPath(path)) return { kind: "api", pathname: path };
   if (SHELL_PAGES.has(path)) return { kind: "shell", pathname: path };
   return { kind: "verify", surface, pathname: path.slice(0, 512) };
 }

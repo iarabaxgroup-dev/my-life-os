@@ -217,9 +217,13 @@ describe("el diff del shell no abre caminos nuevos (requisitos 1, 4 y 6)", () =>
     expect(api.sort()).toEqual([
       "app/api/v1/auth/login/route.ts",
       "app/api/v1/auth/logout/route.ts",
+      "app/api/v1/auth/me/route.ts",
+      "app/api/v1/auth/password/route.ts",
       "app/api/v1/auth/recover/route.ts",
       "app/api/v1/auth/recovery-codes/route.ts",
       "app/api/v1/auth/register/route.ts",
+      "app/api/v1/auth/sessions/[id]/route.ts",
+      "app/api/v1/auth/sessions/route.ts",
       "app/api/v1/preferences/route.ts",
     ]);
   });

@@ -120,7 +120,10 @@ test("flujo completo: generar códigos en /configuracion (no-store, exposición 
     const [codesRes] = await Promise.all([
       pageA.waitForResponse((r) => r.url().endsWith("/api/v1/auth/recovery-codes")),
       (async () => {
-        await pageA.getByLabel("Contraseña actual").fill(INITIAL_PASSWORD);
+        await pageA
+          .locator("form", { hasText: /Generar códigos/i })
+          .getByLabel("Contraseña actual")
+          .fill(INITIAL_PASSWORD);
         await pageA.getByRole("button", { name: /Generar códigos/i }).click();
       })(),
     ]);
