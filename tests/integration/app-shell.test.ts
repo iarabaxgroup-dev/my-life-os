@@ -230,6 +230,12 @@ describe("el diff del shell no abre caminos nuevos (requisitos 1, 4 y 6)", () =>
       "app/api/v1/desktops/[id]/route.ts",
       "app/api/v1/desktops/reorder/route.ts",
       "app/api/v1/desktops/route.ts",
+      "app/api/v1/files/[id]/route.ts",
+      "app/api/v1/files/route.ts",
+      "app/api/v1/notifications/[id]/read/route.ts",
+      "app/api/v1/notifications/preferences/route.ts",
+      "app/api/v1/notifications/read-all/route.ts",
+      "app/api/v1/notifications/route.ts",
       "app/api/v1/preferences/route.ts",
     ]);
   });
