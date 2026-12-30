@@ -227,3 +227,9 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ## F1-09 en revisión (30 dic 2026)
 - Rama `feature/f1-09-invitations-roles` sobre `main` (`8f60574`): API admin de invitaciones (`GET/POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/[id]`, solo `admin`, sin migración), aceptación atómica en `POST /api/v1/auth/register` + `/register` (`method="post"`, `no-store`, rate limit IP+identidad D-023, D-033 antes de consumir `acceptedAt`, `User` + `Space` + `SpaceMember` + `UserPreference` + `Session` + `AuditLog` en una transacción) y panel de invitaciones en `/configuracion` visible solo para `admin`.
+
+
+## F1-14 — Centro de notificaciones + worker `node-cron` (30 dic 2026, rama `feature/f1-14-notifications-worker`)
+- **Alcance:** módulo `src/modules/notifications`, 4 rutas `/api/v1/notifications/*`, panel en `/configuracion` y worker `node-cron` (`src/worker/`) con cron base vacío (`*/5 * * * *`, configurable vía `WORKER_CRON`) y generación de notificación de prueba (`--test-notification`).
+- **Seguridad:** aislamiento estricto por `userId` y membresía activa en `Space` (D-022, otro usuario → `404`), mutaciones JSON bajo D-036 en middleware y handlers, Zod `.strict()` y `AuditLog` (`notification.preference.updated`).
+- **Docker:** `Dockerfile` copia `.next/worker` + `node-cron` y crea `/app/worker.js`; `docker-compose.yml` activa el servicio `worker`.

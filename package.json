@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3000",
-    "build": "next build",
+    "build": "next build && pnpm build:worker",
     "start": "next start -H 127.0.0.1 -p 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -24,7 +24,9 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "build:worker": "tsc -p tsconfig.worker.json",
+    "worker": "tsx src/worker/index.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -46,6 +48,7 @@
     "@node-rs/argon2": "^2.2.2",
     "@prisma/client": "6.19.3",
     "next": "^15.5.29",
+    "node-cron": "^4.7.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

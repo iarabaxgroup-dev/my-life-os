@@ -64,11 +64,9 @@ services:
     cap_drop: [ALL]
     networks: [backend, frontend]
 
-  # Worker de tareas programadas (D-001/D-011). Se activa en F1-14, cuando exista
-  # su punto de entrada; hasta entonces va en un perfil para no arrancar por defecto.
+  # Worker de tareas programadas (D-001/D-011, F1-14).
   worker:
     image: my-life-os:local
-    profiles: [worker]
     restart: unless-stopped
     depends_on:
       migrate:
