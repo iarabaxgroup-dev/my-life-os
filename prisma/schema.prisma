@@ -190,8 +190,8 @@ model UserPreference {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-// Solo inserción (D-028). El REVOKE UPDATE/DELETE al rol de la app es F1-16.
-// TODO(F1-16): hoy la tabla sigue siendo modificable por el rol de la app — ver docs/DEV_NOTES.md.
+// Solo inserción (D-028, F1-16): el rol de la app (`mylifeos_app`) solo tiene SELECT/INSERT
+// sobre "AuditLog" (sin UPDATE, DELETE ni TRUNCATE). Migraciones/backups usan el propietario.
 model AuditLog {
   id         String   @id @default(uuid(7)) @db.Uuid
   userId     String?  @db.Uuid

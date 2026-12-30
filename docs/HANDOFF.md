@@ -227,3 +227,8 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ## F1-09 en revisión (30 dic 2026)
 - Rama `feature/f1-09-invitations-roles` sobre `main` (`8f60574`): API admin de invitaciones (`GET/POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/[id]`, solo `admin`, sin migración), aceptación atómica en `POST /api/v1/auth/register` + `/register` (`method="post"`, `no-store`, rate limit IP+identidad D-023, D-033 antes de consumir `acceptedAt`, `User` + `Space` + `SpaceMember` + `UserPreference` + `Session` + `AuditLog` en una transacción) y panel de invitaciones en `/configuracion` visible solo para `admin`.
+
+## F1-16 — `AuditLog` solo inserción (D-028, 30 dic 2026, rama `feature/f1-16-auditlog-append-only`)
+- **Migración y rol:** `20261230195500_auditlog_append_only` + `scripts/ensure-app-role.mjs` crean y configuran `mylifeos_app` (solo `SELECT, INSERT` en `"AuditLog"`, sin acceso a `"_prisma_migrations"`).
+- **Entornos:** `web` y `worker` en `docker-compose.yml` y Next.js en `scripts/e2e-server.mts` usan `mylifeos_app`; `migrate`, copias/restauraciones y limpieza `afterAll` de tests usan el rol propietario.
+- **Verificación:** `tests/integration/auditlog-append-only.test.ts` demuestra `INSERT`/`SELECT` OK, `UPDATE`/`DELETE`/`TRUNCATE`/`GRANT` → `42501`, CRUD normal en otras tablas y `ON DELETE SET NULL` intacto.

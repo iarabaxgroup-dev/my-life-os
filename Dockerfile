@@ -26,9 +26,10 @@ RUN pnpm build
 # Imagen de un solo uso para aplicar migraciones (`prisma migrate deploy`).
 FROM deps AS migrate
 ENV NODE_ENV=production
+COPY scripts/ensure-app-role.mjs ./scripts/ensure-app-role.mjs
 RUN addgroup -S -g 1001 app && adduser -S -u 1001 -G app app
 USER app
-CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node scripts/ensure-app-role.mjs"]
 
 FROM node:${NODE_VERSION}-alpine AS runner
 RUN apk add --no-cache openssl

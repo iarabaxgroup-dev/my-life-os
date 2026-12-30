@@ -65,6 +65,12 @@ execFileSync(path.resolve("node_modules/.bin/prisma"), ["migrate", "deploy"], {
   env: { ...process.env, DATABASE_URL: url },
   stdio: "inherit",
 });
+const appRolePassword = "e2e_app_role_pw";
+execFileSync(process.execPath, [path.resolve("scripts/ensure-app-role.mjs")], {
+  env: { ...process.env, DATABASE_URL: url, POSTGRES_APP_PASSWORD: appRolePassword },
+  stdio: "inherit",
+});
+const appUrl = `postgresql://mylifeos_app:${appRolePassword}@127.0.0.1:${port}/mylifeos_e2e`;
 
 const production = process.env.E2E_PRODUCTION === "1";
 const next = spawn(
@@ -73,7 +79,7 @@ const next = spawn(
   {
     env: {
       ...process.env,
-      DATABASE_URL: url,
+      DATABASE_URL: appUrl,
       // En producción el esquema solo admite el host oficial. Estas pruebas no registran.
       ...(production
         ? { NODE_ENV: "production" }
