@@ -240,3 +240,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 - **Migración y rol:** `20261230195500_auditlog_append_only` + `scripts/ensure-app-role.mjs` crean y configuran `mylifeos_app` (solo `SELECT, INSERT` en `"AuditLog"`, sin acceso a `"_prisma_migrations"`).
 - **Entornos:** `web` y `worker` en `docker-compose.yml` y Next.js en `scripts/e2e-server.mts` usan `mylifeos_app`; `migrate`, copias/restauraciones y limpieza `afterAll` de tests usan el rol propietario.
 - **Verificación:** `tests/integration/auditlog-append-only.test.ts` demuestra `INSERT`/`SELECT` OK, `UPDATE`/`DELETE`/`TRUNCATE`/`GRANT` → `42501`, CRUD normal en otras tablas y `ON DELETE SET NULL` intacto.
+
+### F2-01 (2026-12-30)
+- Rama `feature/f2-01-grid-layout-spike` desde `main` (`a0f7430`): spike de `react-grid-layout@3.1.0` con los 3 breakpoints (`lg` 12, `md` 8, `sm` 4), soporte táctil y modo edición en `/dev/grid` (404 en producción), helpers en `src/modules/desktops/grid-config.ts`, tests unitarios y Playwright escritorio/tablet/móvil táctil sin solapes, y decisión D-040 en `docs/DECISIONS.md`.

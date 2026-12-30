@@ -48,3 +48,10 @@ F1-04 está fusionado (`8382abf`). F1-05 está en `main` (`862e7e1`, PR #49) y n
 - Migración `20261230195500_auditlog_append_only`: crea el rol no propietario `mylifeos_app` (`NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT`), otorga CRUD al resto de tablas (incluyendo `ALTER DEFAULT PRIVILEGES`), revoca `UPDATE, DELETE, TRUNCATE` en `"AuditLog"` y revoca todo permiso en `"_prisma_migrations"`.
 - `scripts/ensure-app-role.mjs`: ejecutado al final de `migrate` en `Dockerfile` y en `embedded-pg.ts` / `e2e-server.mts`; configura `LOGIN` y `POSTGRES_APP_PASSWORD` (con respaldo en `POSTGRES_PASSWORD`) mediante `set_config(..., true)` + `format(%L)` sin interpolación SQL.
 - `docker-compose.yml` y `scripts/e2e-server.mts`: `web` y `worker` conectan como `mylifeos_app`; `migrate`, `backup.sh`, `restore.sh` y el teardown de tests usan el propietario.
+
+### F2-01 — Spike `react-grid-layout` (2026-12-30)
+- **Dependencia:** `react-grid-layout@3.1.0` (tipos TS nativos en `dist/index.d.ts`, `peerDependencies: react >= 16.3.0`, `pnpm audit --audit-level=high` limpio).
+- **Configuración reutilizable:** `src/modules/desktops/grid-config.ts` (`DESKTOP_BREAKPOINTS`, `DESKTOP_COLS`, `resolveBreakpoint`, `hasLayoutOverlaps`, `isLayoutWithinBounds`).
+- **Demo técnica:** `/dev/grid` (`src/app/dev/grid/page.tsx` + `grid-spike.tsx`), protegida con `notFound()` en `NODE_ENV === "production"` igual que `/dev/ui`, y registrada en `PUBLIC_PAGES`.
+- **Notas para F2-03/F2-04:** `useContainerWidth({ measureBeforeMount: true })` mide el ancho real del contenedor antes de montar (evita la transición inicial desde un ancho por defecto) y responde al área útil dentro del shell con sidebar, por lo que dentro del shell con sidebar las columnas responden al área útil. En modo edición, `.grid-drag-handle` y `.react-resizable-handle` deben llevar `touch-action: none` para que el arrastre táctil no compita con el scroll vertical; en modo lectura se mantiene el scroll normal.
+- **Decisión documentada:** D-040 en `docs/DECISIONS.md` (confirma D-002).
