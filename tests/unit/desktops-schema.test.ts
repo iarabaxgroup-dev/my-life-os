@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ValidationError } from "@/core/errors";
+import { isGuardedApiMutation } from "@/server/http/mutation-guard";
 import {
   DESKTOP_NAME_MAX,
   buildDuplicateName,
@@ -48,5 +49,15 @@ describe("desktops schema (F2-02)", () => {
     const dup = buildDuplicateName(longName);
     expect(dup.length).toBeLessThanOrEqual(DESKTOP_NAME_MAX);
     expect(dup.endsWith(" (copia)")).toBe(true);
+  });
+
+  it("CR77-1: todas las mutaciones de /api/v1/desktops están cubiertas por isGuardedApiMutation (D-036)", () => {
+    expect(isGuardedApiMutation("/api/v1/desktops", "POST")).toBe(true);
+    expect(isGuardedApiMutation("/api/v1/desktops", "GET")).toBe(false);
+    expect(isGuardedApiMutation(`/api/v1/desktops/${UUID_1}`, "PATCH")).toBe(true);
+    expect(isGuardedApiMutation(`/api/v1/desktops/${UUID_1}`, "DELETE")).toBe(true);
+    expect(isGuardedApiMutation(`/api/v1/desktops/${UUID_1}/duplicate`, "POST")).toBe(true);
+    expect(isGuardedApiMutation("/api/v1/desktops/reorder", "PATCH")).toBe(true);
+    expect(isGuardedApiMutation(`/api/v1/desktops/${UUID_1}/other`, "POST")).toBe(false);
   });
 });

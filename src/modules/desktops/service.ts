@@ -6,7 +6,7 @@ import {
   DEFAULT_DESKTOPS,
   buildDuplicateName,
   parseCreateDesktop,
-  parseDesktopId,
+  desktopIdSchema,
   parseReorderDesktops,
   parseUpdateDesktop,
 } from "./schema";
@@ -41,6 +41,22 @@ export interface DesktopListResult {
 }
 
 const DESKTOP_NOT_FOUND = "Escritorio no encontrado";
+
+/** D-022: id de ruta que no es UUID responde 404 indistinguible, nunca 400. */
+function requirePathDesktopId(rawId: unknown): string {
+  const r = desktopIdSchema.safeParse(rawId);
+  if (!r.success) throw new NotFoundError(DESKTOP_NOT_FOUND);
+  return r.data;
+}
+
+/** CR77-3: exige además Space activo y membresía del usuario. */
+function activeDesktopWhere(userId: string): Prisma.DesktopWhereInput {
+  return {
+    userId,
+    deletedAt: null,
+    space: { deletedAt: null, members: { some: { userId } } },
+  };
+}
 
 function toDto(row: Desktop): DesktopDto {
   return {
@@ -137,7 +153,7 @@ export async function listDesktops(
 ): Promise<DesktopListResult> {
   const [rows, maxDesktops] = await Promise.all([
     db.desktop.findMany({
-      where: { userId: ctx.userId, deletedAt: null },
+      where: activeDesktopWhere(ctx.userId),
       orderBy: [{ position: "asc" }, { createdAt: "asc" }],
     }),
     resolveMaxDesktops(db, ctx.userId),
@@ -154,9 +170,9 @@ export async function getDesktop(
   ctx: DesktopContext,
   rawId: unknown,
 ): Promise<DesktopDto> {
-  const id = parseDesktopId(rawId);
+  const id = requirePathDesktopId(rawId);
   const row = await db.desktop.findFirst({
-    where: { id, userId: ctx.userId, deletedAt: null },
+    where: { id, ...activeDesktopWhere(ctx.userId) },
   });
   if (!row) throw new NotFoundError(DESKTOP_NOT_FOUND);
   return toDto(row);
@@ -172,7 +188,7 @@ export async function createDesktop(
   return db.$transaction(async (tx) => {
     await lockUserDesktops(tx, ctx.userId);
     const [activeCount, maxDesktops, spaceId] = await Promise.all([
-      tx.desktop.count({ where: { userId: ctx.userId, deletedAt: null } }),
+      tx.desktop.count({ where: activeDesktopWhere(ctx.userId) }),
       resolveMaxDesktops(tx, ctx.userId),
       resolvePersonalSpaceId(tx, ctx.userId),
     ]);
@@ -229,13 +245,13 @@ export async function updateDesktop(
   input: unknown,
   meta: DesktopAuditMeta = {},
 ): Promise<DesktopDto> {
-  const id = parseDesktopId(rawId);
+  const id = requirePathDesktopId(rawId);
   const patch = parseUpdateDesktop(input);
 
   return db.$transaction(async (tx) => {
     await lockUserDesktops(tx, ctx.userId);
     const existing = await tx.desktop.findFirst({
-      where: { id, userId: ctx.userId, deletedAt: null },
+      where: { id, ...activeDesktopWhere(ctx.userId) },
     });
     if (!existing) throw new NotFoundError(DESKTOP_NOT_FOUND);
 
@@ -287,12 +303,12 @@ export async function deleteDesktop(
   rawId: unknown,
   meta: DesktopAuditMeta = {},
 ): Promise<{ deletedId: string; promotedDefaultId: string | null }> {
-  const id = parseDesktopId(rawId);
+  const id = requirePathDesktopId(rawId);
 
   return db.$transaction(async (tx) => {
     await lockUserDesktops(tx, ctx.userId);
     const active = await tx.desktop.findMany({
-      where: { userId: ctx.userId, deletedAt: null },
+      where: activeDesktopWhere(ctx.userId),
       orderBy: [{ position: "asc" }, { createdAt: "asc" }],
     });
     const target = active.find((d) => d.id === id);
@@ -347,17 +363,17 @@ export async function duplicateDesktop(
   rawId: unknown,
   meta: DesktopAuditMeta = {},
 ): Promise<DesktopDto> {
-  const id = parseDesktopId(rawId);
+  const id = requirePathDesktopId(rawId);
 
   return db.$transaction(async (tx) => {
     await lockUserDesktops(tx, ctx.userId);
     const source = await tx.desktop.findFirst({
-      where: { id, userId: ctx.userId, deletedAt: null },
+      where: { id, ...activeDesktopWhere(ctx.userId) },
     });
     if (!source) throw new NotFoundError(DESKTOP_NOT_FOUND);
 
     const [activeCount, maxDesktops] = await Promise.all([
-      tx.desktop.count({ where: { userId: ctx.userId, deletedAt: null } }),
+      tx.desktop.count({ where: activeDesktopWhere(ctx.userId) }),
       resolveMaxDesktops(tx, ctx.userId),
     ]);
 
@@ -406,7 +422,7 @@ export async function reorderDesktops(
   return db.$transaction(async (tx) => {
     await lockUserDesktops(tx, ctx.userId);
     const active = await tx.desktop.findMany({
-      where: { userId: ctx.userId, deletedAt: null },
+      where: activeDesktopWhere(ctx.userId),
       orderBy: [{ position: "asc" }, { createdAt: "asc" }],
     });
     const activeById = new Map(active.map((d) => [d.id, d]));

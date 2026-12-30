@@ -80,7 +80,15 @@ test.describe("F2-02 API de escritorios (E2E)", () => {
     expect(body1.maxDesktops).toBe(3);
     expect(body1.desktops.map((d) => d.name)).toEqual(["General", "Organización", "Personal"]);
 
-    // 2. Sin cabecera CSRF → 403
+    // 2. Sin cabecera CSRF → 403 y Content-Type no-JSON → 415 (Edge D-036)
+    const badMedia = await request.post("/api/v1/desktops", {
+      headers: { Origin: APP_ORIGIN, "X-Requested-With": "myos", "Content-Type": "text/plain" },
+      data: "hola",
+    });
+    expect(badMedia.status()).toBe(415);
+    const invalidId = await request.get("/api/v1/desktops/no-es-uuid");
+    expect(invalidId.status()).toBe(404);
+    // Sin cabecera CSRF → 403
     const noCsrf = await request.post("/api/v1/desktops", {
       headers: { Origin: APP_ORIGIN, "Content-Type": "application/json" },
       data: { name: "Bloqueado" },

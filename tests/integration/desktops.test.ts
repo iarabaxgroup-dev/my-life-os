@@ -304,6 +304,13 @@ describe("F2-02 Modelo y servicio de escritorios", () => {
     );
     expect(noCsrf.status).toBe(403);
 
+    // CR77-2: :id no-UUID en ruta devuelve 404 indistinguible (D-022)
+    const invalidPathId = await routeById.GET(
+      apiReq(`${APP_URL}/api/v1/desktops/not-a-uuid`, "GET", token),
+      { params: Promise.resolve({ id: "not-a-uuid" }) },
+    );
+    expect(invalidPathId.status).toBe(404);
+
     // Ajeno vía HTTP → 404
     const foreignGet = await routeById.GET(
       apiReq(`${APP_URL}/api/v1/desktops/${ownerDesktop.id}`, "GET", token),

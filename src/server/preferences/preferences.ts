@@ -77,7 +77,9 @@ export type DesktopCounter = (db: Db, userId: string) => Promise<number>;
  */
 export const countDesktops: DesktopCounter = async (tx, userId) => {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`desktops:${userId}`}))`;
-  return tx.desktop.count({ where: { userId, deletedAt: null } });
+  return tx.desktop.count({
+    where: { userId, deletedAt: null, space: { deletedAt: null, members: { some: { userId } } } },
+  });
 };
 
 export function validatePreferencesPatch(input: unknown): PreferencesPatch {
