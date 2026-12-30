@@ -235,3 +235,8 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 - **Alcance:** módulo `src/modules/notifications`, 4 rutas `/api/v1/notifications/*`, panel en `/configuracion` y worker `node-cron` (`src/worker/`) con cron base vacío (`*/5 * * * *`, configurable vía `WORKER_CRON`) y generación de notificación de prueba (`--test-notification`).
 - **Seguridad:** aislamiento estricto por `userId` y membresía activa en `Space` (D-022, otro usuario → `404`), mutaciones JSON bajo D-036 en middleware y handlers, Zod `.strict()` y `AuditLog` (`notification.preference.updated`).
 - **Docker:** `Dockerfile` copia `.next/worker` + `node-cron` y crea `/app/worker.js`; `docker-compose.yml` activa el servicio `worker`.
+
+## F1-16 — `AuditLog` solo inserción (D-028, 30 dic 2026, rama `feature/f1-16-auditlog-append-only`)
+- **Migración y rol:** `20261230195500_auditlog_append_only` + `scripts/ensure-app-role.mjs` crean y configuran `mylifeos_app` (solo `SELECT, INSERT` en `"AuditLog"`, sin acceso a `"_prisma_migrations"`).
+- **Entornos:** `web` y `worker` en `docker-compose.yml` y Next.js en `scripts/e2e-server.mts` usan `mylifeos_app`; `migrate`, copias/restauraciones y limpieza `afterAll` de tests usan el rol propietario.
+- **Verificación:** `tests/integration/auditlog-append-only.test.ts` demuestra `INSERT`/`SELECT` OK, `UPDATE`/`DELETE`/`TRUNCATE`/`GRANT` → `42501`, CRUD normal en otras tablas y `ON DELETE SET NULL` intacto.
