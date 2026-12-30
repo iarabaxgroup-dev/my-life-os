@@ -228,5 +228,24 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 ## F1-09 en revisión (30 dic 2026)
 - Rama `feature/f1-09-invitations-roles` sobre `main` (`8f60574`): API admin de invitaciones (`GET/POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/[id]`, solo `admin`, sin migración), aceptación atómica en `POST /api/v1/auth/register` + `/register` (`method="post"`, `no-store`, rate limit IP+identidad D-023, D-033 antes de consumir `acceptedAt`, `User` + `Space` + `SpaceMember` + `UserPreference` + `Session` + `AuditLog` en una transacción) y panel de invitaciones en `/configuracion` visible solo para `admin`.
 
+## F1-13 en revisión (30 dic 2026)
+- Rama `feature/f1-13-core-files` sobre `main` (`a0f7430`): capa `src/core/files` (`FileStorageBackend` + `LocalFileStorage` en `data/uploads/<spaceId>/<uuid>` fuera de `public/` con validación de `storageKey`), detección real por magic bytes (PNG/JPEG/WebP/GIF/PDF/UTF-8 texto plano; SVG/HTML/XML rechazados), `sharp` con `limitInputPixels: 40_000_000` (D-028), `POST /api/v1/files` (multipart con D-036 y rate limit en BD) y `GET /api/v1/files/[id]` (aislamiento por Space D-022 → 404, `Content-Disposition: attachment`, `nosniff`, `private, no-store`), más política propia en `ROUTE_BODY_POLICIES` (`FILE_UPLOAD_BODY_LIMIT` 11 MB, 60 s) y `middlewareClientMaxBodySize` alineado.
+
+## F1-14 — Centro de notificaciones + worker `node-cron` (30 dic 2026, rama `feature/f1-14-notifications-worker`)
+- **Alcance:** módulo `src/modules/notifications`, 4 rutas `/api/v1/notifications/*`, panel en `/configuracion` y worker `node-cron` (`src/worker/`) con cron base vacío (`*/5 * * * *`, configurable vía `WORKER_CRON`) y generación de notificación de prueba (`--test-notification`).
+- **Seguridad:** aislamiento estricto por `userId` y membresía activa en `Space` (D-022, otro usuario → `404`), mutaciones JSON bajo D-036 en middleware y handlers, Zod `.strict()` y `AuditLog` (`notification.preference.updated`).
+- **Docker:** `Dockerfile` copia `.next/worker` + `node-cron` y crea `/app/worker.js`; `docker-compose.yml` activa el servicio `worker`.
+
+## F1-16 — `AuditLog` solo inserción (D-028, 30 dic 2026, rama `feature/f1-16-auditlog-append-only`)
+- **Migración y rol:** `20261230195500_auditlog_append_only` + `scripts/ensure-app-role.mjs` crean y configuran `mylifeos_app` (solo `SELECT, INSERT` en `"AuditLog"`, sin acceso a `"_prisma_migrations"`).
+- **Entornos:** `web` y `worker` en `docker-compose.yml` y Next.js en `scripts/e2e-server.mts` usan `mylifeos_app`; `migrate`, copias/restauraciones y limpieza `afterAll` de tests usan el rol propietario.
+- **Verificación:** `tests/integration/auditlog-append-only.test.ts` demuestra `INSERT`/`SELECT` OK, `UPDATE`/`DELETE`/`TRUNCATE`/`GRANT` → `42501`, CRUD normal en otras tablas y `ON DELETE SET NULL` intacto.
+
+### F2-01 (2026-12-30)
+- Rama `feature/f2-01-grid-layout-spike` desde `main` (`a0f7430`): spike de `react-grid-layout@3.1.0` con los 3 breakpoints (`lg` 12, `md` 8, `sm` 4), soporte táctil y modo edición en `/dev/grid` (404 en producción), helpers en `src/modules/desktops/grid-config.ts`, tests unitarios y Playwright escritorio/tablet/móvil táctil sin solapes, y decisión D-040 en `docs/DECISIONS.md`.
+
+### F2-02 (2026-12-30)
+- Rama `feature/f2-02-desktops-api` desde `main` (`a0f7430`): modelo `Desktop` + migración + FK `startDesktopId`, 3 escritorios por defecto al registrarse (primer usuario e invitado), CRUD + duplicar + reordenar + marcar inicio con límite en servidor (`409`), serialización con `pg_advisory_xact_lock` probada bajo concurrencia real, aislamiento D-022, CSRF D-036, `AuditLog` y tests unitarios, integración y Playwright E2E.
+
 ### F2-03 (2026-12-30)
 - Rama `feature/f2-03-widget-registry-frame` desde `main` (`a0f7430`), aislada de #76/#77: registro tipado en `src/modules/widgets/registry.ts` (tamaños S/M/L/XL por breakpoint `lg/md/sm`, validación Zod estricta → 400, restaurar config por defecto), componente `WidgetFrame` en `src/ui/widgets/widget-frame.tsx` (ocultar, apariencia, restaurar, configurar, eliminar) y tests unitarios/de componente en verde.

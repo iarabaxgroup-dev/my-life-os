@@ -5,6 +5,8 @@
 // El proxy de confianza tiene que conservar el Host de APP_URL (D-023 sigue siendo solo la IP).
 import {
   isAdminInvitationDetailApiPath,
+  isDesktopDetailApiPath,
+  isNotificationReadApiPath,
   isSessionDetailApiPath,
   normalizePath,
 } from "@/server/auth/route-policy";
@@ -14,6 +16,7 @@ export const REQUESTED_WITH = "myos";
 
 export const MUTATION_FORBIDDEN_MESSAGE = "Petición no permitida";
 export const MUTATION_JSON_MESSAGE = "Esta operación solo acepta JSON";
+export const MUTATION_MULTIPART_MESSAGE = "Esta operación solo acepta multipart/form-data";
 
 /**
  * Mutaciones JSON que ya existen. El 415 no se aplica a `POST /files` (multipart,
@@ -31,7 +34,13 @@ const JSON_API_MUTATIONS = new Set([
   "/api/v1/auth/password",
   "/api/v1/auth/sessions",
   "/api/v1/admin/invitations",
+  "/api/v1/desktops",
+  "/api/v1/desktops/reorder",
+  "/api/v1/notifications/read-all",
+  "/api/v1/notifications/preferences",
 ]);
+
+const MULTIPART_API_MUTATIONS = new Set(["/api/v1/files"]);
 
 const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -41,15 +50,28 @@ export function isGuardedApiMutation(pathname: string, method: string): boolean 
   return (
     JSON_API_MUTATIONS.has(path) ||
     isSessionDetailApiPath(path) ||
-    isAdminInvitationDetailApiPath(path)
+    isAdminInvitationDetailApiPath(path) ||
+    isDesktopDetailApiPath(path) ||
+    isNotificationReadApiPath(path)
   );
 }
 
 /** `application/json` con o sin parámetros (charset). Otro media type, no. */
+export function isMultipartApiMutation(pathname: string, method: string): boolean {
+  if (method.toUpperCase() !== "POST") return false;
+  return MULTIPART_API_MUTATIONS.has(normalizePath(pathname));
+}
+
 export function isJsonContentType(value: string | null): boolean {
   if (!value) return false;
   const media = value.split(";", 1)[0]?.trim().toLowerCase();
   return media === "application/json";
+}
+
+export function isMultipartContentType(value: string | null): boolean {
+  if (!value) return false;
+  const media = value.split(";", 1)[0]?.trim().toLowerCase();
+  return media === "multipart/form-data";
 }
 
 /** Lo mínimo que leen estas comprobaciones. Vale para `Headers` y para `ReadonlyHeaders`. */
@@ -102,7 +124,7 @@ export type MutationVerdict =
       ok: false;
       status: 415;
       code: "UNSUPPORTED_MEDIA_TYPE";
-      message: typeof MUTATION_JSON_MESSAGE;
+      message: typeof MUTATION_JSON_MESSAGE | typeof MUTATION_MULTIPART_MESSAGE;
     };
 
 const FORBIDDEN: MutationVerdict = {
@@ -148,6 +170,25 @@ export function evaluateApiMutation(headers: HeaderSource, appUrl: string): Muta
       status: 415,
       code: "UNSUPPORTED_MEDIA_TYPE",
       message: MUTATION_JSON_MESSAGE,
+    };
+  }
+  return { ok: true };
+}
+
+/** D-036 para rutas multipart (POST /api/v1/files): Origin exacto, Host, X-Requested-With y multipart/form-data. */
+export function evaluateMultipartApiMutation(
+  headers: HeaderSource,
+  appUrl: string,
+): MutationVerdict {
+  if (!exactOriginAndRequestedWith(headers, appUrl) || !exactHost(headers, appUrl)) {
+    return FORBIDDEN;
+  }
+  if (!isMultipartContentType(headers.get("content-type"))) {
+    return {
+      ok: false,
+      status: 415,
+      code: "UNSUPPORTED_MEDIA_TYPE",
+      message: MUTATION_MULTIPART_MESSAGE,
     };
   }
   return { ok: true };
