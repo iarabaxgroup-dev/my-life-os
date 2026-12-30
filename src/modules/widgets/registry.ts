@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ValidationError } from "@/core/errors";
-import { isCleanDisplayText } from "@/core/validation/text";
+import { hasNoControlChars, isCleanDisplayText } from "@/core/validation/text";
 import { accentSchema } from "@/ui/appearance";
 
 export const WIDGET_SIZES = ["S", "M", "L", "XL"] as const;
@@ -126,15 +126,27 @@ const quickNotesConfigSchema = z.strictObject({
     .default("Escribe una nota rápida…"),
 });
 
+function isSafeLauncherHref(value: string): boolean {
+  if (!hasNoControlChars(value) || value.includes("\\")) return false;
+  if (value.startsWith("/")) {
+    return !value.startsWith("//");
+  }
+  try {
+    const parsed = new URL(value);
+    return (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname.length > 0
+    );
+  } catch {
+    return false;
+  }
+}
+
 const safeLauncherHrefSchema = z
   .string()
   .trim()
   .min(1, "La dirección es obligatoria")
   .max(512, "La dirección es demasiado larga")
-  .refine(
-    (value) => value.startsWith("/") || /^https?:\/\//i.test(value),
-    "Solo se permiten rutas internas o enlaces http(s)",
-  );
+  .refine(isSafeLauncherHref, "Solo se permiten rutas internas o enlaces http(s) válidos");
 
 const quickLauncherItemSchema = z.strictObject({
   label: z
@@ -257,8 +269,22 @@ export function resolveWidgetDimensions(
       ],
     });
   }
-  const bySize =
-    breakpoint === "lg" ? def.sizes.lg : breakpoint === "md" ? def.sizes.md : def.sizes.sm;
+  let bySize: BreakpointSizeMap;
+  switch (breakpoint) {
+    case "lg":
+      bySize = def.sizes.lg;
+      break;
+    case "md":
+      bySize = def.sizes.md;
+      break;
+    case "sm":
+      bySize = def.sizes.sm;
+      break;
+    default:
+      throw new ValidationError("Breakpoint no válido (usa lg, md o sm)", {
+        details: [{ path: ["breakpoint"], code: "custom", message: "Breakpoint no válido" }],
+      });
+  }
   switch (size) {
     case "S":
       return bySize.S;
@@ -272,7 +298,7 @@ export function resolveWidgetDimensions(
 }
 
 const widgetInstanceEnvelopeSchema = z.strictObject({
-  type: z.string().trim().min(1, "El tipo de widget es obligatorio").max(64),
+  type: z.string().min(1, "El tipo de widget es obligatorio").max(64),
   size: widgetSizeSchema.optional(),
   config: z.unknown().optional(),
   hidden: z.boolean().optional(),

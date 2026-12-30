@@ -92,6 +92,7 @@ export function WidgetFrame({
       data-widget-frame={id}
       data-widget-size={size}
       data-widget-variant={resolvedAppearance.variant}
+      data-widget-accent={resolvedAppearance.accent ?? undefined}
       data-widget-hidden={hidden ? "true" : "false"}
       data-widget-edit={editMode ? "true" : "false"}
       className={cn(

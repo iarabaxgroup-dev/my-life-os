@@ -78,13 +78,25 @@ describe("widget registry (F2-03)", () => {
       expect((caught as ValidationError).status).toBe(400);
     }
 
-    // quick-launcher rechaza javascript: URLs
-    expect(() =>
-      validateWidgetConfig("quick-launcher", {
-        columns: 2,
-        items: [{ label: "XSS", href: "javascript:alert(1)" }],
-      }),
-    ).toThrow(ValidationError);
+    // quick-launcher rechaza javascript:, protocol-relative, backslashes, control chars y http(s) sin host (CR78-1 / QA78-2 / QA78-3)
+    for (const badHref of [
+      "javascript:alert(1)",
+      "data:text/html,hi",
+      "//evil.example/path",
+      "/\\evil.example",
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "http://",
+      "https://",
+      "http://example.com/a\nb",
+    ]) {
+      expect(() =>
+        validateWidgetConfig("quick-launcher", {
+          columns: 2,
+          items: [{ label: "Bad", href: badHref }],
+        }),
+      ).toThrow(ValidationError);
+    }
 
     expect(
       validateWidgetConfig("quick-launcher", {
@@ -124,6 +136,8 @@ describe("widget registry (F2-03)", () => {
       ValidationError,
     );
     expect(() => resolveWidgetDimensions("clock", "XL", "lg")).toThrow(ValidationError);
+    expect(() => resolveWidgetDimensions("clock", "S", "xs" as never)).toThrow(ValidationError);
+    expect(() => validateWidgetInstanceInput({ type: " clock" })).toThrow(ValidationError);
 
     // clave extra en el envoltorio → 400
     expect(() => validateWidgetInstanceInput({ type: "clock", userId: "spoofed" })).toThrow(
