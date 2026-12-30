@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 
 export const AUTH_ATTEMPT_LIMIT = 5;
+export const FILE_UPLOAD_LIMIT = 30;
 export const AUTH_WINDOW_MS = 15 * 60 * 1000;
 
 type RateDb = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
@@ -79,6 +80,13 @@ export const recoveryCodesIpKey = (ip: string) => `recovery-codes:ip:${ip}`;
 export const recoveryCodesUserKey = (userId: string) => `recovery-codes:user:${userId}`;
 export const passwordChangeIpKey = (ip: string) => `password-change:ip:${ip}`;
 export const passwordChangeUserKey = (userId: string) => `password-change:user:${userId}`;
+
+export const fileUploadIpKey = (ip: string) => `file-upload:ip:${ip}`;
+export const fileUploadUserKey = (userId: string) => `file-upload:user:${userId}`;
+
+export function overUploadLimit(count: number): boolean {
+  return count > FILE_UPLOAD_LIMIT;
+}
 
 export function overLimit(count: number): boolean {
   return count > AUTH_ATTEMPT_LIMIT;
