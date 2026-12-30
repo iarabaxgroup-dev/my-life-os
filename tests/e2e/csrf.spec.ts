@@ -183,12 +183,34 @@ test("un GET no cierra sesión y una API privada sigue en 401", async ({ request
   const getLogout = await request.get("/api/v1/auth/logout");
   expect(getLogout.status()).toBe(405);
 
-  const files = await request.post("/api/v1/files", {
+  // F1-13: POST /api/v1/files es una mutación multipart protegida por D-036 antes de auth.
+  const filesNoCsrf = await request.post("/api/v1/files", {
     headers: { "content-type": "text/plain" },
     data: "no",
   });
-  expect(files.status()).toBe(401);
-  expect(await files.json()).toEqual({
+  expect(filesNoCsrf.status()).toBe(403);
+  expect(await filesNoCsrf.json()).toEqual({
+    error: { code: "FORBIDDEN", message: "Petición no permitida" },
+  });
+
+  const filesWrongMedia = await request.post("/api/v1/files", {
+    headers: { origin: APP, "x-requested-with": "myos", "content-type": "text/plain" },
+    data: "no",
+  });
+  expect(filesWrongMedia.status()).toBe(415);
+
+  const filesNoSession = await request.post("/api/v1/files", {
+    headers: { origin: APP, "x-requested-with": "myos" },
+    multipart: {
+      file: {
+        name: "probe.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.from("hola"),
+      },
+    },
+  });
+  expect(filesNoSession.status()).toBe(401);
+  expect(await filesNoSession.json()).toEqual({
     error: { code: "UNAUTHENTICATED", message: "Necesitas iniciar sesión" },
   });
 

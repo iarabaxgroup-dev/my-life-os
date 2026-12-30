@@ -12,7 +12,9 @@ import { sessionTokenFromRequest } from "@/server/auth/session-cookie";
 import {
   evaluateActionMutation,
   evaluateApiMutation,
+  evaluateMultipartApiMutation,
   isGuardedApiMutation,
+  isMultipartApiMutation,
   usesNativeActionProtocol,
 } from "@/server/http/mutation-guard";
 
@@ -92,6 +94,9 @@ export function middleware(req: NextRequest) {
   if (isGuardedApiMutation(req.nextUrl.pathname, req.method)) {
     // Next-Action no exime a la API: el contrato JSON se evalúa igual.
     const verdict = evaluateApiMutation(requestHeaders, appUrl);
+    if (!verdict.ok) return mutationRejected(verdict, csp, https);
+  } else if (isMultipartApiMutation(req.nextUrl.pathname, req.method)) {
+    const verdict = evaluateMultipartApiMutation(requestHeaders, appUrl);
     if (!verdict.ok) return mutationRejected(verdict, csp, https);
   } else if (usesNativeActionProtocol(req.method, requestHeaders)) {
     // Protocolo nativo (text/plain). Origin y Host se comprueban antes de la acción.

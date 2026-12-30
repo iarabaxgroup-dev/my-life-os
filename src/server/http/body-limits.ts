@@ -21,3 +21,12 @@ export const DEFAULT_BODY_LIMIT = 1024 * 1024;
  * `readJsonBody`.
  */
 export const BODY_FRAMING_SLACK = 1024;
+
+/** F1-13: tamaño máximo por defecto de un archivo subido (10 MB). */
+export const FILE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+
+/** F1-13 / OBS-1: tope HTTP de POST /api/v1/files (10 MB + 1 MB de sobrecarga multipart). */
+export const FILE_UPLOAD_BODY_LIMIT = 11 * 1024 * 1024;
+
+/** F1-13 / OBS-1: plazo para subidas grandes o lentas (60 s). */
+export const FILE_UPLOAD_TIMEOUT_MS = 60_000;

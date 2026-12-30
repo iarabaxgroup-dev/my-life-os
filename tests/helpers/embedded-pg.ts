@@ -18,7 +18,10 @@ async function freePort(): Promise<number> {
 }
 
 export interface TestDatabase {
+  /** Conexión de propietario/migración (solo migraciones y limpieza de tests). */
   url: string;
+  /** Conexión del rol de aplicación `mylifeos_app` sin UPDATE/DELETE sobre `AuditLog` (F1-16). */
+  appUrl: string;
   stop: () => Promise<void>;
 }
 
@@ -46,8 +49,16 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     stdio: "pipe",
   });
 
+  const appPassword = "test_app_role_pw";
+  execFileSync(process.execPath, [path.resolve("scripts/ensure-app-role.mjs")], {
+    env: { ...process.env, DATABASE_URL: url, POSTGRES_APP_PASSWORD: appPassword },
+    stdio: "pipe",
+  });
+  const appUrl = `postgresql://mylifeos_app:${appPassword}@127.0.0.1:${port}/mylifeos_test`;
+
   return {
     url,
+    appUrl,
     stop: async () => {
       await pg.stop();
       rmSync(dir, { recursive: true, force: true });

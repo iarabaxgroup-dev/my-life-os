@@ -28,12 +28,15 @@ import {
   UnsupportedMediaTypeError,
 } from "@/core/errors";
 import { baseSecurityHeaders } from "@/core/security-headers";
+import { normalizePath } from "@/server/auth/route-policy";
 import { evaluateApiMutation, isGuardedApiMutation } from "./mutation-guard";
 import {
   BODY_FRAMING_SLACK,
   BODY_READ_TIMEOUT_MS,
   DEFAULT_BODY_LIMIT,
   DEFAULT_JSON_LIMIT,
+  FILE_UPLOAD_BODY_LIMIT,
+  FILE_UPLOAD_TIMEOUT_MS,
 } from "./body-limits";
 
 const MARK = Symbol.for("myos.body-deadline");
@@ -55,7 +58,16 @@ export interface RouteBodyPolicy {
  * tope y plazo; sin esa entrada, una subida grande o lenta recibiría 413 o 408.
  * Tiene prioridad sobre el tope JSON y sobre el global.
  */
-export const ROUTE_BODY_POLICIES: readonly RouteBodyPolicy[] = [];
+export const ROUTE_BODY_POLICIES: readonly RouteBodyPolicy[] = [
+  {
+    match: (pathname, method) =>
+      method.toUpperCase() === "POST" && normalizePath(pathname) === "/api/v1/files",
+    policy: {
+      maxBytes: FILE_UPLOAD_BODY_LIMIT,
+      timeoutMs: FILE_UPLOAD_TIMEOUT_MS,
+    },
+  },
+];
 
 export interface BodyDeadlineOptions {
   timeoutMs?: number;
