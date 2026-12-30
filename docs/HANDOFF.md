@@ -224,3 +224,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ## F1-08 en revisión (29 dic 2026)
 - Rama `feature/f1-08-profile-sessions` sobre `main` (`d2cd0f6`): perfil (`GET/PATCH /api/v1/auth/me`), cambio de contraseña con migración `raw → nfc` y rotación de sesión (`POST /api/v1/auth/password`), gestión de sesiones activas (`GET/DELETE /api/v1/auth/sessions`, `DELETE /api/v1/auth/sessions/:id`) y paneles en `/configuracion`.
+
+## F1-09 en revisión (30 dic 2026)
+- Rama `feature/f1-09-invitations-roles` sobre `main` (`8f60574`): API admin de invitaciones (`GET/POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/[id]`, solo `admin`, sin migración), aceptación atómica en `POST /api/v1/auth/register` + `/register` (`method="post"`, `no-store`, rate limit IP+identidad D-023, D-033 antes de consumir `acceptedAt`, `User` + `Space` + `SpaceMember` + `UserPreference` + `Session` + `AuditLog` en una transacción) y panel de invitaciones en `/configuracion` visible solo para `admin`.

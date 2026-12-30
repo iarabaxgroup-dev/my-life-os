@@ -66,6 +66,10 @@ export function loginIdentityKey(normalizedEmail: string): string {
   return `login:id:${digest}`;
 }
 export const registerIpKey = (ip: string) => `register:ip:${ip}`;
+export function registerIdentityKey(normalizedEmail: string): string {
+  const digest = createHash("sha256").update(normalizedEmail, "utf8").digest("hex");
+  return `register:id:${digest}`;
+}
 export const recoverIpKey = (ip: string) => `recover:ip:${ip}`;
 export function recoverIdentityKey(normalizedEmail: string): string {
   const digest = createHash("sha256").update(normalizedEmail, "utf8").digest("hex");

@@ -215,6 +215,8 @@ describe("el diff del shell no abre caminos nuevos (requisitos 1, 4 y 6)", () =>
   it("el shell no añade rutas /api (solo las de auth y la de preferencias de F1-12)", () => {
     const api = files(path.join(root, "app", "api")).map((f) => path.relative(root, f));
     expect(api.sort()).toEqual([
+      "app/api/v1/admin/invitations/[id]/route.ts",
+      "app/api/v1/admin/invitations/route.ts",
       "app/api/v1/auth/login/route.ts",
       "app/api/v1/auth/logout/route.ts",
       "app/api/v1/auth/me/route.ts",

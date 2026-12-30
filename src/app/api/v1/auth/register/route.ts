@@ -6,10 +6,15 @@ import { attachSessionCookie, sealAuthResponse } from "@/server/auth/http-cookie
 import {
   incrementRateLimit,
   overLimit,
+  registerIdentityKey,
   registerIpKey,
   retryAfterSeconds,
 } from "@/server/auth/rate-limit";
-import { parseRegisterInput, registerFirstUser } from "@/server/auth/register";
+import {
+  parseRegisterInput,
+  registerFirstUser,
+  registerWithInvitation,
+} from "@/server/auth/register";
 import { createSession, sanitizeUserAgent } from "@/server/auth/session";
 import { prisma } from "@/server/db";
 import { clientIpFrom } from "@/server/http/request-ip";
@@ -19,8 +24,8 @@ import { assertApiMutation } from "@/server/http/same-origin";
 export const runtime = "nodejs";
 
 /**
- * POST /api/v1/auth/register — primer usuario (F1-03) y, si sale bien, sesión (F1-04).
- * Con invitación: F1-09 (hoy 403). El rate limit cuenta peticiones ya validadas.
+ * POST /api/v1/auth/register — primer usuario (F1-03) o alta por invitación (F1-09)
+ * con creación de sesión (F1-04). El rate limit cuenta peticiones ya validadas por IP e identidad.
  */
 export async function POST(req: Request): Promise<NextResponse> {
   const env = getEnv();
@@ -28,17 +33,38 @@ export async function POST(req: Request): Promise<NextResponse> {
     assertApiMutation(req.headers, env.APP_URL);
     const body = await readJsonBody(req);
     // 400 antes del contador: un JSON inválido no gasta el cupo ni Argon2.
-    parseRegisterInput(body);
+    const parsed = parseRegisterInput(body);
     const ip = clientIpFrom(req.headers, env.TRUSTED_PROXY);
     const now = new Date();
-    const count = await incrementRateLimit(prisma, registerIpKey(ip), now);
-    if (overLimit(count)) throw new RateLimitError(retryAfterSeconds(now));
+    const [ipCount, idCount] = await Promise.all([
+      incrementRateLimit(prisma, registerIpKey(ip), now),
+      incrementRateLimit(prisma, registerIdentityKey(parsed.email), now),
+    ]);
+    if (overLimit(ipCount) || overLimit(idCount)) {
+      throw new RateLimitError(retryAfterSeconds(now));
+    }
+
+    const userAgent = sanitizeUserAgent(req.headers.get("user-agent"));
+
+    if (parsed.invitationToken !== undefined) {
+      const { user, session } = await registerWithInvitation(prisma, body, logger, {
+        clientIp: ip,
+        userAgent,
+        now,
+      });
+      logger.info("auth.session.created", { userId: user.id, sessionId: session.sessionId });
+      const res = NextResponse.json(
+        { user: { id: user.id, email: user.email, displayName: user.displayName } },
+        { status: 201 },
+      );
+      return sealAuthResponse(attachSessionCookie(res, session.token, env.APP_URL));
+    }
 
     const user = await registerFirstUser(prisma, body, logger, undefined, { clientIp: ip });
     const session = await createSession(prisma, {
       userId: user.id,
       ip,
-      userAgent: sanitizeUserAgent(req.headers.get("user-agent")),
+      userAgent,
     });
     logger.info("auth.session.created", { userId: user.id, sessionId: session.sessionId });
     const res = NextResponse.json(
