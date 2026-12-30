@@ -4,7 +4,7 @@
 import { isSessionToken } from "./session-cookie";
 
 /** Páginas que no enseñan datos de una cuenta. `/dev/ui` sigue siendo el catálogo de F1-10. */
-const PUBLIC_PAGES = new Set(["/", "/login", "/register", "/recuperar", "/dev/ui"]);
+const PUBLIC_PAGES = new Set(["/", "/login", "/register", "/recuperar", "/dev/ui", "/dev/grid"]);
 /** Páginas públicas con formularios sensibles que no deben guardarse en caché (F1-07). */
 export const NO_STORE_PUBLIC_PAGES: ReadonlySet<string> = new Set(["/recuperar", "/register"]);
 /** Login, registro y logout no exigen sesión. Logout sin cookie ya es 204. */

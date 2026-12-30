@@ -227,3 +227,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ## F1-09 en revisión (30 dic 2026)
 - Rama `feature/f1-09-invitations-roles` sobre `main` (`8f60574`): API admin de invitaciones (`GET/POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/[id]`, solo `admin`, sin migración), aceptación atómica en `POST /api/v1/auth/register` + `/register` (`method="post"`, `no-store`, rate limit IP+identidad D-023, D-033 antes de consumir `acceptedAt`, `User` + `Space` + `SpaceMember` + `UserPreference` + `Session` + `AuditLog` en una transacción) y panel de invitaciones en `/configuracion` visible solo para `admin`.
+
+### F2-01 (2026-12-30)
+- Rama `feature/f2-01-grid-layout-spike` desde `main` (`a0f7430`): spike de `react-grid-layout@3.1.0` con los 3 breakpoints (`lg` 12, `md` 8, `sm` 4), soporte táctil y modo edición en `/dev/grid` (404 en producción), helpers en `src/modules/desktops/grid-config.ts`, tests unitarios y Playwright escritorio/tablet/móvil táctil sin solapes, y decisión D-040 en `docs/DECISIONS.md`.

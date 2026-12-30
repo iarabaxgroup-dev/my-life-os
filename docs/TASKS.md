@@ -42,7 +42,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 ## FASE 2 — Escritorios y widgets (prioritaria)
 | ID | Tarea | Resp. | Estado | Depende de | Criterios de aceptación |
 |---|---|---|---|---|---|
-| F2-01 | Spike: react-grid-layout con 3 breakpoints, táctil y modo edición; informe en DECISIONS | DEV | PENDING | F1-11 | Demo con drag/resize sin solapes en ratón y táctil (Playwright móvil); decisión confirmada o alternativa. |
+| F2-01 | Spike: react-grid-layout con 3 breakpoints, táctil y modo edición; informe en DECISIONS | DEV | IN_REVIEW | F1-11 | Demo con drag/resize sin solapes en ratón y táctil (Playwright móvil); decisión confirmada o alternativa. |
 | F2-02 | Modelo y API de escritorios (CRUD, duplicar, reordenar, inicio) con límite en servidor | DEV | PENDING | F1-05 | 3 escritorios por defecto al registrarse; crear el nº límite+1 → 409; prueba de concurrencia. |
 | F2-03 | Registro de widgets (`widgets/registry.ts`) y `WidgetFrame` (tamaños S/M/L/XL, config Zod, ocultar, apariencia, restaurar) | DEV | PENDING | F2-01 | Widget de tipo desconocido o config inválida → 400. |
 | F2-04 | Cuadrícula + modo edición (límites, mover, redimensionar, eliminar, configurar, salir) | DEV | PENDING | F2-03 | Fuera de modo edición no se mueve nada; en edición todo funciona en los 3 tamaños de pantalla. |
