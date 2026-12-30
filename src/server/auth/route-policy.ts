@@ -28,11 +28,15 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
   "/api/v1/auth/sessions",
   "/api/v1/admin/invitations",
   "/api/v1/files",
+  "/api/v1/notifications",
+  "/api/v1/notifications/read-all",
+  "/api/v1/notifications/preferences",
 ]);
 
 const SESSION_DETAIL_API_RE = /^\/api\/v1\/auth\/sessions\/[0-9a-f-]{1,64}$/i;
 const ADMIN_INVITATION_DETAIL_API_RE = /^\/api\/v1\/admin\/invitations\/[0-9a-f-]{1,64}$/i;
 const FILE_DETAIL_API_RE = /^\/api\/v1\/files\/[0-9a-f-]{1,64}$/i;
+const NOTIFICATION_READ_API_RE = /^\/api\/v1\/notifications\/[0-9a-f-]{1,64}\/read$/i;
 
 /** Segmento exacto `/api/v1/auth/sessions/:id` (sin subrutas ni traversal, F1-08). */
 export function isSessionDetailApiPath(pathname: string): boolean {
@@ -49,13 +53,19 @@ export function isFileDetailApiPath(pathname: string): boolean {
   return FILE_DETAIL_API_RE.test(normalizePath(pathname));
 }
 
+/** Segmento exacto `/api/v1/notifications/:id/read` (sin subrutas ni traversal, F1-14). */
+export function isNotificationReadApiPath(pathname: string): boolean {
+  return NOTIFICATION_READ_API_RE.test(normalizePath(pathname));
+}
+
 export function isPrivateApiPath(pathname: string): boolean {
   const path = normalizePath(pathname);
   return (
     PRIVATE_API.has(path) ||
     isSessionDetailApiPath(path) ||
     isAdminInvitationDetailApiPath(path) ||
-    isFileDetailApiPath(path)
+    isFileDetailApiPath(path) ||
+    isNotificationReadApiPath(path)
   );
 }
 
