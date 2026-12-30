@@ -227,3 +227,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ## F1-09 en revisión (30 dic 2026)
 - Rama `feature/f1-09-invitations-roles` sobre `main` (`8f60574`): API admin de invitaciones (`GET/POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/[id]`, solo `admin`, sin migración), aceptación atómica en `POST /api/v1/auth/register` + `/register` (`method="post"`, `no-store`, rate limit IP+identidad D-023, D-033 antes de consumir `acceptedAt`, `User` + `Space` + `SpaceMember` + `UserPreference` + `Session` + `AuditLog` en una transacción) y panel de invitaciones en `/configuracion` visible solo para `admin`.
+
+### F2-03 (2026-12-30)
+- Rama `feature/f2-03-widget-registry-frame` desde `main` (`a0f7430`), aislada de #76/#77: registro tipado en `src/modules/widgets/registry.ts` (tamaños S/M/L/XL por breakpoint `lg/md/sm`, validación Zod estricta → 400, restaurar config por defecto), componente `WidgetFrame` en `src/ui/widgets/widget-frame.tsx` (ocultar, apariencia, restaurar, configurar, eliminar) y tests unitarios/de componente en verde.
