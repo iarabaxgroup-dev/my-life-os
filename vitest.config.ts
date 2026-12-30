@@ -6,7 +6,7 @@ export default defineConfig({
   // tsconfig usa jsx: "preserve" (lo pide Next); en tests se transforma con el runtime automático.
   oxc: { jsx: { runtime: "automatic" } },
   test: {
-    include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
+    include: ["tests/unit/**/*.test.{ts,tsx}", "tests/integration/**/*.test.ts"],
     environment: "node",
   },
 });

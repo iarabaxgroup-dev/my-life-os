@@ -246,3 +246,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-02 (2026-12-30)
 - Rama `feature/f2-02-desktops-api` desde `main` (`a0f7430`): modelo `Desktop` + migración + FK `startDesktopId`, 3 escritorios por defecto al registrarse (primer usuario e invitado), CRUD + duplicar + reordenar + marcar inicio con límite en servidor (`409`), serialización con `pg_advisory_xact_lock` probada bajo concurrencia real, aislamiento D-022, CSRF D-036, `AuditLog` y tests unitarios, integración y Playwright E2E.
+
+### F2-03 (2026-12-30)
+- Rama `feature/f2-03-widget-registry-frame` desde `main` (`a0f7430`), aislada de #76/#77: registro tipado en `src/modules/widgets/registry.ts` (tamaños S/M/L/XL por breakpoint `lg/md/sm`, validación Zod estricta → 400, restaurar config por defecto), componente `WidgetFrame` en `src/ui/widgets/widget-frame.tsx` (ocultar, apariencia, restaurar, configurar, eliminar) y tests unitarios/de componente en verde.
