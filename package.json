@@ -41,7 +41,8 @@
       "deepmerge-ts": "^8.0.0",
       "effect": ">=3.22.1 <4",
       "cross-spawn": "^7.1.2",
-      "vite": ">=8.3.7 <9"
+      "vite": ">=8.3.7 <9",
+      "js-yaml": ">=4.3.3 <5"
     }
   },
   "dependencies": {
