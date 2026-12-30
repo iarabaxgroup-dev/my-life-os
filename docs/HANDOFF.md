@@ -227,3 +227,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ## F1-09 en revisión (30 dic 2026)
 - Rama `feature/f1-09-invitations-roles` sobre `main` (`8f60574`): API admin de invitaciones (`GET/POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/[id]`, solo `admin`, sin migración), aceptación atómica en `POST /api/v1/auth/register` + `/register` (`method="post"`, `no-store`, rate limit IP+identidad D-023, D-033 antes de consumir `acceptedAt`, `User` + `Space` + `SpaceMember` + `UserPreference` + `Session` + `AuditLog` en una transacción) y panel de invitaciones en `/configuracion` visible solo para `admin`.
+
+## F1-13 en revisión (30 dic 2026)
+- Rama `feature/f1-13-core-files` sobre `main` (`a0f7430`): capa `src/core/files` (`FileStorageBackend` + `LocalFileStorage` en `data/uploads/<spaceId>/<uuid>` fuera de `public/` con validación de `storageKey`), detección real por magic bytes (PNG/JPEG/WebP/GIF/PDF/UTF-8 texto plano; SVG/HTML/XML rechazados), `sharp` con `limitInputPixels: 40_000_000` (D-028), `POST /api/v1/files` (multipart con D-036 y rate limit en BD) y `GET /api/v1/files/[id]` (aislamiento por Space D-022 → 404, `Content-Disposition: attachment`, `nosniff`, `private, no-store`), más política propia en `ROUTE_BODY_POLICIES` (`FILE_UPLOAD_BODY_LIMIT` 11 MB, 60 s) y `middlewareClientMaxBodySize` alineado.
