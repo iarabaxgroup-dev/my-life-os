@@ -1,0 +1,449 @@
+// Solo servidor (F2-02). Modelo y servicio de escritorios (DSK-1..DSK-3, D-013, D-022).
+import type { Desktop, Prisma, PrismaClient } from "@prisma/client";
+import { ConflictError, NotFoundError, ValidationError } from "@/core/errors";
+import { DEFAULT_MAX_DESKTOPS } from "@/server/preferences/preferences";
+import {
+  DEFAULT_DESKTOPS,
+  buildDuplicateName,
+  parseCreateDesktop,
+  parseDesktopId,
+  parseReorderDesktops,
+  parseUpdateDesktop,
+} from "./schema";
+
+type Db = PrismaClient | Prisma.TransactionClient;
+
+export interface DesktopContext {
+  userId: string;
+}
+
+export interface DesktopAuditMeta {
+  ip?: string | null;
+}
+
+export interface DesktopDto {
+  id: string;
+  spaceId: string;
+  name: string;
+  icon: string | null;
+  position: number;
+  isDefault: boolean;
+  background: Prisma.JsonValue;
+  layoutVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DesktopListResult {
+  desktops: DesktopDto[];
+  count: number;
+  maxDesktops: number;
+}
+
+const DESKTOP_NOT_FOUND = "Escritorio no encontrado";
+
+function toDto(row: Desktop): DesktopDto {
+  return {
+    id: row.id,
+    spaceId: row.spaceId,
+    name: row.name,
+    icon: row.icon,
+    position: row.position,
+    isDefault: row.isDefault,
+    background: row.background,
+    layoutVersion: row.layoutVersion,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * Serializa mutaciones de escritorios y cambios de `maxDesktops` por usuario dentro
+ * de una transacción para impedir carreras sobre el límite (DSK-3) y el orden.
+ */
+export async function lockUserDesktops(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`desktops:${userId}`}))`;
+}
+
+async function resolvePersonalSpaceId(tx: Db, userId: string): Promise<string> {
+  const space = await tx.space.findFirst({
+    where: {
+      ownerId: userId,
+      type: "personal",
+      deletedAt: null,
+      members: { some: { userId } },
+    },
+    select: { id: true },
+  });
+  if (!space) throw new NotFoundError("Espacio personal no encontrado");
+  return space.id;
+}
+
+async function resolveMaxDesktops(tx: Db, userId: string): Promise<number> {
+  const pref = await tx.userPreference.findUnique({
+    where: { userId },
+    select: { maxDesktops: true },
+  });
+  return pref?.maxDesktops ?? DEFAULT_MAX_DESKTOPS;
+}
+
+async function setStartDesktopPreference(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  desktopId: string | null,
+): Promise<void> {
+  await tx.userPreference.upsert({
+    where: { userId },
+    create: { userId, startDesktopId: desktopId },
+    update: { startDesktopId: desktopId },
+  });
+}
+
+/**
+ * DSK-1: crea los 3 escritorios por defecto (General, Organización, Personal)
+ * en la misma transacción que el registro del usuario.
+ */
+export async function createDefaultDesktops(
+  tx: Prisma.TransactionClient,
+  params: { userId: string; spaceId: string },
+): Promise<DesktopDto[]> {
+  const created: Desktop[] = [];
+  for (const [i, spec] of DEFAULT_DESKTOPS.entries()) {
+    const row = await tx.desktop.create({
+      data: {
+        spaceId: params.spaceId,
+        userId: params.userId,
+        name: spec.name,
+        icon: spec.icon,
+        position: i,
+        isDefault: spec.isDefault,
+      },
+    });
+    created.push(row);
+  }
+  const defaultDesktop = created.find((d) => d.isDefault) ?? created[0] ?? null;
+  if (defaultDesktop) {
+    await setStartDesktopPreference(tx, params.userId, defaultDesktop.id);
+  }
+  return created.map(toDto);
+}
+
+export async function listDesktops(
+  db: PrismaClient,
+  ctx: DesktopContext,
+): Promise<DesktopListResult> {
+  const [rows, maxDesktops] = await Promise.all([
+    db.desktop.findMany({
+      where: { userId: ctx.userId, deletedAt: null },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    }),
+    resolveMaxDesktops(db, ctx.userId),
+  ]);
+  return {
+    desktops: rows.map(toDto),
+    count: rows.length,
+    maxDesktops,
+  };
+}
+
+export async function getDesktop(
+  db: PrismaClient,
+  ctx: DesktopContext,
+  rawId: unknown,
+): Promise<DesktopDto> {
+  const id = parseDesktopId(rawId);
+  const row = await db.desktop.findFirst({
+    where: { id, userId: ctx.userId, deletedAt: null },
+  });
+  if (!row) throw new NotFoundError(DESKTOP_NOT_FOUND);
+  return toDto(row);
+}
+
+export async function createDesktop(
+  db: PrismaClient,
+  ctx: DesktopContext,
+  input: unknown,
+  meta: DesktopAuditMeta = {},
+): Promise<DesktopDto> {
+  const data = parseCreateDesktop(input);
+  return db.$transaction(async (tx) => {
+    await lockUserDesktops(tx, ctx.userId);
+    const [activeCount, maxDesktops, spaceId] = await Promise.all([
+      tx.desktop.count({ where: { userId: ctx.userId, deletedAt: null } }),
+      resolveMaxDesktops(tx, ctx.userId),
+      resolvePersonalSpaceId(tx, ctx.userId),
+    ]);
+
+    if (activeCount >= maxDesktops) {
+      throw new ConflictError(`Has alcanzado el límite de ${maxDesktops} escritorios`, {
+        details: { count: activeCount, maxDesktops },
+      });
+    }
+
+    const markDefault = data.isDefault === true || activeCount === 0;
+    if (markDefault) {
+      await tx.desktop.updateMany({
+        where: { userId: ctx.userId, deletedAt: null, isDefault: true },
+        data: { isDefault: false },
+      });
+    }
+
+    const created = await tx.desktop.create({
+      data: {
+        spaceId,
+        userId: ctx.userId,
+        name: data.name,
+        icon: data.icon ?? null,
+        position: activeCount,
+        isDefault: markDefault,
+      },
+    });
+
+    if (markDefault) {
+      await setStartDesktopPreference(tx, ctx.userId, created.id);
+    }
+
+    await tx.auditLog.create({
+      data: {
+        userId: ctx.userId,
+        spaceId,
+        action: "desktop.created",
+        entityType: "Desktop",
+        entityId: created.id,
+        ip: meta.ip ?? null,
+        metadata: { position: created.position, isDefault: created.isDefault },
+      },
+    });
+
+    return toDto(created);
+  });
+}
+
+export async function updateDesktop(
+  db: PrismaClient,
+  ctx: DesktopContext,
+  rawId: unknown,
+  input: unknown,
+  meta: DesktopAuditMeta = {},
+): Promise<DesktopDto> {
+  const id = parseDesktopId(rawId);
+  const patch = parseUpdateDesktop(input);
+
+  return db.$transaction(async (tx) => {
+    await lockUserDesktops(tx, ctx.userId);
+    const existing = await tx.desktop.findFirst({
+      where: { id, userId: ctx.userId, deletedAt: null },
+    });
+    if (!existing) throw new NotFoundError(DESKTOP_NOT_FOUND);
+
+    if (patch.isDefault === false && existing.isDefault) {
+      throw new ValidationError(
+        "Debe haber siempre un escritorio de inicio. Marca otro escritorio como inicio",
+      );
+    }
+
+    if (patch.isDefault === true && !existing.isDefault) {
+      await tx.desktop.updateMany({
+        where: { userId: ctx.userId, deletedAt: null, isDefault: true },
+        data: { isDefault: false },
+      });
+    }
+
+    const updated = await tx.desktop.update({
+      where: { id: existing.id },
+      data: {
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.icon !== undefined ? { icon: patch.icon } : {}),
+        ...(patch.isDefault !== undefined ? { isDefault: patch.isDefault } : {}),
+      },
+    });
+
+    if (patch.isDefault === true) {
+      await setStartDesktopPreference(tx, ctx.userId, updated.id);
+    }
+
+    await tx.auditLog.create({
+      data: {
+        userId: ctx.userId,
+        spaceId: existing.spaceId,
+        action: patch.isDefault === true ? "desktop.default_changed" : "desktop.updated",
+        entityType: "Desktop",
+        entityId: updated.id,
+        ip: meta.ip ?? null,
+        metadata: { fields: Object.keys(patch).sort() },
+      },
+    });
+
+    return toDto(updated);
+  });
+}
+
+export async function deleteDesktop(
+  db: PrismaClient,
+  ctx: DesktopContext,
+  rawId: unknown,
+  meta: DesktopAuditMeta = {},
+): Promise<{ deletedId: string; promotedDefaultId: string | null }> {
+  const id = parseDesktopId(rawId);
+
+  return db.$transaction(async (tx) => {
+    await lockUserDesktops(tx, ctx.userId);
+    const active = await tx.desktop.findMany({
+      where: { userId: ctx.userId, deletedAt: null },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    });
+    const target = active.find((d) => d.id === id);
+    if (!target) throw new NotFoundError(DESKTOP_NOT_FOUND);
+
+    if (active.length <= 1) {
+      throw new ConflictError("No puedes eliminar tu último escritorio");
+    }
+
+    const now = new Date();
+    await tx.desktop.update({
+      where: { id: target.id },
+      data: { deletedAt: now, isDefault: false },
+    });
+
+    const remaining = active.filter((d) => d.id !== target.id);
+    let promotedDefaultId: string | null = null;
+    if (target.isDefault && remaining[0]) {
+      promotedDefaultId = remaining[0].id;
+      await tx.desktop.update({
+        where: { id: promotedDefaultId },
+        data: { isDefault: true },
+      });
+      await setStartDesktopPreference(tx, ctx.userId, promotedDefaultId);
+    }
+
+    for (const [i, row] of remaining.entries()) {
+      if (row.position !== i) {
+        await tx.desktop.update({ where: { id: row.id }, data: { position: i } });
+      }
+    }
+
+    await tx.auditLog.create({
+      data: {
+        userId: ctx.userId,
+        spaceId: target.spaceId,
+        action: "desktop.deleted",
+        entityType: "Desktop",
+        entityId: target.id,
+        ip: meta.ip ?? null,
+        metadata: { promotedDefaultId },
+      },
+    });
+
+    return { deletedId: target.id, promotedDefaultId };
+  });
+}
+
+export async function duplicateDesktop(
+  db: PrismaClient,
+  ctx: DesktopContext,
+  rawId: unknown,
+  meta: DesktopAuditMeta = {},
+): Promise<DesktopDto> {
+  const id = parseDesktopId(rawId);
+
+  return db.$transaction(async (tx) => {
+    await lockUserDesktops(tx, ctx.userId);
+    const source = await tx.desktop.findFirst({
+      where: { id, userId: ctx.userId, deletedAt: null },
+    });
+    if (!source) throw new NotFoundError(DESKTOP_NOT_FOUND);
+
+    const [activeCount, maxDesktops] = await Promise.all([
+      tx.desktop.count({ where: { userId: ctx.userId, deletedAt: null } }),
+      resolveMaxDesktops(tx, ctx.userId),
+    ]);
+
+    if (activeCount >= maxDesktops) {
+      throw new ConflictError(`Has alcanzado el límite de ${maxDesktops} escritorios`, {
+        details: { count: activeCount, maxDesktops },
+      });
+    }
+
+    const duplicated = await tx.desktop.create({
+      data: {
+        spaceId: source.spaceId,
+        userId: ctx.userId,
+        name: buildDuplicateName(source.name),
+        icon: source.icon,
+        position: activeCount,
+        isDefault: false,
+        background: source.background as Prisma.InputJsonValue,
+      },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: ctx.userId,
+        spaceId: source.spaceId,
+        action: "desktop.duplicated",
+        entityType: "Desktop",
+        entityId: duplicated.id,
+        ip: meta.ip ?? null,
+        metadata: { sourceDesktopId: source.id, position: duplicated.position },
+      },
+    });
+
+    return toDto(duplicated);
+  });
+}
+
+export async function reorderDesktops(
+  db: PrismaClient,
+  ctx: DesktopContext,
+  input: unknown,
+  meta: DesktopAuditMeta = {},
+): Promise<DesktopDto[]> {
+  const { ids } = parseReorderDesktops(input);
+
+  return db.$transaction(async (tx) => {
+    await lockUserDesktops(tx, ctx.userId);
+    const active = await tx.desktop.findMany({
+      where: { userId: ctx.userId, deletedAt: null },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    });
+    const activeById = new Map(active.map((d) => [d.id, d]));
+
+    // D-022: cualquier id inexistente o ajeno devuelve 404.
+    for (const id of ids) {
+      if (!activeById.has(id)) {
+        throw new NotFoundError(DESKTOP_NOT_FOUND);
+      }
+    }
+
+    if (ids.length !== active.length) {
+      throw new ValidationError("Debes incluir todos tus escritorios activos al reordenar");
+    }
+
+    const updated: Desktop[] = [];
+    for (const [i, id] of ids.entries()) {
+      const row = await tx.desktop.update({
+        where: { id },
+        data: { position: i },
+      });
+      updated.push(row);
+    }
+
+    const spaceId = active[0]?.spaceId ?? null;
+    await tx.auditLog.create({
+      data: {
+        userId: ctx.userId,
+        spaceId,
+        action: "desktop.reordered",
+        entityType: "Desktop",
+        entityId: updated[0]?.id ?? null,
+        ip: meta.ip ?? null,
+        metadata: { count: updated.length },
+      },
+    });
+
+    return updated.map(toDto);
+  });
+}

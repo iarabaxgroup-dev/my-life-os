@@ -227,3 +227,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ## F1-09 en revisión (30 dic 2026)
 - Rama `feature/f1-09-invitations-roles` sobre `main` (`8f60574`): API admin de invitaciones (`GET/POST /api/v1/admin/invitations`, `DELETE /api/v1/admin/invitations/[id]`, solo `admin`, sin migración), aceptación atómica en `POST /api/v1/auth/register` + `/register` (`method="post"`, `no-store`, rate limit IP+identidad D-023, D-033 antes de consumir `acceptedAt`, `User` + `Space` + `SpaceMember` + `UserPreference` + `Session` + `AuditLog` en una transacción) y panel de invitaciones en `/configuracion` visible solo para `admin`.
+
+### F2-02 (2026-12-30)
+- Rama `feature/f2-02-desktops-api` desde `main` (`a0f7430`): modelo `Desktop` + migración + FK `startDesktopId`, 3 escritorios por defecto al registrarse (primer usuario e invitado), CRUD + duplicar + reordenar + marcar inicio con límite en servidor (`409`), serialización con `pg_advisory_xact_lock` probada bajo concurrencia real, aislamiento D-022, CSRF D-036, `AuditLog` y tests unitarios, integración y Playwright E2E.

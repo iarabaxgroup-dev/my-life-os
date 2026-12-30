@@ -71,12 +71,14 @@ type Db = PrismaClient | Prisma.TransactionClient;
 export type DesktopCounter = (db: Db, userId: string) => Promise<number>;
 
 /**
- * Hoy no existe el modelo `Desktop` (Fase 2), así que nadie tiene escritorios.
- * TODO(F2-02): contar filas de `Desktop` del usuario, en la misma transacción
- * y con la fila de `UserPreference` bloqueada, para que crear un escritorio y
- * bajar el límite no se crucen.
+ * F2-02: cuenta los escritorios activos del usuario dentro de la transacción,
+ * serializada con el mismo advisory lock por usuario que `createDesktop` /
+ * `duplicateDesktop` para impedir carreras al bajar `maxDesktops` (DSK-3).
  */
-export const countDesktops: DesktopCounter = async () => 0;
+export const countDesktops: DesktopCounter = async (tx, userId) => {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`desktops:${userId}`}))`;
+  return tx.desktop.count({ where: { userId, deletedAt: null } });
+};
 
 export function validatePreferencesPatch(input: unknown): PreferencesPatch {
   const r = preferencesPatchSchema.safeParse(input);
