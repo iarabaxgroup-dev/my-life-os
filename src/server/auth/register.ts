@@ -8,6 +8,7 @@ import { hasNoControlChars, isCleanDisplayText } from "@/core/validation/text";
 import { BreachCheckError, isPasswordBreached } from "./breached-password";
 import { hashPassword } from "./password";
 import { PASSWORD_INPUT_MAX, PASSWORD_MAX, PASSWORD_MIN, preparePassword } from "./password-policy";
+import { createDefaultDesktops } from "@/modules/desktops/service";
 import { createSession, type CreatedSession } from "./session";
 import { setupTokenStore, type SetupTokenStore } from "./setup-token";
 
@@ -197,6 +198,7 @@ export async function registerFirstUser(
           data: { spaceId: space.id, userId: user.id, role: "owner" },
         });
         await tx.userPreference.create({ data: { userId: user.id } });
+        await createDefaultDesktops(tx, { userId: user.id, spaceId: space.id });
         await tx.auditLog.create({
           data: {
             userId: user.id,
@@ -340,6 +342,7 @@ export async function registerWithInvitation(
           data: { spaceId: space.id, userId: user.id, role: "owner" },
         });
         await tx.userPreference.create({ data: { userId: user.id } });
+        await createDefaultDesktops(tx, { userId: user.id, spaceId: space.id });
 
         const session = await createSession(tx, {
           userId: user.id,

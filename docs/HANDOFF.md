@@ -243,3 +243,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-01 (2026-12-30)
 - Rama `feature/f2-01-grid-layout-spike` desde `main` (`a0f7430`): spike de `react-grid-layout@3.1.0` con los 3 breakpoints (`lg` 12, `md` 8, `sm` 4), soporte táctil y modo edición en `/dev/grid` (404 en producción), helpers en `src/modules/desktops/grid-config.ts`, tests unitarios y Playwright escritorio/tablet/móvil táctil sin solapes, y decisión D-040 en `docs/DECISIONS.md`.
+
+### F2-02 (2026-12-30)
+- Rama `feature/f2-02-desktops-api` desde `main` (`a0f7430`): modelo `Desktop` + migración + FK `startDesktopId`, 3 escritorios por defecto al registrarse (primer usuario e invitado), CRUD + duplicar + reordenar + marcar inicio con límite en servidor (`409`), serialización con `pg_advisory_xact_lock` probada bajo concurrencia real, aislamiento D-022, CSRF D-036, `AuditLog` y tests unitarios, integración y Playwright E2E.

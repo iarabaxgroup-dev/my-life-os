@@ -5,6 +5,7 @@
 // El proxy de confianza tiene que conservar el Host de APP_URL (D-023 sigue siendo solo la IP).
 import {
   isAdminInvitationDetailApiPath,
+  isDesktopDetailApiPath,
   isNotificationReadApiPath,
   isSessionDetailApiPath,
   normalizePath,
@@ -33,6 +34,8 @@ const JSON_API_MUTATIONS = new Set([
   "/api/v1/auth/password",
   "/api/v1/auth/sessions",
   "/api/v1/admin/invitations",
+  "/api/v1/desktops",
+  "/api/v1/desktops/reorder",
   "/api/v1/notifications/read-all",
   "/api/v1/notifications/preferences",
 ]);
@@ -48,6 +51,7 @@ export function isGuardedApiMutation(pathname: string, method: string): boolean 
     JSON_API_MUTATIONS.has(path) ||
     isSessionDetailApiPath(path) ||
     isAdminInvitationDetailApiPath(path) ||
+    isDesktopDetailApiPath(path) ||
     isNotificationReadApiPath(path)
   );
 }

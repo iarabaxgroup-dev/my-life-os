@@ -27,6 +27,8 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
   "/api/v1/auth/password",
   "/api/v1/auth/sessions",
   "/api/v1/admin/invitations",
+  "/api/v1/desktops",
+  "/api/v1/desktops/reorder",
   "/api/v1/files",
   "/api/v1/notifications",
   "/api/v1/notifications/read-all",
@@ -35,6 +37,7 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
 
 const SESSION_DETAIL_API_RE = /^\/api\/v1\/auth\/sessions\/[0-9a-f-]{1,64}$/i;
 const ADMIN_INVITATION_DETAIL_API_RE = /^\/api\/v1\/admin\/invitations\/[0-9a-f-]{1,64}$/i;
+const DESKTOP_DETAIL_API_RE = /^\/api\/v1\/desktops\/[0-9a-f-]{1,64}(\/duplicate)?$/i;
 const FILE_DETAIL_API_RE = /^\/api\/v1\/files\/[0-9a-f-]{1,64}$/i;
 const NOTIFICATION_READ_API_RE = /^\/api\/v1\/notifications\/[0-9a-f-]{1,64}\/read$/i;
 
@@ -46,6 +49,11 @@ export function isSessionDetailApiPath(pathname: string): boolean {
 /** Segmento exacto `/api/v1/admin/invitations/:id` (sin subrutas ni traversal, F1-09). */
 export function isAdminInvitationDetailApiPath(pathname: string): boolean {
   return ADMIN_INVITATION_DETAIL_API_RE.test(normalizePath(pathname));
+}
+
+/** Segmento exacto `/api/v1/desktops/:id` o `/api/v1/desktops/:id/duplicate` (sin traversal, F2-02). */
+export function isDesktopDetailApiPath(pathname: string): boolean {
+  return DESKTOP_DETAIL_API_RE.test(normalizePath(pathname));
 }
 
 /** Segmento exacto `/api/v1/files/:id` (sin subrutas ni traversal, F1-13). */
@@ -64,6 +72,7 @@ export function isPrivateApiPath(pathname: string): boolean {
     PRIVATE_API.has(path) ||
     isSessionDetailApiPath(path) ||
     isAdminInvitationDetailApiPath(path) ||
+    isDesktopDetailApiPath(path) ||
     isFileDetailApiPath(path) ||
     isNotificationReadApiPath(path)
   );
