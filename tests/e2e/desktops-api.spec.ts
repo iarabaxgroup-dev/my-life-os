@@ -1,44 +1,65 @@
 import { expect, test } from "@playwright/test";
-import { newPrisma } from "../helpers/e2e-shell-seed";
+import { newPrisma, seedAccount } from "../helpers/e2e-shell-seed";
 
 const APP_ORIGIN = `http://127.0.0.1:${process.env.E2E_APP_PORT ?? "3100"}`;
 
-const HEADERS = {
-  Origin: APP_ORIGIN,
-  "X-Requested-With": "myos",
-  "Content-Type": "application/json",
-};
+function authHeaders(token: string, contentType = "application/json") {
+  return {
+    Origin: APP_ORIGIN,
+    "X-Requested-With": "myos",
+    "Content-Type": contentType,
+    Cookie: `mlos_session=${token}`,
+  };
+}
 
 test.describe("F2-02 API de escritorios (E2E)", () => {
   const email = "e2e-desktops@example.test";
-  const password = "DesktopsPassword!2026#Z";
   let userId: string | null = null;
+  let sessionToken = "";
 
   test.beforeAll(async () => {
     const prisma = newPrisma();
     try {
-      const { hashPassword } = await import("@/server/auth/password");
-      const { createDefaultDesktops } = await import("@/modules/desktops/service");
-      const passwordHash = await hashPassword(password);
-      await prisma.$transaction(async (tx) => {
-        const user = await tx.user.create({
+      const seeded = await seedAccount(prisma, { email, spaceName: "Personal" });
+      userId = seeded.userId;
+      sessionToken = seeded.token;
+      await prisma.userPreference.create({ data: { userId: seeded.userId } });
+      if (!seeded.spaceId) throw new Error("Space personal no creado en seedAccount");
+      const [general] = await prisma.$transaction([
+        prisma.desktop.create({
           data: {
-            email,
-            passwordHash,
-            passwordNormalization: "nfc",
-            displayName: "E2E Desktops",
-            instanceRole: "user",
+            spaceId: seeded.spaceId,
+            userId: seeded.userId,
+            name: "General",
+            icon: "layout-grid",
+            position: 0,
+            isDefault: true,
           },
-        });
-        userId = user.id;
-        const space = await tx.space.create({
-          data: { name: "Personal", type: "personal", ownerId: user.id },
-        });
-        await tx.spaceMember.create({
-          data: { spaceId: space.id, userId: user.id, role: "owner" },
-        });
-        await tx.userPreference.create({ data: { userId: user.id } });
-        await createDefaultDesktops(tx, { userId: user.id, spaceId: space.id });
+        }),
+        prisma.desktop.create({
+          data: {
+            spaceId: seeded.spaceId,
+            userId: seeded.userId,
+            name: "Organización",
+            icon: "calendar",
+            position: 1,
+            isDefault: false,
+          },
+        }),
+        prisma.desktop.create({
+          data: {
+            spaceId: seeded.spaceId,
+            userId: seeded.userId,
+            name: "Personal",
+            icon: "user",
+            position: 2,
+            isDefault: false,
+          },
+        }),
+      ]);
+      await prisma.userPreference.update({
+        where: { userId: seeded.userId },
+        data: { startDesktopId: general.id },
       });
     } finally {
       await prisma.$disconnect();
@@ -61,14 +82,12 @@ test.describe("F2-02 API de escritorios (E2E)", () => {
   test("ciclo completo: 3 por defecto, límite 409, crear, duplicar, reordenar, inicio, borrar y CSRF", async ({
     request,
   }) => {
-    const login = await request.post("/api/v1/auth/login", {
-      headers: HEADERS,
-      data: { email, password },
-    });
-    expect(login.status()).toBe(200);
+    const HEADERS = authHeaders(sessionToken);
 
     // 1. Listar: 3 escritorios por defecto
-    const list1 = await request.get("/api/v1/desktops");
+    const list1 = await request.get("/api/v1/desktops", {
+      headers: { Cookie: `mlos_session=${sessionToken}` },
+    });
     expect(list1.status()).toBe(200);
     expect(list1.headers()["cache-control"]).toBe("no-store");
     const body1 = (await list1.json()) as {
@@ -80,17 +99,24 @@ test.describe("F2-02 API de escritorios (E2E)", () => {
     expect(body1.maxDesktops).toBe(3);
     expect(body1.desktops.map((d) => d.name)).toEqual(["General", "Organización", "Personal"]);
 
-    // 2. Sin cabecera CSRF → 403 y Content-Type no-JSON → 415 (Edge D-036)
+    // 2. Content-Type no-JSON → 415, :id no-UUID → 404 (CR77-2), sin cabecera CSRF → 403 (CR77-1)
     const badMedia = await request.post("/api/v1/desktops", {
-      headers: { Origin: APP_ORIGIN, "X-Requested-With": "myos", "Content-Type": "text/plain" },
+      headers: authHeaders(sessionToken, "text/plain"),
       data: "hola",
     });
     expect(badMedia.status()).toBe(415);
-    const invalidId = await request.get("/api/v1/desktops/no-es-uuid");
+
+    const invalidId = await request.get("/api/v1/desktops/no-es-uuid", {
+      headers: { Cookie: `mlos_session=${sessionToken}` },
+    });
     expect(invalidId.status()).toBe(404);
-    // Sin cabecera CSRF → 403
+
     const noCsrf = await request.post("/api/v1/desktops", {
-      headers: { Origin: APP_ORIGIN, "Content-Type": "application/json" },
+      headers: {
+        Origin: APP_ORIGIN,
+        "Content-Type": "application/json",
+        Cookie: `mlos_session=${sessionToken}`,
+      },
       data: { name: "Bloqueado" },
     });
     expect(noCsrf.status()).toBe(403);
@@ -167,7 +193,9 @@ test.describe("F2-02 API de escritorios (E2E)", () => {
     });
     expect(delRes.status()).toBe(200);
 
-    const listFinal = await request.get("/api/v1/desktops");
+    const listFinal = await request.get("/api/v1/desktops", {
+      headers: { Cookie: `mlos_session=${sessionToken}` },
+    });
     expect(((await listFinal.json()) as { count: number }).count).toBe(4);
   });
 });
