@@ -1,5 +1,6 @@
 // Solo servidor. F1-03: registro del primer usuario (owner) y cierre del registro abierto.
-import type { PrismaClient } from "@prisma/client";
+import { createHash } from "node:crypto";
+import { Prisma, type InstanceRole, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { ForbiddenError, ValidationError } from "@/core/errors";
 import { logger as defaultLogger, type Logger } from "@/core/logger";
@@ -7,6 +8,7 @@ import { hasNoControlChars, isCleanDisplayText } from "@/core/validation/text";
 import { BreachCheckError, isPasswordBreached } from "./breached-password";
 import { hashPassword } from "./password";
 import { PASSWORD_INPUT_MAX, PASSWORD_MAX, PASSWORD_MIN, preparePassword } from "./password-policy";
+import { createSession, type CreatedSession } from "./session";
 import { setupTokenStore, type SetupTokenStore } from "./setup-token";
 
 export { PASSWORD_INPUT_MAX, PASSWORD_MAX, PASSWORD_MIN };
@@ -65,6 +67,15 @@ export interface RegisterDeps {
   isBreached?: (password: string) => Promise<boolean>;
   /** IP ya resuelta (D-023). `undefined` deja el AuditLog a null (solo tests antiguos). */
   clientIp?: string | null;
+  /** User-Agent saneado para la sesión creada en la misma transacción (F1-09). */
+  userAgent?: string | null;
+  /** Reloj inyectable para pruebas deterministas de caducidad. */
+  now?: Date;
+}
+
+export interface InvitedRegistrationResult {
+  user: RegisteredUser & { instanceRole: InstanceRole };
+  session: CreatedSession;
 }
 
 const BREACH_REJECTED =
@@ -233,4 +244,155 @@ async function rejectIfBreached(password: string, log: Logger, deps: RegisterDep
     log.warn("auth.register.rejected", { reason: "breached_password" });
     throw new ValidationError(BREACH_REJECTED);
   }
+}
+
+function sha256Hex(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
+
+/**
+ * F1-09: acepta una invitación vigente y crea User + Space personal + SpaceMember +
+ * UserPreference + Session + AuditLog en una única transacción atómica.
+ *
+ * Orden de seguridad:
+ * 1. Validación Zod + NFC (D-033) + comprobación de filtración antes de tocar la invitación
+ *    (un fallo de contraseña nunca quema `acceptedAt`).
+ * 2. Comprobación previa barata sin enumeración (mismo 403 genérico para token ausente,
+ *    inválido, revocado, caducado, usado o correo distinto).
+ * 3. Consumo atómico `updateMany({ where: { tokenHash, email, acceptedAt: null, expiresAt: { gt: now } } })`
+ *    exigiendo `count === 1` dentro de `$transaction`.
+ */
+export async function registerWithInvitation(
+  db: PrismaClient,
+  input: unknown,
+  log: Logger = defaultLogger,
+  deps: RegisterDeps = {},
+): Promise<InvitedRegistrationResult> {
+  const data = parseRegisterInput(input);
+  if (!data.invitationToken || data.setupToken !== undefined) {
+    log.warn("auth.register.rejected", { reason: "invitation_invalid" });
+    throw new ForbiddenError(REGISTRATION_CLOSED);
+  }
+
+  // D-033: validar filtraciones ANTES de tocar la invitación para no quemar el token.
+  await rejectIfBreached(data.password, log, deps);
+
+  const now = deps.now ?? new Date();
+  const tokenHash = sha256Hex(data.invitationToken);
+
+  // Comprobación previa barata: evita gastar Argon2 en tokens inválidos, caducados o ajenos.
+  const preview = await db.invitation.findUnique({
+    where: { tokenHash },
+    select: { id: true, email: true, acceptedAt: true, expiresAt: true },
+  });
+  if (
+    !preview ||
+    preview.acceptedAt !== null ||
+    preview.expiresAt.getTime() <= now.getTime() ||
+    preview.email.toLowerCase() !== data.email
+  ) {
+    log.warn("auth.register.rejected", { reason: "invitation_invalid" });
+    throw new ForbiddenError(REGISTRATION_CLOSED);
+  }
+
+  const passwordHash = await hashPassword(data.password);
+
+  let created: InvitedRegistrationResult | null;
+  try {
+    created = await db.$transaction(
+      async (tx) => {
+        const consumed = await tx.invitation.updateMany({
+          where: {
+            tokenHash,
+            email: data.email,
+            acceptedAt: null,
+            expiresAt: { gt: now },
+          },
+          data: { acceptedAt: now },
+        });
+        if (consumed.count !== 1) return null;
+
+        const invitation = await tx.invitation.findUnique({
+          where: { tokenHash },
+          select: { id: true, role: true, invitedById: true },
+        });
+        if (!invitation) throw new ForbiddenError(REGISTRATION_CLOSED);
+
+        const existingUser = await tx.user.findUnique({
+          where: { email: data.email },
+          select: { id: true },
+        });
+        if (existingUser) throw new ForbiddenError(REGISTRATION_CLOSED);
+
+        const user = await tx.user.create({
+          data: {
+            email: data.email,
+            passwordHash,
+            passwordNormalization: "nfc",
+            displayName: data.displayName,
+            instanceRole: invitation.role,
+          },
+        });
+        const space = await tx.space.create({
+          data: { name: "Personal", type: "personal", ownerId: user.id },
+        });
+        await tx.spaceMember.create({
+          data: { spaceId: space.id, userId: user.id, role: "owner" },
+        });
+        await tx.userPreference.create({ data: { userId: user.id } });
+
+        const session = await createSession(tx, {
+          userId: user.id,
+          ip: deps.clientIp ?? null,
+          userAgent: deps.userAgent ?? null,
+          now,
+        });
+
+        await tx.auditLog.create({
+          data: {
+            userId: user.id,
+            spaceId: space.id,
+            action: "auth.invitation.accepted",
+            entityType: "Invitation",
+            entityId: invitation.id,
+            ip: deps.clientIp ?? null,
+            metadata: {
+              role: invitation.role,
+              invitedById: invitation.invitedById,
+            },
+          },
+        });
+
+        return {
+          user: {
+            id: user.id,
+            email: user.email,
+            displayName: user.displayName,
+            spaceId: space.id,
+            instanceRole: user.instanceRole,
+          },
+          session,
+        };
+      },
+      { timeout: 15_000 },
+    );
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      log.warn("auth.register.rejected", { reason: "invitation_conflict" });
+      throw new ForbiddenError(REGISTRATION_CLOSED);
+    }
+    throw err;
+  }
+
+  if (created === null) {
+    log.warn("auth.register.rejected", { reason: "invitation_invalid" });
+    throw new ForbiddenError(REGISTRATION_CLOSED);
+  }
+
+  log.info("auth.invitation.accepted", {
+    userId: created.user.id,
+    spaceId: created.user.spaceId,
+    role: created.user.instanceRole,
+  });
+  return created;
 }

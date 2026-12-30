@@ -3,7 +3,11 @@
 // La acción nativa solo exige Origin y Host, antes de mutar. No importa Node.
 // X-Forwarded-Host no es autoridad. Next-Action no autoriza.
 // El proxy de confianza tiene que conservar el Host de APP_URL (D-023 sigue siendo solo la IP).
-import { isSessionDetailApiPath, normalizePath } from "@/server/auth/route-policy";
+import {
+  isAdminInvitationDetailApiPath,
+  isSessionDetailApiPath,
+  normalizePath,
+} from "@/server/auth/route-policy";
 
 /** Cabecera obligatoria en mutaciones (API_SPEC: `X-Requested-With: myos`). */
 export const REQUESTED_WITH = "myos";
@@ -26,6 +30,7 @@ const JSON_API_MUTATIONS = new Set([
   "/api/v1/auth/me",
   "/api/v1/auth/password",
   "/api/v1/auth/sessions",
+  "/api/v1/admin/invitations",
 ]);
 
 const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -33,7 +38,11 @@ const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 export function isGuardedApiMutation(pathname: string, method: string): boolean {
   if (!MUTATION_METHODS.has(method.toUpperCase())) return false;
   const path = normalizePath(pathname);
-  return JSON_API_MUTATIONS.has(path) || isSessionDetailApiPath(path);
+  return (
+    JSON_API_MUTATIONS.has(path) ||
+    isSessionDetailApiPath(path) ||
+    isAdminInvitationDetailApiPath(path)
+  );
 }
 
 /** `application/json` con o sin parámetros (charset). Otro media type, no. */

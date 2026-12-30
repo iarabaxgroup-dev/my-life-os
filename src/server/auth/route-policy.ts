@@ -6,7 +6,7 @@ import { isSessionToken } from "./session-cookie";
 /** Páginas que no enseñan datos de una cuenta. `/dev/ui` sigue siendo el catálogo de F1-10. */
 const PUBLIC_PAGES = new Set(["/", "/login", "/register", "/recuperar", "/dev/ui"]);
 /** Páginas públicas con formularios sensibles que no deben guardarse en caché (F1-07). */
-export const NO_STORE_PUBLIC_PAGES: ReadonlySet<string> = new Set(["/recuperar"]);
+export const NO_STORE_PUBLIC_PAGES: ReadonlySet<string> = new Set(["/recuperar", "/register"]);
 /** Login, registro y logout no exigen sesión. Logout sin cookie ya es 204. */
 const PUBLIC_API = new Set([
   "/api/v1/auth/login",
@@ -26,18 +26,27 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
   "/api/v1/auth/me",
   "/api/v1/auth/password",
   "/api/v1/auth/sessions",
+  "/api/v1/admin/invitations",
 ]);
 
 const SESSION_DETAIL_API_RE = /^\/api\/v1\/auth\/sessions\/[0-9a-f-]{1,64}$/i;
+const ADMIN_INVITATION_DETAIL_API_RE = /^\/api\/v1\/admin\/invitations\/[0-9a-f-]{1,64}$/i;
 
 /** Segmento exacto `/api/v1/auth/sessions/:id` (sin subrutas ni traversal, F1-08). */
 export function isSessionDetailApiPath(pathname: string): boolean {
   return SESSION_DETAIL_API_RE.test(normalizePath(pathname));
 }
 
+/** Segmento exacto `/api/v1/admin/invitations/:id` (sin subrutas ni traversal, F1-09). */
+export function isAdminInvitationDetailApiPath(pathname: string): boolean {
+  return ADMIN_INVITATION_DETAIL_API_RE.test(normalizePath(pathname));
+}
+
 export function isPrivateApiPath(pathname: string): boolean {
   const path = normalizePath(pathname);
-  return PRIVATE_API.has(path) || isSessionDetailApiPath(path);
+  return (
+    PRIVATE_API.has(path) || isSessionDetailApiPath(path) || isAdminInvitationDetailApiPath(path)
+  );
 }
 
 /**

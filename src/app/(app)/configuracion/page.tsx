@@ -1,10 +1,12 @@
 import { getProfile, listActiveSessions } from "@/server/auth/account";
+import { listInvitations } from "@/server/auth/invitations";
 import { countUnusedRecoveryCodes } from "@/server/auth/recovery";
 import { requireShellSession } from "@/server/auth/shell-session";
 import { prisma } from "@/server/db";
 import { Card } from "@/ui/components/card";
 import { ThemeSwitcher } from "@/ui/components/theme-switcher";
 import { MoreLinks } from "@/ui/shell/more-links";
+import { InvitationsPanel } from "./invitations-panel";
 import { PasswordPanel } from "./password-panel";
 import { ProfilePanel } from "./profile-panel";
 import { RecoveryCodesPanel } from "./recovery-codes-panel";
@@ -16,10 +18,13 @@ export default async function ConfiguracionPage() {
   // El layout y la página se pintan en paralelo: la página también exige la sesión
   // para no adelantar su contenido en una respuesta que redirige a /login.
   const session = await requireShellSession();
-  const [profile, activeSessions, unusedRecoveryCodes] = await Promise.all([
+  const isAdmin = session.instanceRole === "admin";
+  const [profile, activeSessions, unusedRecoveryCodes, invitations] = await Promise.all([
     getProfile(prisma, session.userId),
     listActiveSessions(prisma, session.userId, session.sessionId),
     countUnusedRecoveryCodes(prisma, session.userId),
+    // F1-09: nunca consultar ni serializar invitaciones en SSR para cuentas no admin.
+    isAdmin ? listInvitations(prisma) : Promise.resolve(null),
   ]);
   const prefs = profile.preferences;
   return (
@@ -53,6 +58,12 @@ export default async function ConfiguracionPage() {
         <h2 className="mb-4 text-lg font-semibold">Códigos de recuperación</h2>
         <RecoveryCodesPanel initialUnusedCount={unusedRecoveryCodes} />
       </Card>
+      {isAdmin && invitations !== null && (
+        <Card>
+          <h2 className="mb-4 text-lg font-semibold">Invitaciones</h2>
+          <InvitationsPanel initialInvitations={invitations} />
+        </Card>
+      )}
       <MoreLinks />
     </section>
   );

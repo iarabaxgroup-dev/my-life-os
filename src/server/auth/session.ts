@@ -1,7 +1,7 @@
 // Sesiones opacas (D-003, ARCHITECTURE §6). El token solo viaja en la cookie;
 // en la base se guarda su SHA-256. Cada login crea una fila nueva.
 import { createHash, randomBytes } from "node:crypto";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { InstanceRole, Prisma, PrismaClient } from "@prisma/client";
 import { UnauthenticatedError } from "@/core/errors";
 import { accountAcceptsSession, lockAccountRow } from "./account-row";
 import { isSessionToken } from "./session-cookie";
@@ -99,6 +99,7 @@ export interface ActiveSession {
   userId: string;
   email: string;
   displayName: string;
+  instanceRole: InstanceRole;
   expiresAt: Date;
 }
 
@@ -115,7 +116,16 @@ export async function readSession(
   const row = await db.session.findUnique({
     where: { tokenHash: hashSessionToken(token) },
     include: {
-      user: { select: { id: true, email: true, displayName: true, status: true, deletedAt: true } },
+      user: {
+        select: {
+          id: true,
+          email: true,
+          displayName: true,
+          instanceRole: true,
+          status: true,
+          deletedAt: true,
+        },
+      },
     },
   });
   if (!row) return null;
@@ -146,6 +156,7 @@ export async function readSession(
     userId: row.user.id,
     email: row.user.email,
     displayName: row.user.displayName,
+    instanceRole: row.user.instanceRole,
     expiresAt,
   };
 }
