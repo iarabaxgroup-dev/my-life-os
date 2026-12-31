@@ -1,3 +1,4 @@
+import { resolveTemplateForNewDesktopTx } from "./templates";
 import { captureDesktopSnapshotTx } from "./snapshots";
 import {
   DEFAULT_DESKTOP_BACKGROUND,
@@ -66,7 +67,7 @@ function activeDesktopWhere(userId: string): Prisma.DesktopWhereInput {
   };
 }
 
-function toDto(row: Desktop): DesktopDto {
+export function toDesktopDto(row: Desktop): DesktopDto {
   return {
     id: row.id,
     spaceId: row.spaceId,
@@ -166,7 +167,7 @@ export async function createDefaultDesktops(
     }
     await setStartDesktopPreference(tx, params.userId, defaultDesktop.id);
   }
-  return created.map(toDto);
+  return created.map(toDesktopDto);
 }
 
 export async function listDesktops(
@@ -181,7 +182,7 @@ export async function listDesktops(
     resolveMaxDesktops(db, ctx.userId),
   ]);
   return {
-    desktops: rows.map(toDto),
+    desktops: rows.map(toDesktopDto),
     count: rows.length,
     maxDesktops,
   };
@@ -197,7 +198,7 @@ export async function getDesktop(
     where: { id, ...activeDesktopWhere(ctx.userId) },
   });
   if (!row) throw new NotFoundError(DESKTOP_NOT_FOUND);
-  return toDto(row);
+  return toDesktopDto(row);
 }
 
 /**
@@ -257,6 +258,10 @@ export async function createDesktop(
 
     await assertBackgroundFileAccessible(tx, spaceId, data.background);
 
+    const tplPayload = data.templateId
+      ? await resolveTemplateForNewDesktopTx(tx, ctx.userId, spaceId, data.templateId)
+      : null;
+
     const markDefault = data.isDefault === true || activeCount === 0;
     if (markDefault) {
       await tx.desktop.updateMany({
@@ -274,9 +279,26 @@ export async function createDesktop(
         position: activeCount,
         isDefault: markDefault,
         background: (data.background ??
+          tplPayload?.background ??
           DEFAULT_DESKTOP_BACKGROUND) as unknown as Prisma.InputJsonValue,
       },
     });
+
+    if (tplPayload && tplPayload.widgets.length > 0) {
+      for (const w of tplPayload.widgets) {
+        await tx.widgetInstance.create({
+          data: {
+            desktopId: created.id,
+            type: w.type,
+            size: w.size,
+            layouts: w.layouts as unknown as Prisma.InputJsonValue,
+            config: w.config as unknown as Prisma.InputJsonValue,
+            appearance: w.appearance as unknown as Prisma.InputJsonValue,
+            hidden: w.hidden,
+          },
+        });
+      }
+    }
 
     if (markDefault) {
       await setStartDesktopPreference(tx, ctx.userId, created.id);
@@ -294,7 +316,7 @@ export async function createDesktop(
       },
     });
 
-    return toDto(created);
+    return toDesktopDto(created);
   });
 }
 
@@ -358,7 +380,7 @@ export async function updateDesktop(
       },
     });
 
-    return toDto(updated);
+    return toDesktopDto(updated);
   });
 }
 
@@ -489,7 +511,7 @@ export async function duplicateDesktop(
       },
     });
 
-    return toDto(duplicated);
+    return toDesktopDto(duplicated);
   });
 }
 
@@ -542,7 +564,7 @@ export async function reorderDesktops(
       },
     });
 
-    return updated.map(toDto);
+    return updated.map(toDesktopDto);
   });
 }
 
@@ -588,7 +610,7 @@ export async function getStartDesktopWithWidgets(
 
   if (!row) return null;
   return {
-    desktop: toDto(row),
+    desktop: toDesktopDto(row),
     widgets: row.widgets.map(toWidgetInstanceDto),
   };
 }
@@ -621,7 +643,7 @@ export async function listDesktopsWithWidgets(
   if (rows.length === 0) return null;
 
   const desktops: DesktopWithWidgetsDto[] = rows.map((row) => ({
-    desktop: toDto(row),
+    desktop: toDesktopDto(row),
     widgets: row.widgets.map(toWidgetInstanceDto),
   }));
 

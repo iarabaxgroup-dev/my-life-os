@@ -4,3 +4,5 @@ export * from "./schema";
 export * from "./service";
 
 export * from "./snapshots";
+
+export * from "./templates";

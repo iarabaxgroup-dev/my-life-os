@@ -8,6 +8,7 @@ import {
   isDesktopDetailApiPath,
   isNotificationReadApiPath,
   isSessionDetailApiPath,
+  isTemplateDetailApiPath,
   isWidgetDetailApiPath,
   normalizePath,
 } from "@/server/auth/route-policy";
@@ -37,6 +38,7 @@ const JSON_API_MUTATIONS = new Set([
   "/api/v1/admin/invitations",
   "/api/v1/desktops",
   "/api/v1/desktops/reorder",
+  "/api/v1/templates",
   "/api/v1/notifications/read-all",
   "/api/v1/notifications/preferences",
 ]);
@@ -54,7 +56,8 @@ export function isGuardedApiMutation(pathname: string, method: string): boolean 
     isAdminInvitationDetailApiPath(path) ||
     isDesktopDetailApiPath(path) ||
     isNotificationReadApiPath(path) ||
-    isWidgetDetailApiPath(path)
+    isWidgetDetailApiPath(path) ||
+    isTemplateDetailApiPath(path)
   );
 }
 
