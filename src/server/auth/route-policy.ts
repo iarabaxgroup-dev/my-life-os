@@ -29,6 +29,7 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
   "/api/v1/admin/invitations",
   "/api/v1/desktops",
   "/api/v1/desktops/reorder",
+  "/api/v1/templates",
   "/api/v1/files",
   "/api/v1/notifications",
   "/api/v1/notifications/read-all",
@@ -38,7 +39,10 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
 const SESSION_DETAIL_API_RE = /^\/api\/v1\/auth\/sessions\/[0-9a-f-]{1,64}$/i;
 const ADMIN_INVITATION_DETAIL_API_RE = /^\/api\/v1\/admin\/invitations\/[0-9a-f-]{1,64}$/i;
 const DESKTOP_DETAIL_API_RE =
-  /^\/api\/v1\/desktops\/[0-9a-f-]{1,64}(\/(duplicate|layout|widgets|snapshots(\/[0-9a-f-]{1,64}\/restore)?))?$/i;
+  /^\/api\/v1\/desktops\/[0-9a-f-]{1,64}(\/(duplicate|layout|widgets|snapshots))?$/i;
+const DESKTOP_SNAPSHOT_RESTORE_API_RE =
+  /^\/api\/v1\/desktops\/[0-9a-f-]{1,64}\/snapshots\/[0-9a-f-]{1,64}\/restore$/i;
+const TEMPLATE_DETAIL_API_RE = /^\/api\/v1\/templates\/[0-9a-f-]{1,64}(\/apply)?$/i;
 const WIDGET_DETAIL_API_RE = /^\/api\/v1\/widgets\/[0-9a-f-]{1,64}(\/reset)?$/i;
 const FILE_DETAIL_API_RE = /^\/api\/v1\/files\/[0-9a-f-]{1,64}$/i;
 const NOTIFICATION_READ_API_RE = /^\/api\/v1\/notifications\/[0-9a-f-]{1,64}\/read$/i;
@@ -55,7 +59,13 @@ export function isAdminInvitationDetailApiPath(pathname: string): boolean {
 
 /** Segmento exacto `/api/v1/desktops/:id` y subrutas (`duplicate`, `layout`, `widgets`, F2-02/F2-04). */
 export function isDesktopDetailApiPath(pathname: string): boolean {
-  return DESKTOP_DETAIL_API_RE.test(normalizePath(pathname));
+  const path = normalizePath(pathname);
+  return DESKTOP_DETAIL_API_RE.test(path) || DESKTOP_SNAPSHOT_RESTORE_API_RE.test(path);
+}
+
+/** Segmento exacto `/api/v1/templates/:id` o `/api/v1/templates/:id/apply` (F2-10). */
+export function isTemplateDetailApiPath(pathname: string): boolean {
+  return TEMPLATE_DETAIL_API_RE.test(normalizePath(pathname));
 }
 
 /** Segmento exacto `/api/v1/widgets/:id` o `/api/v1/widgets/:id/reset` (sin traversal, F2-04). */
@@ -82,7 +92,8 @@ export function isPrivateApiPath(pathname: string): boolean {
     isDesktopDetailApiPath(path) ||
     isFileDetailApiPath(path) ||
     isNotificationReadApiPath(path) ||
-    isWidgetDetailApiPath(path)
+    isWidgetDetailApiPath(path) ||
+    isTemplateDetailApiPath(path)
   );
 }
 

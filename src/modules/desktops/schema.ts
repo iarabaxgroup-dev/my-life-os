@@ -34,6 +34,7 @@ export const createDesktopSchema = z.strictObject({
   icon: desktopIconSchema.nullable().optional(),
   isDefault: z.boolean().optional(),
   background: desktopBackgroundSchema.optional(),
+  templateId: z.string().uuid().optional(),
 });
 
 export type CreateDesktopInput = z.infer<typeof createDesktopSchema>;

@@ -8,3 +8,5 @@ export { DesktopWorkspace, type DesktopWorkspaceProps } from "./desktop-workspac
 export * from "./widget-catalog-dialog";
 
 export * from "./desktop-snapshots-dialog";
+
+export * from "./desktop-templates-dialog";

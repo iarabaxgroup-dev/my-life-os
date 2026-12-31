@@ -12,6 +12,11 @@ import { isPhotoBackground } from "@/modules/desktops/background";
 import { getWidgetDefinition } from "@/modules/widgets";
 import { DesktopGridBoard } from "./desktop-grid-board";
 import {
+  DesktopTemplatesDialog,
+  type DesktopCreatedFromTemplateResult,
+  type DesktopTemplateAppliedResult,
+} from "./desktop-templates-dialog";
+import {
   DesktopSnapshotsDialog,
   type DesktopSnapshotRestoredResult,
 } from "./desktop-snapshots-dialog";
@@ -36,6 +41,7 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
   const [switching, setSwitching] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [boardRevision, setBoardRevision] = useState(0);
   const [catalogFeedback, setCatalogFeedback] = useState<string | null>(null);
 
@@ -70,6 +76,37 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
     }
     setCatalogFeedback(null);
     setSnapshotsOpen(true);
+  }, []);
+
+  const handleOpenTemplates = useCallback(async () => {
+    if (flushRef.current) {
+      await flushRef.current();
+    }
+    setCatalogFeedback(null);
+    setTemplatesOpen(true);
+  }, []);
+
+  const handleTemplateApplied = useCallback((result: DesktopTemplateAppliedResult) => {
+    setItems((prev) =>
+      prev.map((entry) =>
+        entry.desktop.id === result.desktop.id
+          ? { desktop: result.desktop, widgets: result.widgets }
+          : entry,
+      ),
+    );
+    setBoardRevision((n) => n + 1);
+    setCatalogFeedback(
+      `Plantilla «${result.templateName}» aplicada a «${result.desktop.name}» (instantánea previa guardada).`,
+    );
+    setTemplatesOpen(false);
+  }, []);
+
+  const handleDesktopCreated = useCallback((result: DesktopCreatedFromTemplateResult) => {
+    setItems((prev) => [...prev, { desktop: result.desktop, widgets: result.widgets }]);
+    setActiveId(result.desktop.id);
+    setBoardRevision((n) => n + 1);
+    setCatalogFeedback(`Escritorio «${result.desktop.name}» creado.`);
+    setTemplatesOpen(false);
   }, []);
 
   const handleSnapshotRestored = useCallback((result: DesktopSnapshotRestoredResult) => {
@@ -247,6 +284,15 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
           <button
             type="button"
             disabled={switching}
+            onClick={() => void handleOpenTemplates()}
+            data-open-templates
+            className="rounded-lg border border-border/60 bg-surface px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-subtle"
+          >
+            Plantillas
+          </button>
+          <button
+            type="button"
+            disabled={switching}
             onClick={() => void handleOpenSnapshots()}
             data-open-snapshots
             className="rounded-lg border border-border/60 bg-surface px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-subtle"
@@ -309,6 +355,16 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
           onDesktopStateChange={handleDesktopStateChange}
         />
       </div>
+
+      {templatesOpen && (
+        <DesktopTemplatesDialog
+          activeDesktopId={activeItem.desktop.id}
+          activeDesktopName={activeItem.desktop.name}
+          onClose={() => setTemplatesOpen(false)}
+          onApplied={handleTemplateApplied}
+          onDesktopCreated={handleDesktopCreated}
+        />
+      )}
 
       {snapshotsOpen && (
         <DesktopSnapshotsDialog

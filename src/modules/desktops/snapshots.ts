@@ -8,7 +8,13 @@ import {
   normalizeDesktopBackground,
   type DesktopBackground,
 } from "./background";
-import type { DesktopAuditMeta, DesktopContext, DesktopDto } from "./service";
+import {
+  lockUserDesktops,
+  toDesktopDto,
+  type DesktopAuditMeta,
+  type DesktopContext,
+  type DesktopDto,
+} from "./service";
 
 const snapshotDesktopNameSchema = z
   .string()
@@ -32,7 +38,13 @@ import {
 
 export const MAX_DESKTOP_SNAPSHOTS = 20;
 
-export const SNAPSHOT_REASONS = ["manual", "pre_restore", "pre_delete", "auto"] as const;
+export const SNAPSHOT_REASONS = [
+  "manual",
+  "pre_restore",
+  "pre_delete",
+  "pre_template",
+  "auto",
+] as const;
 export type DesktopSnapshotReason = (typeof SNAPSHOT_REASONS)[number];
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,6 +111,8 @@ export function getSnapshotReasonLabel(reason: DesktopSnapshotReason): string {
       return "Antes de restaurar";
     case "pre_delete":
       return "Antes de eliminar";
+    case "pre_template":
+      return "Antes de aplicar plantilla";
     case "auto":
       return "Automática";
   }
@@ -249,6 +263,7 @@ export async function createDesktopSnapshot(
   const label = parsed.data?.label ?? null;
 
   const snapshot = await db.$transaction(async (tx) => {
+    await lockUserDesktops(tx, ctx.userId);
     const desktop = await tx.desktop.findFirst({
       where: { id: desktopId, ...activeDesktopWhere(ctx.userId) },
       select: { id: true, spaceId: true },
@@ -306,6 +321,7 @@ export async function restoreDesktopSnapshot(
   const snapshotId = requireUuid(rawSnapshotId, SNAPSHOT_NOT_FOUND_MESSAGE);
 
   return db.$transaction(async (tx) => {
+    await lockUserDesktops(tx, ctx.userId);
     const desktop = await tx.desktop.findFirst({
       where: { id: desktopId, ...activeDesktopWhere(ctx.userId) },
     });
@@ -403,19 +419,7 @@ export async function restoreDesktopSnapshot(
     });
 
     return {
-      desktop: {
-        id: updatedDesktop.id,
-        spaceId: updatedDesktop.spaceId,
-        userId: updatedDesktop.userId,
-        name: updatedDesktop.name,
-        icon: updatedDesktop.icon,
-        position: updatedDesktop.position,
-        isDefault: updatedDesktop.isDefault,
-        background: normalizeDesktopBackground(updatedDesktop.background),
-        layoutVersion: updatedDesktop.layoutVersion,
-        createdAt: updatedDesktop.createdAt.toISOString(),
-        updatedAt: updatedDesktop.updatedAt.toISOString(),
-      },
+      desktop: toDesktopDto(updatedDesktop),
       widgets: restoredWidgets,
       layoutVersion: updatedDesktop.layoutVersion,
       preRestoreSnapshotId: preRestore.id,
