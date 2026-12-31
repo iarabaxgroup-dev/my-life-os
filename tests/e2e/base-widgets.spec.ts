@@ -163,7 +163,9 @@ test.describe("F2-11: widgets base interactivos (reloj, notas rápidas en Note, 
     await expect(intLink).toHaveAttribute("href", "/finanzas");
 
     // 4. axe WCAG 2.0 A/AA
-    const axeRes = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    const axeRes = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
     expect(axeRes.violations).toEqual([]);
 
     // 5. Borrar nota rápida

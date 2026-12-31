@@ -401,7 +401,7 @@ function QuickNotesWidgetBody({
                     <button
                       type="button"
                       onClick={() => void handleDelete(note.id)}
-                      aria-label="Eliminar nota"
+                      aria-label="Borrar nota"
                       data-note-delete={note.id}
                       className="rounded px-1.5 py-0.5 text-[11px] text-fg hover:bg-surface-subtle"
                     >

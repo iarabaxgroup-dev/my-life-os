@@ -113,6 +113,28 @@ test.afterAll(async () => {
   }
 });
 
+async function dispatchHorizontalSwipe(
+  locator: ReturnType<Page["locator"]>,
+  startX: number,
+  endX: number,
+) {
+  await locator.evaluate(
+    (el, { sx, ex }) => {
+      const startEv = new Event("touchstart", { bubbles: true, cancelable: true });
+      Object.defineProperty(startEv, "touches", {
+        value: [{ clientX: sx, clientY: 300 }],
+      });
+      const endEv = new Event("touchend", { bubbles: true, cancelable: true });
+      Object.defineProperty(endEv, "changedTouches", {
+        value: [{ clientX: ex, clientY: 305 }],
+      });
+      el.dispatchEvent(startEv);
+      el.dispatchEvent(endEv);
+    },
+    { sx: startX, ex: endX },
+  );
+}
+
 test.describe("F2-07: navegación entre escritorios en escritorio y móvil", () => {
   test("escritorio (1440×900): barra, indicador activo, atajos Alt+N/flechas, protección en textarea y flush al cambiar", async ({
     page,
@@ -207,35 +229,20 @@ test.describe("F2-07: navegación entre escritorios en escritorio y móvil", () 
     await expect(page.locator("nav.shell-nav")).toBeVisible();
 
     // Simular swipe horizontal hacia la izquierda (siguiente escritorio) en modo lectura
-    await workspace.evaluate((el) => {
-      const start = new Touch({ identifier: 1, target: el, clientX: 300, clientY: 300 });
-      const end = new Touch({ identifier: 1, target: el, clientX: 120, clientY: 305 });
-      el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [start] }));
-      el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [end] }));
-    });
+    await dispatchHorizontalSwipe(workspace, 300, 120);
     await expect(workspace).toHaveAttribute("data-active-desktop-id", desktop2Id);
     await expect(page.locator("[data-desktop-indicator]")).toContainText("2 / 3 · Organización");
 
     // En modo edición el swipe NO debe cambiar de escritorio
     await page.locator("[data-toggle-edit-mode]").click();
     await expect(workspace).toHaveAttribute("data-edit-mode", "true");
-    await workspace.evaluate((el) => {
-      const start = new Touch({ identifier: 2, target: el, clientX: 300, clientY: 300 });
-      const end = new Touch({ identifier: 2, target: el, clientX: 120, clientY: 305 });
-      el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [start] }));
-      el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [end] }));
-    });
+    await dispatchHorizontalSwipe(workspace, 300, 120);
     await expect(workspace).toHaveAttribute("data-active-desktop-id", desktop2Id);
 
     // Salir de edición y hacer swipe a la derecha → vuelve al escritorio 1
     await page.locator("[data-toggle-edit-mode]").click();
     await expect(workspace).toHaveAttribute("data-edit-mode", "false");
-    await workspace.evaluate((el) => {
-      const start = new Touch({ identifier: 3, target: el, clientX: 100, clientY: 300 });
-      const end = new Touch({ identifier: 3, target: el, clientX: 280, clientY: 305 });
-      el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [start] }));
-      el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, changedTouches: [end] }));
-    });
+    await dispatchHorizontalSwipe(workspace, 100, 280);
     await expect(workspace).toHaveAttribute("data-active-desktop-id", desktop1Id);
   });
 });
