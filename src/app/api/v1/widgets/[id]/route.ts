@@ -40,8 +40,8 @@ export async function PATCH(req: Request, context: RouteCtx): Promise<NextRespon
     const { id } = await context.params;
     const body = await readJsonBody(req);
     const ip = clientIpFrom(req.headers, env.TRUSTED_PROXY);
-    const widget = await updateWidgetInstance(prisma, { userId }, id, body, { ip });
-    return seal(NextResponse.json({ widget }));
+    const result = await updateWidgetInstance(prisma, { userId }, id, body, { ip });
+    return seal(NextResponse.json(result));
   } catch (err) {
     return fail(err, "widgets.update.failed");
   }

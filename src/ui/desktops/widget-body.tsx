@@ -40,6 +40,22 @@ function readQuickNotesConfig(raw: Record<string, unknown>): QuickNotesConfig {
   };
 }
 
+/** Defensa en profundidad en cliente (CR80-2): solo rutas internas seguras o http(s). */
+export function isSafeLauncherHref(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 500) return false;
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return false;
+  if (trimmed.startsWith("/")) {
+    return !trimmed.startsWith("//") && !trimmed.startsWith("/\\");
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 function readQuickLauncherConfig(raw: Record<string, unknown>): QuickLauncherConfig {
   const columns =
     typeof raw.columns === "number" && raw.columns >= 1 && raw.columns <= 4 ? raw.columns : 2;
@@ -52,10 +68,13 @@ function readQuickLauncherConfig(raw: Record<string, unknown>): QuickLauncherCon
         typeof (entry as { label?: unknown }).label === "string" &&
         typeof (entry as { href?: unknown }).href === "string"
       ) {
-        items.push({
-          label: (entry as { label: string }).label,
-          href: (entry as { href: string }).href,
-        });
+        const href = (entry as { href: string }).href.trim();
+        if (isSafeLauncherHref(href)) {
+          items.push({
+            label: (entry as { label: string }).label,
+            href,
+          });
+        }
       }
     }
   }

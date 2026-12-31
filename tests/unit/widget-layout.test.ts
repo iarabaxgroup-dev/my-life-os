@@ -1,3 +1,4 @@
+import { isSafeLauncherHref } from "@/ui/desktops/widget-body";
 import { describe, expect, it } from "vitest";
 import { ValidationError } from "@/core/errors";
 import {
@@ -81,5 +82,24 @@ describe("widget layout helpers (F2-04)", () => {
         },
       ]),
     ).toThrow(ValidationError);
+  });
+});
+
+describe("isSafeLauncherHref (CR80-2 defensa en profundidad cliente)", () => {
+  it("acepta rutas internas válidas y URLs http/https", () => {
+    expect(isSafeLauncherHref("/configuracion")).toBe(true);
+    expect(isSafeLauncherHref("/escritorios?tab=general")).toBe(true);
+    expect(isSafeLauncherHref("https://example.com/docs")).toBe(true);
+    expect(isSafeLauncherHref("http://localhost:3000/test")).toBe(true);
+  });
+
+  it("rechaza esquemas peligrosos, protocol-relative y caracteres de control", () => {
+    expect(isSafeLauncherHref("javascript:alert(1)")).toBe(false);
+    expect(isSafeLauncherHref("data:text/html,<script>alert(1)</script>")).toBe(false);
+    expect(isSafeLauncherHref("vbscript:msgbox(1)")).toBe(false);
+    expect(isSafeLauncherHref("//evil.example/phish")).toBe(false);
+    expect(isSafeLauncherHref("/\\evil.example/phish")).toBe(false);
+    expect(isSafeLauncherHref("/inicio\nSet-Cookie: a=b")).toBe(false);
+    expect(isSafeLauncherHref("")).toBe(false);
   });
 });
