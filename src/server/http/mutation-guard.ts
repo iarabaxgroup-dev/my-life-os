@@ -12,6 +12,7 @@ import {
   isNoteDetailApiPath,
   isProjectDetailApiPath,
   isTagDetailApiPath,
+  isTaskDetailApiPath,
   isTemplateDetailApiPath,
   isWidgetDetailApiPath,
   normalizePath,
@@ -47,6 +48,7 @@ const JSON_API_MUTATIONS = new Set([
   "/api/v1/categories",
   "/api/v1/tags",
   "/api/v1/projects",
+  "/api/v1/tasks",
   "/api/v1/notifications/read-all",
   "/api/v1/notifications/preferences",
 ]);
@@ -69,7 +71,8 @@ export function isGuardedApiMutation(pathname: string, method: string): boolean 
     isNoteDetailApiPath(path) ||
     isCategoryDetailApiPath(path) ||
     isTagDetailApiPath(path) ||
-    isProjectDetailApiPath(path)
+    isProjectDetailApiPath(path) ||
+    isTaskDetailApiPath(path)
   );
 }
 

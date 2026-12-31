@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/ui/components/button";
+import type { TaskDto } from "@/modules/tasks/schema-types";
+import { TasksTab } from "./tasks-tab";
 import {
   CATEGORY_MODULES,
   PROJECT_STATUSES,
@@ -44,23 +46,26 @@ function statusLabel(st: ProjectStatus): string {
   }
 }
 
-type ActiveTab = "projects" | "categories" | "tags";
+type ActiveTab = "projects" | "tasks" | "categories" | "tags";
 
 export interface OrganizationPanelProps {
   initialProjects: ProjectDto[];
   initialCategories: CategoryDto[];
   initialTags: TagDto[];
+  initialTasks: TaskDto[];
 }
 
 export function OrganizationPanel({
   initialProjects,
   initialCategories,
   initialTags,
+  initialTasks,
 }: OrganizationPanelProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("projects");
   const [projects, setProjects] = useState<ProjectDto[]>(initialProjects);
   const [categories, setCategories] = useState<CategoryDto[]>(initialCategories);
   const [tags, setTags] = useState<TagDto[]>(initialTags);
+  const [tasks, setTasks] = useState<TaskDto[]>(initialTasks);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -274,6 +279,7 @@ export function OrganizationPanel({
         {(
           [
             { id: "projects", label: `Proyectos (${projects.length})` },
+            { id: "tasks", label: `Tareas (${tasks.length})` },
             { id: "categories", label: `Categorías (${categories.length})` },
             { id: "tags", label: `Etiquetas (${tags.length})` },
           ] as const
@@ -449,6 +455,19 @@ export function OrganizationPanel({
             </ul>
           )}
         </section>
+      ) : null}
+
+      {activeTab === "tasks" ? (
+        <TasksTab
+          tasks={tasks}
+          projects={projects}
+          categories={categories}
+          tags={tags}
+          busy={busy}
+          setBusy={setBusy}
+          setError={setError}
+          onTasksChange={setTasks}
+        />
       ) : null}
 
       {activeTab === "categories" ? (

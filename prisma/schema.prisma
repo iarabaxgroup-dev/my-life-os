@@ -156,6 +156,7 @@ model Space {
   categories    Category[]
   tags          Tag[]
   projects      Project[]
+  tasks         Task[]
 
   // "Un personal por usuario": índice único parcial creado en SQL de la migración
   // (Space_one_personal_per_owner), no expresable en Prisma.
@@ -383,7 +384,8 @@ model Category {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  space Space  @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  tasks Task[]
 
   @@unique([spaceId, module, name])
   @@index([spaceId, module])
@@ -396,7 +398,8 @@ model Tag {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  space    Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  taskTags TaskTag[]
 
   @@unique([spaceId, name])
   @@index([spaceId])
@@ -414,7 +417,50 @@ model Project {
   updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt   DateTime? @db.Timestamptz(3)
 
-  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  space Space  @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  tasks Task[]
 
   @@index([spaceId, deletedAt, status])
+}
+
+model Task {
+  id          String    @id @default(uuid()) @db.Uuid
+  spaceId     String    @db.Uuid
+  projectId   String?   @db.Uuid
+  parentId    String?   @db.Uuid
+  categoryId  String?   @db.Uuid
+  title       String    @db.VarChar(160)
+  description String    @default("") @db.VarChar(2000)
+  status      String    @default("pending") @db.VarChar(20)
+  priority    Int       @default(3)
+  dueAt       DateTime? @db.Timestamptz(3)
+  startAt     DateTime? @db.Timestamptz(3)
+  completedAt DateTime? @db.Timestamptz(3)
+  position    Int       @default(0)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  space    Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  project  Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  parent   Task?     @relation("TaskSubtasks", fields: [parentId], references: [id], onDelete: SetNull)
+  subtasks Task[]    @relation("TaskSubtasks")
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags     TaskTag[]
+
+  @@index([spaceId, deletedAt, status])
+  @@index([spaceId, projectId])
+  @@index([spaceId, parentId])
+  @@index([spaceId, dueAt])
+}
+
+model TaskTag {
+  taskId String @db.Uuid
+  tagId  String @db.Uuid
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, tagId])
+  @@index([tagId])
 }
