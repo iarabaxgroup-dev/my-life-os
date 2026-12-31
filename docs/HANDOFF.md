@@ -258,3 +258,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-06 (2026-12-31)
 - Rama `feature/f2-06-desktop-backgrounds` desde `main` (`9fc72e2`): fondos por escritorio (`none`/`preset`/`solid`/`gradient`/`image` vía `/api/v1/files`), validación D-022 (`404` para `fileId` ajeno/inexistente y `400` para no-imagen), tinte Strong automático sobre foto (D-039) con test de contraste WCAG AA (`src/ui/contrast.ts`), selector `DesktopBackgroundDialog` en `/inicio`, y tests unitarios, integración y E2E bajo `mylifeos_app`.
+
+### F2-07 (2026-12-31)
+- Rama `feature/f2-07-desktop-navigation` desde `main` (`91d0db4`): cierre `CR82-1`/`CR82-2`/`QA82-1`/`QA82-2`, navegación entre escritorios en `/inicio` (`DesktopWorkspace`: barra, indicador activo, swipe móvil, atajos `Alt+1..9`/`Alt+←/→` con protección de inputs y *flush* de autoguardado al cambiar), y tests unitarios, integración y Playwright E2E en escritorio y móvil bajo `mylifeos_app`.

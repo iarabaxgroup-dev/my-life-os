@@ -43,9 +43,12 @@ const API_HEADERS: Readonly<Record<string, string>> = {
   "X-Requested-With": "myos",
 };
 
-interface DesktopGridBoardProps {
+export interface DesktopGridBoardProps {
   desktop: DesktopDto;
   initialWidgets: WidgetInstanceDto[];
+  registerFlush?: (fn: (() => Promise<void>) | null) => void;
+  onEditModeChange?: (active: boolean) => void;
+  onDesktopStateChange?: (desktop: DesktopDto, widgets: WidgetInstanceDto[]) => void;
 }
 
 function mergeLayoutsFromGrid(
@@ -105,7 +108,13 @@ const AUTOSAVE_DEBOUNCE_MS = 450;
 
 type AutosaveState = "idle" | "pending" | "saving" | "saved" | "conflict" | "error";
 
-export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardProps) {
+export function DesktopGridBoard({
+  desktop,
+  initialWidgets,
+  registerFlush,
+  onEditModeChange,
+  onDesktopStateChange,
+}: DesktopGridBoardProps) {
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
   const [editMode, setEditMode] = useState(false);
   const [widgets, setWidgets] = useState<WidgetInstanceDto[]>(initialWidgets);
@@ -118,6 +127,12 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
   const [savingConfig, setSavingConfig] = useState(false);
   const [configError, setConfigError] = useState<string | null>(null);
   const [background, setBackground] = useState<DesktopBackground>(desktop.background);
+  const desktopRef = useRef(desktop);
+  desktopRef.current = desktop;
+  const backgroundRef = useRef(background);
+  backgroundRef.current = background;
+  const onDesktopStateChangeRef = useRef(onDesktopStateChange);
+  onDesktopStateChangeRef.current = onDesktopStateChange;
   const [backgroundDialogOpen, setBackgroundDialogOpen] = useState(false);
   const [savingBackground, setSavingBackground] = useState(false);
   const [backgroundError, setBackgroundError] = useState<string | null>(null);
@@ -225,6 +240,14 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
           widgetsRef.current = data.widgets;
           setWidgets(data.widgets);
         }
+        onDesktopStateChangeRef.current?.(
+          {
+            ...desktopRef.current,
+            background: backgroundRef.current,
+            layoutVersion: layoutVersionRef.current,
+          },
+          widgetsRef.current,
+        );
         setAutosaveState("saved");
         setStatusMessage("Cambios guardados");
       } catch {
@@ -274,6 +297,20 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
     },
     [cancelPendingTimer, flushPendingSave],
   );
+
+  useEffect(() => {
+    if (!registerFlush) return;
+    registerFlush(flushPendingSave);
+    return () => registerFlush(null);
+  }, [registerFlush, flushPendingSave]);
+
+  useEffect(() => {
+    onEditModeChange?.(editMode);
+  }, [editMode, onEditModeChange]);
+
+  useEffect(() => {
+    onDesktopStateChange?.({ ...desktop, background, layoutVersion }, widgets);
+  }, [desktop, background, layoutVersion, widgets, onDesktopStateChange]);
 
   const exitEditMode = useCallback(() => {
     void flushPendingSave();
