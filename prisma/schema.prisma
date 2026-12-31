@@ -153,6 +153,9 @@ model Space {
   notifications Notification[]
   desktops      Desktop[]
   notes         Note[]
+  categories    Category[]
+  tags          Tag[]
+  projects      Project[]
 
   // "Un personal por usuario": índice único parcial creado en SQL de la migración
   // (Space_one_personal_per_owner), no expresable en Prisma.
@@ -368,4 +371,50 @@ model Note {
 
   @@index([userId, deletedAt, pinned, updatedAt])
   @@index([spaceId, deletedAt])
+}
+
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  spaceId   String   @db.Uuid
+  module    String   @db.VarChar(32)
+  name      String   @db.VarChar(60)
+  color     String   @default("#3b82f6") @db.VarChar(16)
+  icon      String   @default("folder") @db.VarChar(32)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, module, name])
+  @@index([spaceId, module])
+}
+
+model Tag {
+  id        String   @id @default(uuid()) @db.Uuid
+  spaceId   String   @db.Uuid
+  name      String   @db.VarChar(40)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, name])
+  @@index([spaceId])
+}
+
+model Project {
+  id          String    @id @default(uuid()) @db.Uuid
+  spaceId     String    @db.Uuid
+  name        String    @db.VarChar(80)
+  description String    @default("") @db.VarChar(500)
+  status      String    @default("active") @db.VarChar(20)
+  color       String    @default("#6366f1") @db.VarChar(16)
+  dueDate     DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId, deletedAt, status])
 }

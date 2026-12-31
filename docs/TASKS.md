@@ -53,7 +53,19 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | F2-09 | Instantáneas e historial (restaurar configuración anterior) | DEV | COMPLETED (PR #85, squash `5980730`) | F2-05 | Restaurar devuelve exactamente el estado guardado; se conservan 20. |
 | F2-10 | Plantillas (guardar como, aplicar, desde cero) + plantillas de sistema | DEV | COMPLETED (PR #86, squash `789c476`) | F2-09 | Aplicar plantilla crea instantánea previa. |
 | F2-11 | Widgets base sin módulo: reloj/fecha, notas rápidas (provisional en `Note`), lanzador de accesos rápidos | DEV | COMPLETED (PR #87, squash `6444ae4`) | F2-08 | Validan el sistema antes de los widgets de módulos. |
-| F2-12 | Regresión completa del sistema de escritorios | QA | IN_REVIEW | F2-01..11 | Todos los criterios "Escritorios" de §20 superados con evidencias. |
+| F2-12 | Regresión completa del sistema de escritorios | QA | COMPLETED (PR #88, squash `354e2ff`) | F2-01..11 | Todos los criterios "Escritorios" de §20 superados con evidencias. Fase 2 cerrada al 100 %. |
+
+## FASE 3: Organización
+| ID | Tarea | Responsable | Estado | Dependencias | Criterio de aceptación |
+|---|---|---|---|---|---|
+| F3-01 | Categorías, Etiquetas (`Tag`) y Proyectos (`Project`) — modelos, API y UI base | DEV | IN_REVIEW | F2-12 | CRUD completo filtrado por `spaceId`, Zod `.strict()` (`400`), D-022 (`404`), D-036 (`403`), `Cache-Control: no-store`, `AuditLog` y vista `/organizacion` con WCAG 2.0 + 2.1 A/AA. |
+| F3-02 | Tareas y subtareas (`Task` + `TaskTag`, estados, prioridades 1–4, fechas, filtros y UI) | DEV | PENDING | F3-01 | CRUD de tareas/subtareas enlazadas a proyecto, categoría y etiquetas. |
+| F3-03 | Recordatorios (`Reminder`) conectados al worker `node-cron` y centro de notificaciones | DEV | PENDING | F3-02 | Disparo fiable desde `src/worker/` y avisos en el centro de notificaciones. |
+| F3-04 | Calendario (`CalendarEvent` con `rrule`, `exdates`, zona horaria y enlace con tareas) | DEV | PENDING | F3-02 | Recurrencias RFC 5545, excepciones y vista de calendario accesible. |
+| F3-05 | Hábitos y rachas (`Habit`, `HabitLog` y cálculo de rachas) | DEV | PENDING | F3-01 | Registro diario y cálculo determinista de racha actual y mejor racha. |
+| F3-06 | Objetivos (`Goal`, `GoalLink`, progreso manual y automático por tareas/proyectos) | DEV | PENDING | F3-02 | Progreso manual o calculado automáticamente al completar tareas/proyectos. |
+| F3-07 | Widgets de Organización para el escritorio (tareas, agenda, hábitos y objetivos — DSK-12) | DEV | PENDING | F3-02..06 | Registrados en el catálogo de widgets y funcionales en cualquier escritorio. |
+| F3-08 | Regresión completa de Fase 3 | QA | PENDING | F3-01..07 | Todos los criterios de Organización superados con evidencias. |
 
 ## FASES 3-9 (se detallan al cerrar la fase anterior)
 - **F3 Organización**: tareas y subtareas, proyectos, etiquetas/categorías, recordatorios, calendario (FullCalendar + rrule), hábitos y rachas, objetivos; widgets de organización.

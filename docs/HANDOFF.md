@@ -276,3 +276,7 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-12 (2026-12-31)
 - Rama `fix/f2-12-wcag21-webkit-regression` desde `main` (`6444ae4`): cierre de `QA-F212-1` (`aria-label="Borrar nota"` + `axe` WCAG 2.1 AA) y `QA-F212-2` (swipe compatible con WebKit en `desktop-navigation.spec.ts`).
+
+## F3-01 — Categorías, Etiquetas y Proyectos (2026-12-31)
+- **Rama:** `feature/f3-01-categories-tags-projects` (base `main` `354e2ff0e1a1a84079179a801d3199aff876dac2`, Fase 2 cerrada al 100 %).
+- **Alcance entregado:** migración `20261231140000_organization_core_models` (`Category`, `Tag`, `Project` con `TIMESTAMPTZ(3)`), servicio `src/modules/organization/`, API REST CRUD (`/api/v1/categories`, `/api/v1/tags`, `/api/v1/projects` y `/:id`), vista `/organizacion` enlazada desde `/mas`, y suites unit + integración bajo `mylifeos_app` + Playwright E2E con `axe-core` WCAG 2.0 + 2.1 A/AA.
