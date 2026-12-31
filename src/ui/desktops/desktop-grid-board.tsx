@@ -1,5 +1,7 @@
 "use client";
 
+import { DesktopBackgroundDialog } from "./desktop-background-dialog";
+
 import "react-grid-layout/css/styles.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -21,6 +23,12 @@ import {
   resolveBreakpoint,
   type DesktopBreakpoint,
 } from "@/modules/desktops/grid-config";
+import {
+  buildDesktopBackgroundStyle,
+  desktopBackgroundDimOpacity,
+  isPhotoBackground,
+  type DesktopBackground,
+} from "@/modules/desktops/background";
 import type { DesktopDto } from "@/modules/desktops/service";
 import { buildResponsiveGridLayouts, type WidgetLayouts } from "@/modules/widgets/layout";
 import { getWidgetDefinition, type WidgetAppearance } from "@/modules/widgets/registry";
@@ -109,6 +117,10 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
   const [configuringId, setConfiguringId] = useState<string | null>(null);
   const [savingConfig, setSavingConfig] = useState(false);
   const [configError, setConfigError] = useState<string | null>(null);
+  const [background, setBackground] = useState<DesktopBackground>(desktop.background);
+  const [backgroundDialogOpen, setBackgroundDialogOpen] = useState(false);
+  const [savingBackground, setSavingBackground] = useState(false);
+  const [backgroundError, setBackgroundError] = useState<string | null>(null);
 
   const widgetsRef = useRef<WidgetInstanceDto[]>(widgets);
   widgetsRef.current = widgets;
@@ -119,6 +131,9 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
   const inFlightSaveRef = useRef<Promise<void> | null>(null);
   const isMountedRef = useRef(true);
 
+  const photoBackground = isPhotoBackground(background);
+  const backgroundStyle = useMemo(() => buildDesktopBackgroundStyle(background), [background]);
+  const backgroundDim = desktopBackgroundDimOpacity(background);
   const activeBreakpoint = resolveBreakpoint(width);
   const activeCols = colsForBreakpoint(activeBreakpoint);
 
@@ -268,13 +283,13 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
   useEffect(() => {
     if (!editMode) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && !configuringId) {
+      if (e.key === "Escape" && !configuringId && !backgroundDialogOpen) {
         exitEditMode();
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [editMode, configuringId, exitEditMode]);
+  }, [editMode, configuringId, backgroundDialogOpen, exitEditMode]);
 
   async function handleReloadFromServer() {
     cancelPendingTimer();
@@ -460,9 +475,41 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
     }
   }
 
+  async function handleSaveBackground(next: DesktopBackground) {
+    setSavingBackground(true);
+    setBackgroundError(null);
+    setErrorMessage(null);
+    try {
+      const res = await fetch(`/api/v1/desktops/${desktop.id}`, {
+        method: "PATCH",
+        headers: API_HEADERS,
+        body: JSON.stringify({ background: next }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        desktop?: DesktopDto;
+        error?: { message?: string };
+      } | null;
+      if (!res.ok || !data?.desktop) {
+        setBackgroundError(data?.error?.message ?? "No se pudo guardar el fondo del escritorio");
+        return;
+      }
+      setBackground(data.desktop.background);
+      setBackgroundDialogOpen(false);
+      setStatusMessage("Fondo actualizado");
+    } catch {
+      setBackgroundError("Error de red al guardar el fondo del escritorio");
+    } finally {
+      setSavingBackground(false);
+    }
+  }
+
   return (
     <section
-      className="flex flex-col gap-4"
+      className={
+        background.kind !== "none"
+          ? "relative flex flex-col gap-4 overflow-hidden rounded-2xl p-4"
+          : "relative flex flex-col gap-4"
+      }
       aria-label={`Escritorio ${desktop.name}`}
       data-desktop-board={desktop.id}
       data-edit-mode={editMode ? "true" : "false"}
@@ -471,8 +518,33 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
       data-overlaps={overlaps ? "true" : "false"}
       data-layout-version={layoutVersion}
       data-autosave-state={autosaveState}
+      data-desktop-background-kind={background.kind}
+      data-desktop-background-photo={photoBackground ? "true" : "false"}
+      data-desktop-background-dim={String(backgroundDim)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {background.kind !== "none" && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={backgroundStyle}
+          data-desktop-background-layer
+        />
+      )}
+      {backgroundDim > 0 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{ backgroundColor: `rgba(0, 0, 0, ${backgroundDim})` }}
+          data-desktop-background-dim-layer
+        />
+      )}
+      <div
+        className={
+          background.kind !== "none"
+            ? "glass-surface glass-strong flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 px-3 py-2"
+            : "flex flex-wrap items-center justify-between gap-3"
+        }
+      >
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <span className="font-medium text-fg" data-desktop-name>
             {desktop.name}
@@ -490,6 +562,17 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setBackgroundError(null);
+              setBackgroundDialogOpen(true);
+            }}
+            data-open-background-dialog
+          >
+            Fondo
+          </Button>
           <Button
             type="button"
             variant={editMode ? "primary" : "secondary"}
@@ -600,6 +683,7 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
                       editMode={editMode}
                       hidden={widget.hidden}
                       appearance={widget.appearance}
+                      forceStrong={photoBackground}
                       onToggleHidden={() => void handleToggleHidden(widget)}
                       onAppearanceChange={(next) => void handleAppearanceChange(widget, next)}
                       onConfigure={() => {
@@ -618,6 +702,17 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
           )
         )}
       </div>
+
+      {backgroundDialogOpen && (
+        <DesktopBackgroundDialog
+          spaceId={desktop.spaceId}
+          current={background}
+          saving={savingBackground}
+          error={backgroundError}
+          onCancel={() => setBackgroundDialogOpen(false)}
+          onSave={(next) => void handleSaveBackground(next)}
+        />
+      )}
 
       {configuringWidget && (
         <WidgetConfigDialog
