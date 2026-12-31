@@ -49,7 +49,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | F2-05 | Guardado automático con debounce y `layoutVersion` | DEV | COMPLETED (PR #81, squash `9fc72e2`) | F2-04 | Tras recargar o entrar desde otro "dispositivo" (otro contexto de navegador) el diseño es idéntico. |
 | F2-06 | Fondos por escritorio (incluidos, imagen, color, gradiente, oscurecimiento, encuadre) | DEV | COMPLETED (PR #82, squash `91d0db4`) | F2-02, F1-13 | Cada escritorio conserva su fondo; imagen subida servida con permisos; usar un `fileId` de otro usuario → 404 (D-022). Contraste (criterio obligatorio): en F2-06, con fotos de fondo, las tarjetas sobre foto usan el tinte Strong y el AA se verifica con `src/ui/contrast.ts`. |
 | F2-07 | Navegación entre escritorios (barra, indicador activo, deslizar en móvil, atajos de teclado) | DEV | COMPLETED (PR #83, squash `209994b`) | F2-02 | e2e en escritorio y móvil. |
-| F2-08 | Catálogo "Añadir widget" con búsqueda y vista previa | DEV | PENDING | F2-03 | Añadir cualquier widget del registro a cualquier escritorio. |
+| F2-08 | Catálogo "Añadir widget" con búsqueda y vista previa | DEV | IN_REVIEW | F2-03 | Añadir cualquier widget del registro a cualquier escritorio. |
 | F2-09 | Instantáneas e historial (restaurar configuración anterior) | DEV | PENDING | F2-05 | Restaurar devuelve exactamente el estado guardado; se conservan 20. |
 | F2-10 | Plantillas (guardar como, aplicar, desde cero) + plantillas de sistema | DEV | PENDING | F2-09 | Aplicar plantilla crea instantánea previa. |
 | F2-11 | Widgets base sin módulo: reloj/fecha, notas rápidas (provisional en `Note`), lanzador de accesos rápidos | DEV | PENDING | F2-08 | Validan el sistema antes de los widgets de módulos. |
