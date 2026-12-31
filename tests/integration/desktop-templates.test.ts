@@ -122,6 +122,22 @@ describe("F2-10: plantillas de sistema y propias bajo mylifeos_app", () => {
       createDesktopTemplate(appPrisma, { userId: a.user.id }, { name: "Mala", extra: true }),
     ).rejects.toThrow(ValidationError);
 
+    // CR86-1: plantilla con data explícito y fileId de fondo inexistente/ajeno → 404 (D-022)
+    await expect(
+      createDesktopTemplate(
+        appPrisma,
+        { userId: a.user.id },
+        {
+          name: "Con foto inexistente",
+          data: {
+            version: 1,
+            background: { kind: "image", fileId: "01a2ca9c-5d0b-70a1-a25b-0c79c495176a", dim: 0.2 },
+            widgets: [],
+          },
+        },
+      ),
+    ).rejects.toThrow(NotFoundError);
+
     // A sí puede eliminar su propia plantilla
     const del = await deleteDesktopTemplate(appPrisma, { userId: a.user.id }, ownTpl.id);
     expect(del.deletedId).toBe(ownTpl.id);

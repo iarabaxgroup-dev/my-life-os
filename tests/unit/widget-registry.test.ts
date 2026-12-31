@@ -60,6 +60,7 @@ describe("widget registry (F2-03)", () => {
       format24h: false,
       showSeconds: false,
       showDate: true,
+      timezone: "Europe/Madrid",
     });
 
     for (const badConfig of [
@@ -119,14 +120,14 @@ describe("widget registry (F2-03)", () => {
     const valid = validateWidgetInstanceInput({
       type: "clock",
       size: "M",
-      config: { format24h: true, showSeconds: true, showDate: false },
+      config: { format24h: true, showSeconds: true, showDate: false, timezone: "Europe/Madrid" },
       hidden: false,
       appearance: { variant: "strong", showHeader: false },
     });
     expect(valid).toEqual({
       type: "clock",
       size: "M",
-      config: { format24h: true, showSeconds: true, showDate: false },
+      config: { format24h: true, showSeconds: true, showDate: false, timezone: "Europe/Madrid" },
       hidden: false,
       appearance: { variant: "strong", accent: null, showHeader: false },
     });

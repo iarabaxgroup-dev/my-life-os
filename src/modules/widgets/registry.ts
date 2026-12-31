@@ -104,10 +104,27 @@ const STANDARD_SIZES: ResponsiveWidgetSizes = {
   },
 };
 
+export function isValidTimeZone(value: string): boolean {
+  if (!value || value.length > 64 || !hasNoControlChars(value)) return false;
+  try {
+    new Intl.DateTimeFormat("es-ES", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const clockConfigSchema = z.strictObject({
   format24h: z.boolean().default(true),
   showSeconds: z.boolean().default(false),
   showDate: z.boolean().default(true),
+  timezone: z
+    .string()
+    .trim()
+    .min(1, "La zona horaria es obligatoria")
+    .max(64, "La zona horaria no puede superar 64 caracteres")
+    .refine(isValidTimeZone, "Zona horaria IANA no válida")
+    .default("Europe/Madrid"),
 });
 
 const quickNotesConfigSchema = z.strictObject({
@@ -126,7 +143,7 @@ const quickNotesConfigSchema = z.strictObject({
     .default("Escribe una nota rápida…"),
 });
 
-function isSafeLauncherHref(value: string): boolean {
+export function isSafeLauncherHref(value: string): boolean {
   if (!hasNoControlChars(value) || value.includes("\\")) return false;
   if (value.startsWith("/")) {
     return !value.startsWith("//");
@@ -176,7 +193,12 @@ const BUILTIN_WIDGETS: readonly WidgetDefinition<unknown>[] = [
     allowedSizes: ["S", "M"],
     sizes: STANDARD_SIZES,
     configSchema: clockConfigSchema,
-    defaultConfig: { format24h: true, showSeconds: false, showDate: true },
+    defaultConfig: {
+      format24h: true,
+      showSeconds: false,
+      showDate: true,
+      timezone: "Europe/Madrid",
+    },
   },
   {
     type: "quick-notes",

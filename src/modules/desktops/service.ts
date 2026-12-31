@@ -205,7 +205,7 @@ export async function getDesktop(
  * Valida que el `fileId` de un fondo de imagen pertenezca al mismo Space activo del escritorio
  * (D-022: ajeno, borrado o inexistente → 404 indistinguible) y sea una imagen válida (400).
  */
-async function assertBackgroundFileAccessible(
+export async function assertBackgroundFileAccessible(
   tx: Prisma.TransactionClient,
   spaceId: string,
   background: DesktopBackground | undefined,

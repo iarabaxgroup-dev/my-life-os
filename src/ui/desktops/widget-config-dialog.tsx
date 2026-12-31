@@ -8,6 +8,18 @@ import {
 } from "@/modules/widgets/registry";
 import type { WidgetInstanceDto } from "@/modules/widgets/service";
 import { Button, Card } from "@/ui/components";
+import { isSafeLauncherHref } from "./widget-body";
+
+const CLOCK_TIMEZONES = [
+  "Europe/Madrid",
+  "Atlantic/Canary",
+  "UTC",
+  "Europe/London",
+  "America/New_York",
+  "America/Mexico_City",
+  "America/Argentina/Buenos_Aires",
+  "Asia/Tokyo",
+] as const;
 
 export interface WidgetConfigSavePayload {
   size: WidgetSize;
@@ -46,6 +58,11 @@ export function WidgetConfigDialog({
   const [showDate, setShowDate] = useState<boolean>(
     typeof widget.config.showDate === "boolean" ? widget.config.showDate : true,
   );
+  const [timezone, setTimezone] = useState<string>(
+    typeof widget.config.timezone === "string" && widget.config.timezone.trim().length > 0
+      ? widget.config.timezone.trim()
+      : "Europe/Madrid",
+  );
 
   // Quick-notes fields
   const [notesTitle, setNotesTitle] = useState<string>(
@@ -74,11 +91,17 @@ export function WidgetConfigDialog({
   });
   const [newLabel, setNewLabel] = useState("");
   const [newHref, setNewHref] = useState("");
+  const [launcherError, setLauncherError] = useState<string | null>(null);
 
   function handleAddLauncherItem() {
     const label = newLabel.trim();
     const href = newHref.trim();
     if (!label || !href || launcherItems.length >= 12) return;
+    if (!isSafeLauncherHref(href)) {
+      setLauncherError("Solo se permiten rutas internas (/...) o enlaces http(s) válidos.");
+      return;
+    }
+    setLauncherError(null);
     setLauncherItems((prev) => [...prev, { label, href }]);
     setNewLabel("");
     setNewHref("");
@@ -88,7 +111,7 @@ export function WidgetConfigDialog({
     e.preventDefault();
     let config: Record<string, unknown> = { ...widget.config };
     if (widget.type === "clock") {
-      config = { format24h, showSeconds, showDate };
+      config = { format24h, showSeconds, showDate, timezone };
     } else if (widget.type === "quick-notes") {
       config = { title: notesTitle.trim(), placeholder: notesPlaceholder.trim() };
     } else if (widget.type === "quick-launcher") {
@@ -112,7 +135,7 @@ export function WidgetConfigDialog({
       aria-labelledby="widget-config-title"
       data-widget-config-dialog
     >
-      <Card className="w-full max-w-md p-5">
+      <Card className="bg-surface w-full max-w-md p-5">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 id="widget-config-title" className="text-base font-semibold text-fg">
             Configurar {def?.name ?? widget.type}
@@ -181,6 +204,24 @@ export function WidgetConfigDialog({
                 />
                 Mostrar fecha
               </label>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="clock-timezone-select" className="text-xs font-medium text-fg">
+                  Zona horaria
+                </label>
+                <select
+                  id="clock-timezone-select"
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  data-clock-timezone-select
+                  className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  {CLOCK_TIMEZONES.map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           )}
 
@@ -274,6 +315,15 @@ export function WidgetConfigDialog({
                     Añadir
                   </Button>
                 </div>
+                {launcherError && (
+                  <p
+                    role="alert"
+                    data-launcher-error
+                    className="text-xs text-red-600 dark:text-red-400"
+                  >
+                    {launcherError}
+                  </p>
+                )}
               </div>
             </div>
           )}

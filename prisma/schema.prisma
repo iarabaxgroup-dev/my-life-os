@@ -88,6 +88,7 @@ model User {
   notificationPreferences NotificationPreference[]
   desktops                Desktop[]
   desktopTemplates        DesktopTemplate[]
+  notes                   Note[]
 }
 
 model Session {
@@ -151,6 +152,7 @@ model Space {
   auditLogs     AuditLog[]
   notifications Notification[]
   desktops      Desktop[]
+  notes         Note[]
 
   // "Un personal por usuario": índice único parcial creado en SQL de la migración
   // (Space_one_personal_per_owner), no expresable en Prisma.
@@ -348,4 +350,22 @@ model DesktopTemplate {
   owner User? @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@index([ownerId, createdAt])
+}
+
+model Note {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  spaceId   String    @db.Uuid
+  title     String    @default("") @db.VarChar(120)
+  content   String    @default("") @db.Text
+  pinned    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, deletedAt, pinned, updatedAt])
+  @@index([spaceId, deletedAt])
 }

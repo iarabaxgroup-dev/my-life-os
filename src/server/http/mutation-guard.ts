@@ -8,6 +8,7 @@ import {
   isDesktopDetailApiPath,
   isNotificationReadApiPath,
   isSessionDetailApiPath,
+  isNoteDetailApiPath,
   isTemplateDetailApiPath,
   isWidgetDetailApiPath,
   normalizePath,
@@ -57,7 +58,8 @@ export function isGuardedApiMutation(pathname: string, method: string): boolean 
     isDesktopDetailApiPath(path) ||
     isNotificationReadApiPath(path) ||
     isWidgetDetailApiPath(path) ||
-    isTemplateDetailApiPath(path)
+    isTemplateDetailApiPath(path) ||
+    isNoteDetailApiPath(path)
   );
 }
 
