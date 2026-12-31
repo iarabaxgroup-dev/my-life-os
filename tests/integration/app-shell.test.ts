@@ -249,6 +249,8 @@ describe("el diff del shell no abre caminos nuevos (requisitos 1, 4 y 6)", () =>
       "app/api/v1/projects/route.ts",
       "app/api/v1/tags/[id]/route.ts",
       "app/api/v1/tags/route.ts",
+      "app/api/v1/tasks/[id]/route.ts",
+      "app/api/v1/tasks/route.ts",
       "app/api/v1/templates/[id]/apply/route.ts",
       "app/api/v1/templates/[id]/route.ts",
       "app/api/v1/templates/route.ts",

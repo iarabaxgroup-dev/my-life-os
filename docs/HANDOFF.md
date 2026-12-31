@@ -280,3 +280,7 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 ## F3-01 — Categorías, Etiquetas y Proyectos (2026-12-31)
 - **Rama:** `feature/f3-01-categories-tags-projects` (base `main` `354e2ff0e1a1a84079179a801d3199aff876dac2`, Fase 2 cerrada al 100 %).
 - **Alcance entregado:** migración `20261231140000_organization_core_models` (`Category`, `Tag`, `Project` con `TIMESTAMPTZ(3)`), servicio `src/modules/organization/`, API REST CRUD (`/api/v1/categories`, `/api/v1/tags`, `/api/v1/projects` y `/:id`), vista `/organizacion` enlazada desde `/mas`, y suites unit + integración bajo `mylifeos_app` + Playwright E2E con `axe-core` WCAG 2.0 + 2.1 A/AA.
+
+## F3-02 — Tareas y subtareas (`Task` + `TaskTag`) (2026-12-31)
+- **Rama:** `feature/f3-02-tasks-subtasks` (base `main` `c8cb14e1f87c6830b77067dad8b4a5b41acba21f`).
+- **Alcance entregado:** migración `20261231160000_tasks_subtasks_models`, servicio `src/modules/tasks/`, API REST `/api/v1/tasks{,/:id}`, pestaña Tareas en `/organizacion` y cobertura unit + integración bajo `mylifeos_app` + Playwright E2E con `axe-core` WCAG 2.0 + 2.1 A/AA.
