@@ -380,7 +380,7 @@ export function OrganizationPanel({
                   className="h-9 w-16 cursor-pointer rounded border border-line bg-surface p-1"
                 />
               </div>
-              <Button type="submit" disabled={busy || !projName.trim()}>
+              <Button type="submit" disabled={busy}>
                 Crear proyecto
               </Button>
             </div>
@@ -524,7 +524,7 @@ export function OrganizationPanel({
                   className="h-9 w-16 cursor-pointer rounded border border-line bg-surface p-1"
                 />
               </div>
-              <Button type="submit" disabled={busy || !catName.trim()}>
+              <Button type="submit" disabled={busy}>
                 Crear categoría
               </Button>
             </div>
@@ -596,7 +596,7 @@ export function OrganizationPanel({
                 className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
               />
             </div>
-            <Button type="submit" disabled={busy || !tagName.trim()}>
+            <Button type="submit" disabled={busy}>
               Crear etiqueta
             </Button>
           </form>

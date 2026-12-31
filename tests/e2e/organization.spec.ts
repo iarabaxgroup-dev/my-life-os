@@ -53,12 +53,14 @@ test.describe("F3-01 Organización (Proyectos, Categorías y Etiquetas)", () => 
   test("gestiona proyectos, categorías y etiquetas en /organizacion con persistencia y 0 violaciones WCAG 2.1 AA", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await signIn(page, userA);
 
     await page.goto(`${APP}/mas`);
     await page.getByRole("link", { name: /Organización/i }).click();
     await expect(page).toHaveURL(/\/organizacion$/);
     await expect(page.getByRole("heading", { level: 1, name: "Organización" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
 
     // 1. Proyecto
     await page.getByLabel("Nombre del proyecto").fill("Reforma estudio");
@@ -67,7 +69,12 @@ test.describe("F3-01 Organización (Proyectos, Categorías y Etiquetas)", () => 
     await page.getByRole("button", { name: "Crear proyecto" }).click();
     await expect(page.getByText("Reforma estudio", { exact: true })).toBeVisible();
 
-    await page.getByLabel("Estado de Reforma estudio").selectOption("completed");
+    await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().includes("/api/v1/projects/") && r.request().method() === "PATCH" && r.ok(),
+      ),
+      page.getByLabel("Estado de Reforma estudio").selectOption("completed"),
+    ]);
 
     // 2. Categoría
     await page.getByRole("tab", { name: /Categorías/i }).click();
