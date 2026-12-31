@@ -1,4 +1,5 @@
 import { listCategories, listProjects, listTags } from "@/modules/organization";
+import { listReminders } from "@/modules/reminders";
 import { listTasks } from "@/modules/tasks";
 import { requireShellSession } from "@/server/auth/shell-session";
 import { prisma } from "@/server/db";
@@ -8,11 +9,12 @@ export const metadata = { title: "Organización · MY LIFE OS" };
 
 export default async function OrganizacionPage() {
   const session = await requireShellSession();
-  const [{ projects }, { categories }, { tags }, { tasks }] = await Promise.all([
+  const [{ projects }, { categories }, { tags }, { tasks }, { reminders }] = await Promise.all([
     listProjects(prisma, { userId: session.userId }),
     listCategories(prisma, { userId: session.userId }),
     listTags(prisma, { userId: session.userId }),
     listTasks(prisma, { userId: session.userId }),
+    listReminders(prisma, { userId: session.userId }),
   ]);
 
   return (
@@ -21,6 +23,7 @@ export default async function OrganizacionPage() {
       initialCategories={categories}
       initialTags={tags}
       initialTasks={tasks}
+      initialReminders={reminders}
     />
   );
 }

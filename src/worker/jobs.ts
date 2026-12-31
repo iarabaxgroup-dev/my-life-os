@@ -1,5 +1,18 @@
 import type { PrismaClient } from "@prisma/client";
 import cron, { type ScheduledTask } from "node-cron";
+import {
+  processDueReminders,
+  REMINDER_NOTIFICATION_TYPE,
+  reminderDedupeKey,
+  type ProcessDueRemindersResult,
+} from "./reminders-job";
+
+export {
+  processDueReminders,
+  REMINDER_NOTIFICATION_TYPE,
+  reminderDedupeKey,
+  type ProcessDueRemindersResult,
+};
 
 /** Expresión cron por defecto (ARCHITECTURE §8): cada 5 minutos. */
 export const DEFAULT_WORKER_CRON = "*/5 * * * *";
@@ -17,7 +30,15 @@ export interface WorkerRule {
  * Reglas registradas en F1-14: cron base vacío. Los módulos de Fase 3+
  * añadirán aquí sus evaluadores periódicos (recordatorios, suscripciones, etc.).
  */
-export const DEFAULT_WORKER_RULES: readonly WorkerRule[] = [];
+export const remindersDueRule: WorkerRule = {
+  name: "reminders.due",
+  run: async (db, now) => {
+    const res = await processDueReminders(db, now);
+    return res.notificationsCreated;
+  },
+};
+
+export const DEFAULT_WORKER_RULES: readonly WorkerRule[] = [remindersDueRule];
 
 export interface WorkerTickResult {
   ranAt: string;

@@ -9,6 +9,7 @@ import { isNotificationReadApiPath, isPrivateApiPath } from "@/server/auth/route
 import { isGuardedApiMutation } from "@/server/http/mutation-guard";
 import {
   DEFAULT_WORKER_CRON,
+  DEFAULT_WORKER_RULES,
   runWorkerTick,
   startWorker,
   type WorkerLogger,
@@ -93,12 +94,8 @@ describe("F1-14 · validación de esquemas y políticas de ruta", () => {
 describe("F1-14 · worker con node-cron", () => {
   it("runWorkerTick ejecuta el cron vacío por defecto sin errores y aísla fallos de reglas", async () => {
     const fakeDb = {} as never;
-    const empty = await runWorkerTick(
-      fakeDb,
-      undefined,
-      new Date("2026-12-30T12:00:00Z"),
-      silentLogger,
-    );
+    expect(DEFAULT_WORKER_RULES.map((r) => r.name)).toContain("reminders.due");
+    const empty = await runWorkerTick(fakeDb, [], new Date("2026-12-30T12:00:00Z"), silentLogger);
     expect(empty.rulesExecuted).toBe(0);
     expect(empty.notificationsCreated).toBe(0);
     expect(empty.errors).toEqual([]);
@@ -132,6 +129,7 @@ describe("F1-14 · worker con node-cron", () => {
     const worker = startWorker({
       db: fakeDb,
       cronExpression: DEFAULT_WORKER_CRON,
+      rules: [],
       logger: silentLogger,
     });
     expect(worker.cronExpression).toBe(DEFAULT_WORKER_CRON);

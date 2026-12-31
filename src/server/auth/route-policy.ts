@@ -35,6 +35,7 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
   "/api/v1/tags",
   "/api/v1/projects",
   "/api/v1/tasks",
+  "/api/v1/reminders",
   "/api/v1/files",
   "/api/v1/notifications",
   "/api/v1/notifications/read-all",
@@ -53,6 +54,7 @@ const CATEGORY_DETAIL_API_RE = /^\/api\/v1\/categories\/[0-9a-f-]{1,64}$/i;
 const TAG_DETAIL_API_RE = /^\/api\/v1\/tags\/[0-9a-f-]{1,64}$/i;
 const PROJECT_DETAIL_API_RE = /^\/api\/v1\/projects\/[0-9a-f-]{1,64}$/i;
 const TASK_DETAIL_API_RE = /^\/api\/v1\/tasks\/[0-9a-f-]{1,64}$/i;
+const REMINDER_DETAIL_API_RE = /^\/api\/v1\/reminders\/[^/]+$/;
 const WIDGET_DETAIL_API_RE = /^\/api\/v1\/widgets\/[0-9a-f-]{1,64}(\/reset)?$/i;
 const FILE_DETAIL_API_RE = /^\/api\/v1\/files\/[0-9a-f-]{1,64}$/i;
 const NOTIFICATION_READ_API_RE = /^\/api\/v1\/notifications\/[0-9a-f-]{1,64}\/read$/i;
@@ -103,6 +105,11 @@ export function isTaskDetailApiPath(pathname: string): boolean {
   return TASK_DETAIL_API_RE.test(normalizePath(pathname));
 }
 
+/** Segmento exacto `/api/v1/reminders/:id` (F3-03). */
+export function isReminderDetailApiPath(pathname: string): boolean {
+  return REMINDER_DETAIL_API_RE.test(normalizePath(pathname));
+}
+
 /** Segmento exacto `/api/v1/widgets/:id` o `/api/v1/widgets/:id/reset` (sin traversal, F2-04). */
 export function isWidgetDetailApiPath(pathname: string): boolean {
   return WIDGET_DETAIL_API_RE.test(normalizePath(pathname));
@@ -133,7 +140,8 @@ export function isPrivateApiPath(pathname: string): boolean {
     isCategoryDetailApiPath(path) ||
     isTagDetailApiPath(path) ||
     isProjectDetailApiPath(path) ||
-    isTaskDetailApiPath(path)
+    isTaskDetailApiPath(path) ||
+    isReminderDetailApiPath(path)
   );
 }
 
