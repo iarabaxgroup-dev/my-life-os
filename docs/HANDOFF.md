@@ -299,3 +299,8 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 - **Qué se entrega:** modelos `Habit` + `HabitLog` (migración `20261231203000_habits_streaks_models`), motor determinista de rachas (`daily`, `weekly_count`, `specific_days`), API `/api/v1/habits{,/:id,/:id/logs}`, pestaña Hábitos en `/organizacion` y cierre de `CR92-1`.
 - **Qué revisar:** cálculo de `currentStreak`/`bestStreak`/`rate30Days`, idempotencia de `POST /api/v1/habits/:id/logs`, D-022 en `categoryId` y hábitos ajenos, doble capa CSRF D-036 y accesibilidad WCAG 2.1 AA.
 - **Siguiente paso tras F3-05:** F3-06 (Objetivos `Goal` + `GoalLink`).
+
+## F3-06 · Objetivos (`feature/f3-06-goals`)
+- **Qué se entrega:** modelos `Goal` + `GoalLink` (migración `20261231213000_goals_models`), motor determinista de progreso `MANUAL`/`AUTO` con deduplicación, API `/api/v1/goals{,/:id,/:id/links,/:id/links/:linkId}` y pestaña Objetivos en `/organizacion`.
+- **Qué revisar:** deduplicación de tareas en modo `AUTO`, D-022 en `categoryId`/tareas/proyectos/objetivos ajenos, doble capa CSRF D-036 y accesibilidad WCAG 2.1 AA.
+- **Siguiente paso tras F3-06:** F3-07 (Widgets de Organización para el escritorio — DSK-12).
