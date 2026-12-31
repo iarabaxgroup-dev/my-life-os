@@ -195,8 +195,8 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
                 data-desktop-active={isActive ? "true" : "false"}
                 className={
                   isActive
-                    ? "rounded-lg border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-on-accent transition-colors"
-                    : "rounded-lg border border-border/60 bg-surface px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-subtle transition-colors"
+                    ? "rounded-lg border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-on-accent"
+                    : "rounded-lg border border-border/60 bg-surface px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-subtle"
                 }
               >
                 {item.desktop.name}
@@ -211,7 +211,7 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
             disabled={switching}
             onClick={() => void handleOpenCatalog()}
             data-open-widget-catalog
-            className="rounded-lg border border-accent/70 bg-surface px-3 py-1.5 text-xs font-semibold text-fg hover:bg-surface-subtle transition-colors"
+            className="rounded-lg border border-accent/70 bg-surface px-3 py-1.5 text-xs font-semibold text-fg hover:bg-surface-subtle"
           >
             + Añadir widget
           </button>

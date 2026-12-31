@@ -252,8 +252,8 @@ export function WidgetCatalogDialog({
                     aria-pressed={isSelected}
                     className={
                       isSelected
-                        ? "flex flex-col gap-1 rounded-xl border border-accent bg-accent/10 p-3 text-left transition-colors"
-                        : "flex flex-col gap-1 rounded-xl border border-border/60 bg-surface p-3 text-left hover:bg-surface-subtle transition-colors"
+                        ? "flex flex-col gap-1 rounded-xl border border-accent bg-accent/10 p-3 text-left"
+                        : "flex flex-col gap-1 rounded-xl border border-border/60 bg-surface p-3 text-left hover:bg-surface-subtle"
                     }
                   >
                     <div className="flex items-center justify-between gap-2">
