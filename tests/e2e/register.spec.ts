@@ -22,16 +22,18 @@ const headers = { origin: APP, "x-requested-with": "myos" };
 // El éxito (llegar a /inicio, F1-11) sigue en 5 s. Un fallo no se reintenta.
 test.describe.configure({ retries: 0 });
 
-/** El botón existe antes de hidratar; se reintenta el click hasta que el POST cierra la sesión. */
+/** El botón existe antes de hidratar; se reintenta el click solo si sigue habilitado (sin chocar con «Cerrando…»). */
 async function cerrarSesion(page: Page) {
   await expect(async () => {
-    if (await page.getByRole("heading", { level: 1, name: "Inicio" }).isVisible()) {
-      await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    const logoutBtn = page.getByRole("button", { name: "Cerrar sesión" });
+    if ((await logoutBtn.isVisible()) && (await logoutBtn.isEnabled())) {
+      await logoutBtn.click();
     }
+    await expect(page).toHaveURL(/\/login$/, { timeout: 5_000 });
     await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible({
-      timeout: 3_000,
+      timeout: 5_000,
     });
-  }).toPass({ timeout: 15_000 });
+  }).toPass({ timeout: 20_000 });
 }
 
 // Una sola BD efímera por ejecución: el orden importa.

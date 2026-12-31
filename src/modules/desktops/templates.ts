@@ -15,6 +15,7 @@ import {
   type DesktopBackground,
 } from "./background";
 import {
+  assertBackgroundFileAccessible,
   lockUserDesktops,
   toDesktopDto,
   type DesktopAuditMeta,
@@ -497,6 +498,19 @@ export async function createDesktopTemplate(
         background: DEFAULT_DESKTOP_BACKGROUND,
         widgets: [],
       };
+      if (explicit.background.kind === "image") {
+        const space = await tx.space.findFirst({
+          where: {
+            deletedAt: null,
+            OR: [{ ownerId: ctx.userId }, { members: { some: { userId: ctx.userId } } }],
+          },
+          orderBy: { createdAt: "asc" },
+          select: { id: true },
+        });
+        if (!space) throw new NotFoundError(DESKTOP_NOT_FOUND);
+        spaceId = space.id;
+        await assertBackgroundFileAccessible(tx, space.id, explicit.background);
+      }
       const validated = validateTemplateWidgets(explicit.widgets);
       data = {
         version: 1,

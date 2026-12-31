@@ -298,7 +298,7 @@ export function WidgetCatalogDialog({
                       appearance={previewWidget.appearance}
                       forceStrong={overPhoto}
                     >
-                      <WidgetBody widget={previewWidget} />
+                      <WidgetBody widget={previewWidget} preview />
                     </WidgetFrame>
                   </div>
                 )}

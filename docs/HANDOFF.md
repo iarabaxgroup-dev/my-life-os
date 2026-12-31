@@ -270,3 +270,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-10 (2026-12-31)
 - Rama `feature/f2-10-desktop-templates` desde `main` (`5980730`): cierre de `CR85-1`/`CR85-2`/`QA85-1`/`CR85-3`, modelo `DesktopTemplate` + 5 plantillas de sistema idempotentes, APIs `/api/v1/templates{,/:id,/:id/apply}` + `templateId` en `POST /api/v1/desktops`, diálogo `DesktopTemplatesDialog` (guardar como, aplicar con copia `pre_template`, crear desde plantilla o desde cero), y tests unitarios, integración bajo `mylifeos_app` y Playwright E2E + axe AA.
+
+### F2-11 (2026-12-31)
+- Rama `feature/f2-11-base-widgets` desde `main` (`789c476`): cierre `CR86-1`, migración `Note`, API `/api/v1/notes{,/:id}`, reloj con zona horaria IANA, notas rápidas interactivas en `Note`, lanzador de accesos seguros y tests unitarios, integración bajo `mylifeos_app` y Playwright E2E + axe AA.

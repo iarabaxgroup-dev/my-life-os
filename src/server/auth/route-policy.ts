@@ -30,6 +30,7 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
   "/api/v1/desktops",
   "/api/v1/desktops/reorder",
   "/api/v1/templates",
+  "/api/v1/notes",
   "/api/v1/files",
   "/api/v1/notifications",
   "/api/v1/notifications/read-all",
@@ -43,6 +44,7 @@ const DESKTOP_DETAIL_API_RE =
 const DESKTOP_SNAPSHOT_RESTORE_API_RE =
   /^\/api\/v1\/desktops\/[0-9a-f-]{1,64}\/snapshots\/[0-9a-f-]{1,64}\/restore$/i;
 const TEMPLATE_DETAIL_API_RE = /^\/api\/v1\/templates\/[0-9a-f-]{1,64}(\/apply)?$/i;
+const NOTE_DETAIL_API_RE = /^\/api\/v1\/notes\/[0-9a-f-]{1,64}$/i;
 const WIDGET_DETAIL_API_RE = /^\/api\/v1\/widgets\/[0-9a-f-]{1,64}(\/reset)?$/i;
 const FILE_DETAIL_API_RE = /^\/api\/v1\/files\/[0-9a-f-]{1,64}$/i;
 const NOTIFICATION_READ_API_RE = /^\/api\/v1\/notifications\/[0-9a-f-]{1,64}\/read$/i;
@@ -66,6 +68,11 @@ export function isDesktopDetailApiPath(pathname: string): boolean {
 /** Segmento exacto `/api/v1/templates/:id` o `/api/v1/templates/:id/apply` (F2-10). */
 export function isTemplateDetailApiPath(pathname: string): boolean {
   return TEMPLATE_DETAIL_API_RE.test(normalizePath(pathname));
+}
+
+/** Segmento exacto `/api/v1/notes/:id` (F2-11). */
+export function isNoteDetailApiPath(pathname: string): boolean {
+  return NOTE_DETAIL_API_RE.test(normalizePath(pathname));
 }
 
 /** Segmento exacto `/api/v1/widgets/:id` o `/api/v1/widgets/:id/reset` (sin traversal, F2-04). */
@@ -93,7 +100,8 @@ export function isPrivateApiPath(pathname: string): boolean {
     isFileDetailApiPath(path) ||
     isNotificationReadApiPath(path) ||
     isWidgetDetailApiPath(path) ||
-    isTemplateDetailApiPath(path)
+    isTemplateDetailApiPath(path) ||
+    isNoteDetailApiPath(path)
   );
 }
 
