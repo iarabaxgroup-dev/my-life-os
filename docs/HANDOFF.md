@@ -273,3 +273,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-11 (2026-12-31)
 - Rama `feature/f2-11-base-widgets` desde `main` (`789c476`): cierre `CR86-1`, migración `Note`, API `/api/v1/notes{,/:id}`, reloj con zona horaria IANA, notas rápidas interactivas en `Note`, lanzador de accesos seguros y tests unitarios, integración bajo `mylifeos_app` y Playwright E2E + axe AA.
+
+### F2-12 (2026-12-31)
+- Rama `fix/f2-12-wcag21-webkit-regression` desde `main` (`6444ae4`): cierre de `QA-F212-1` (`aria-label="Borrar nota"` + `axe` WCAG 2.1 AA) y `QA-F212-2` (swipe compatible con WebKit en `desktop-navigation.spec.ts`).

@@ -104,3 +104,7 @@ F1-04 está fusionado (`8382abf`). F1-05 está en `main` (`862e7e1`, PR #49) y n
 - **Cierre `CR86-1`:** `createDesktopTemplate` valida `explicit.background` con `assertBackgroundFileAccessible` para devolver `404` (D-022) si el `fileId` es ajeno/inexistente.
 - **Modelo `Note` (`20261231100000_note_model`) y API `/api/v1/notes`:** `GET/POST /api/v1/notes` y `PATCH/DELETE /api/v1/notes/:id` con Zod `.strict()` (`400`), D-022 (`404`), CSRF D-036 (`403`), `no-store` y `AuditLog`.
 - **Widgets base interactivos:** reloj con zona horaria IANA (`Europe/Madrid` por defecto) y `12h`/`24h`/segundos/fecha configurables; notas rápidas conectadas directamente a `/api/v1/notes` fuera de modo edición (DSK-7 / DSK-12); lanzador de accesos seguros (rutas internas `/...` y `http(s)` con `rel="noopener noreferrer"`, bloqueando `javascript:`/`data:`).
+
+### F2-12 — Corrección regresión WCAG 2.1 AA y WebKit touch (`QA-F212-1`, `QA-F212-2`) (2026-12-31)
+- **`QA-F212-1` (WCAG 2.1 SC 2.5.3 *Label in Name*):** alineado `aria-label="Borrar nota"` con el texto visible `Borrar` en `QuickNotesWidgetBody` (`src/ui/desktops/widget-body.tsx`) y ampliado `axe-core` en `tests/e2e/base-widgets.spec.ts` con `wcag21a` y `wcag21aa`.
+- **`QA-F212-2` (WebKit E2E):** sustituido `new Touch(...)` por despacho compatible con WebKit y Chromium en `tests/e2e/desktop-navigation.spec.ts`.
