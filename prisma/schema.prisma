@@ -298,7 +298,25 @@ model Desktop {
   space         Space            @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   startForUsers UserPreference[] @relation("StartDesktop")
+  widgets       WidgetInstance[]
 
   @@index([userId, deletedAt, position])
   @@index([spaceId, deletedAt])
+}
+
+model WidgetInstance {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  desktopId  String   @db.Uuid
+  type       String
+  size       String   @default("M")
+  layouts    Json     @default("{}")
+  config     Json     @default("{}")
+  appearance Json     @default("{}")
+  hidden     Boolean  @default(false)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  desktop Desktop @relation(fields: [desktopId], references: [id], onDelete: Cascade)
+
+  @@index([desktopId, createdAt])
 }

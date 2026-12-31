@@ -200,8 +200,14 @@ test("con sesión: 200, h1 exacto, placeholder, private no-store y nonce por res
     expect(scripts.length).toBeGreaterThan(0);
     for (const s of scripts) expect(s).toContain(`nonce="${nonce(one.headers)}"`);
     expect(one.body).toContain(`>${r.name}</h1>`);
-    // F1-17 sustituye el placeholder de /configuracion por la pantalla de Apariencia.
-    expect(one.body).toContain(r.path === "/configuracion" ? "Apariencia" : "Próximamente");
+    // F1-17 sustituye /configuracion (Apariencia) y F2-04 sustituye /inicio (cuadrícula de escritorios).
+    const expectedContent =
+      r.path === "/configuracion"
+        ? "Apariencia"
+        : r.path === "/inicio"
+          ? "escritorio"
+          : "Próximamente";
+    expect(one.body).toContain(expectedContent);
     expect(one.body).toContain("Espacio de A");
     // F1-07 añade el formulario de códigos de recuperación (POST) en /configuracion.
     if (r.path === "/configuracion") {

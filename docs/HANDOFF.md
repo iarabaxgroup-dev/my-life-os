@@ -249,3 +249,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-03 (2026-12-30)
 - Rama `feature/f2-03-widget-registry-frame` desde `main` (`a0f7430`), aislada de #76/#77: registro tipado en `src/modules/widgets/registry.ts` (tamaños S/M/L/XL por breakpoint `lg/md/sm`, validación Zod estricta → 400, restaurar config por defecto), componente `WidgetFrame` en `src/ui/widgets/widget-frame.tsx` (ocultar, apariencia, restaurar, configurar, eliminar) y tests unitarios/de componente en verde.
+
+### F2-04 (2026-12-31)
+- Rama `feature/f2-04-desktop-grid-edit-mode` desde `main` (`e4a6dac`): modelo/migración `WidgetInstance`, endpoints `/api/v1/desktops/[id]/{widgets,layout}` y `/api/v1/widgets/[id]{,/reset}`, cuadrícula interactiva + modo edición en `/inicio` (mover, redimensionar dentro de límites, ocultar/mostrar, apariencia, configurar, restaurar, eliminar y salir) en los 3 breakpoints por ancho de contenedor, limpieza `CR76-1`/`QA76-1` en `grid-config.ts` y tests unitarios, integración y Playwright E2E bajo `mylifeos_app`.

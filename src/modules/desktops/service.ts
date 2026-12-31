@@ -2,6 +2,8 @@
 import type { Desktop, Prisma, PrismaClient } from "@prisma/client";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors";
 import { DEFAULT_MAX_DESKTOPS } from "@/server/preferences/preferences";
+import { buildStarterWidgets } from "@/modules/widgets/layout";
+import { toWidgetInstanceDto, type WidgetInstanceDto } from "@/modules/widgets/service";
 import {
   DEFAULT_DESKTOPS,
   buildDuplicateName,
@@ -142,6 +144,20 @@ export async function createDefaultDesktops(
   }
   const defaultDesktop = created.find((d) => d.isDefault) ?? created[0] ?? null;
   if (defaultDesktop) {
+    const starterWidgets = buildStarterWidgets();
+    for (const widget of starterWidgets) {
+      await tx.widgetInstance.create({
+        data: {
+          desktopId: defaultDesktop.id,
+          type: widget.type,
+          size: widget.size,
+          layouts: widget.layouts as unknown as Prisma.InputJsonValue,
+          config: widget.config as Prisma.InputJsonValue,
+          appearance: widget.appearance as unknown as Prisma.InputJsonValue,
+          hidden: widget.hidden,
+        },
+      });
+    }
     await setStartDesktopPreference(tx, params.userId, defaultDesktop.id);
   }
   return created.map(toDto);
@@ -369,6 +385,7 @@ export async function duplicateDesktop(
     await lockUserDesktops(tx, ctx.userId);
     const source = await tx.desktop.findFirst({
       where: { id, ...activeDesktopWhere(ctx.userId) },
+      include: { widgets: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
     });
     if (!source) throw new NotFoundError(DESKTOP_NOT_FOUND);
 
@@ -394,6 +411,20 @@ export async function duplicateDesktop(
         background: source.background as Prisma.InputJsonValue,
       },
     });
+
+    for (const widget of source.widgets) {
+      await tx.widgetInstance.create({
+        data: {
+          desktopId: duplicated.id,
+          type: widget.type,
+          size: widget.size,
+          layouts: widget.layouts as Prisma.InputJsonValue,
+          config: widget.config as Prisma.InputJsonValue,
+          appearance: widget.appearance as Prisma.InputJsonValue,
+          hidden: widget.hidden,
+        },
+      });
+    }
 
     await tx.auditLog.create({
       data: {
@@ -462,4 +493,55 @@ export async function reorderDesktops(
 
     return updated.map(toDto);
   });
+}
+
+export interface DesktopWithWidgetsDto {
+  desktop: DesktopDto;
+  widgets: WidgetInstanceDto[];
+}
+
+/**
+ * Carga el escritorio de inicio del usuario con sus instancias de widgets para `/inicio`.
+ * Devuelve `null` si la cuenta no tiene escritorios activos (p. ej. cuentas sembradas sin registro).
+ */
+export async function getStartDesktopWithWidgets(
+  db: PrismaClient,
+  ctx: DesktopContext,
+): Promise<DesktopWithWidgetsDto | null> {
+  const pref = await db.userPreference.findUnique({
+    where: { userId: ctx.userId },
+    select: { startDesktopId: true },
+  });
+
+  let row = pref?.startDesktopId
+    ? await db.desktop.findFirst({
+        where: { id: pref.startDesktopId, ...activeDesktopFilterForUser(ctx.userId) },
+        include: { widgets: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+      })
+    : null;
+
+  if (!row) {
+    row = await db.desktop.findFirst({
+      where: { ...activeDesktopFilterForUser(ctx.userId), isDefault: true },
+      include: { widgets: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+    });
+  }
+
+  if (!row) {
+    row = await db.desktop.findFirst({
+      where: activeDesktopFilterForUser(ctx.userId),
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+      include: { widgets: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+    });
+  }
+
+  if (!row) return null;
+  return {
+    desktop: toDto(row),
+    widgets: row.widgets.map(toWidgetInstanceDto),
+  };
+}
+
+function activeDesktopFilterForUser(userId: string): Prisma.DesktopWhereInput {
+  return activeDesktopWhere(userId);
 }
