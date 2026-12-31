@@ -254,6 +254,8 @@ export async function createDesktop(
       });
     }
 
+    await assertBackgroundFileAccessible(tx, spaceId, data.background);
+
     const markDefault = data.isDefault === true || activeCount === 0;
     if (markDefault) {
       await tx.desktop.updateMany({
@@ -270,6 +272,8 @@ export async function createDesktop(
         icon: data.icon ?? null,
         position: activeCount,
         isDefault: markDefault,
+        background: (data.background ??
+          DEFAULT_DESKTOP_BACKGROUND) as unknown as Prisma.InputJsonValue,
       },
     });
 
@@ -584,6 +588,48 @@ export async function getStartDesktopWithWidgets(
     desktop: toDto(row),
     widgets: row.widgets.map(toWidgetInstanceDto),
   };
+}
+
+export interface DesktopWorkspaceData {
+  desktops: DesktopWithWidgetsDto[];
+  initialDesktopId: string;
+}
+
+/**
+ * Carga todos los escritorios activos del usuario con sus widgets y determina cuál abrir
+ * inicialmente en `/inicio` (F2-07). Devuelve `null` si no hay escritorios activos.
+ */
+export async function listDesktopsWithWidgets(
+  db: PrismaClient,
+  ctx: DesktopContext,
+): Promise<DesktopWorkspaceData | null> {
+  const [pref, rows] = await Promise.all([
+    db.userPreference.findUnique({
+      where: { userId: ctx.userId },
+      select: { startDesktopId: true },
+    }),
+    db.desktop.findMany({
+      where: activeDesktopFilterForUser(ctx.userId),
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+      include: { widgets: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+    }),
+  ]);
+
+  if (rows.length === 0) return null;
+
+  const desktops: DesktopWithWidgetsDto[] = rows.map((row) => ({
+    desktop: toDto(row),
+    widgets: row.widgets.map(toWidgetInstanceDto),
+  }));
+
+  const preferred = pref?.startDesktopId
+    ? desktops.find((d) => d.desktop.id === pref.startDesktopId)
+    : undefined;
+  const fallbackDefault = desktops.find((d) => d.desktop.isDefault);
+  const initialDesktopId =
+    preferred?.desktop.id ?? fallbackDefault?.desktop.id ?? desktops[0]!.desktop.id;
+
+  return { desktops, initialDesktopId };
 }
 
 function activeDesktopFilterForUser(userId: string): Prisma.DesktopWhereInput {

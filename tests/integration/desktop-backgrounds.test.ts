@@ -1,7 +1,13 @@
 import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { NotFoundError, ValidationError } from "@/core/errors";
-import { createDefaultDesktops, duplicateDesktop, updateDesktop } from "@/modules/desktops";
+import {
+  createDefaultDesktops,
+  createDesktop,
+  duplicateDesktop,
+  listDesktopsWithWidgets,
+  updateDesktop,
+} from "@/modules/desktops";
 import { startTestDatabase, type TestDatabase } from "../helpers/embedded-pg";
 
 let db: TestDatabase;
@@ -187,5 +193,90 @@ describe("F2-06: fondos por escritorio, permisos D-022 y compatibilidad con myli
         },
       }),
     ).rejects.toThrow(ValidationError);
+  });
+
+  it("CR82-1: createDesktop persiste background válido, devuelve 404 con fileId ajeno y 400 con no-imagen; listDesktopsWithWidgets ordena escritorios", async () => {
+    const a = await seedUser("create-bg-a@example.test");
+    const b = await seedUser("create-bg-b@example.test");
+    // Liberar 1 hueco bajo límite free=3
+    await prisma.desktop.delete({ where: { id: a.desktops[2]!.id } });
+
+    const fileB = await prisma.fileObject.create({
+      data: {
+        spaceId: b.space.id,
+        uploaderId: b.user.id,
+        storageKey: "create-bg-b.png",
+        originalName: "other.png",
+        mimeType: "image/png",
+        sizeBytes: BigInt(64),
+        sha256: "e".repeat(64),
+        kind: "background",
+      },
+    });
+    const pdfA = await prisma.fileObject.create({
+      data: {
+        spaceId: a.space.id,
+        uploaderId: a.user.id,
+        storageKey: "create-bg-a.pdf",
+        originalName: "doc.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: BigInt(64),
+        sha256: "f".repeat(64),
+        kind: "document",
+      },
+    });
+
+    await expect(
+      createDesktop(
+        appPrisma,
+        { userId: a.user.id },
+        {
+          name: "Ajeno",
+          background: {
+            kind: "image",
+            fileId: fileB.id,
+            fit: "cover",
+            position: "center",
+            dim: 0.2,
+          },
+        },
+      ),
+    ).rejects.toThrow(NotFoundError);
+
+    await expect(
+      createDesktop(
+        appPrisma,
+        { userId: a.user.id },
+        {
+          name: "PDF",
+          background: {
+            kind: "image",
+            fileId: pdfA.id,
+            fit: "cover",
+            position: "center",
+            dim: 0.2,
+          },
+        },
+      ),
+    ).rejects.toThrow(ValidationError);
+
+    const created = await createDesktop(
+      appPrisma,
+      { userId: a.user.id },
+      {
+        name: "Estudio",
+        background: { kind: "solid", color: "#112233", dim: 0.15 },
+      },
+    );
+    expect(created.background).toEqual({ kind: "solid", color: "#112233", dim: 0.15 });
+
+    const workspace = await listDesktopsWithWidgets(appPrisma, { userId: a.user.id });
+    expect(workspace).not.toBeNull();
+    expect(workspace!.desktops).toHaveLength(3);
+    expect(workspace!.desktops[2]?.desktop.background).toEqual({
+      kind: "solid",
+      color: "#112233",
+      dim: 0.15,
+    });
   });
 });
