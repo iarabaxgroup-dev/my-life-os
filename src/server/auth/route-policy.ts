@@ -37,6 +37,7 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
   "/api/v1/tasks",
   "/api/v1/reminders",
   "/api/v1/calendar/events",
+  "/api/v1/goals",
   "/api/v1/habits",
   "/api/v1/files",
   "/api/v1/notifications",
@@ -60,6 +61,9 @@ const REMINDER_DETAIL_API_RE = /^\/api\/v1\/reminders\/[0-9a-f-]{1,64}$/i;
 const CALENDAR_EVENT_DETAIL_API_RE = /^\/api\/v1\/calendar\/events\/[0-9a-f-]{1,64}$/i;
 const HABIT_DETAIL_API_RE = /^\/api\/v1\/habits\/[0-9a-f-]{1,64}$/i;
 const HABIT_LOGS_API_RE = /^\/api\/v1\/habits\/[0-9a-f-]{1,64}\/logs$/i;
+const GOAL_DETAIL_API_RE = /^\/api\/v1\/goals\/[0-9a-f-]{1,64}$/i;
+const GOAL_LINKS_API_RE = /^\/api\/v1\/goals\/[0-9a-f-]{1,64}\/links$/i;
+const GOAL_LINK_DETAIL_API_RE = /^\/api\/v1\/goals\/[0-9a-f-]{1,64}\/links\/[0-9a-f-]{1,64}$/i;
 const WIDGET_DETAIL_API_RE = /^\/api\/v1\/widgets\/[0-9a-f-]{1,64}(\/reset)?$/i;
 const FILE_DETAIL_API_RE = /^\/api\/v1\/files\/[0-9a-f-]{1,64}$/i;
 const NOTIFICATION_READ_API_RE = /^\/api\/v1\/notifications\/[0-9a-f-]{1,64}\/read$/i;
@@ -126,6 +130,12 @@ export function isHabitDetailApiPath(pathname: string): boolean {
   return HABIT_DETAIL_API_RE.test(p) || HABIT_LOGS_API_RE.test(p);
 }
 
+/** Segmento exacto `/api/v1/goals/:id`, `/api/v1/goals/:id/links` o `/api/v1/goals/:id/links/:linkId` (F3-06). */
+export function isGoalDetailApiPath(pathname: string): boolean {
+  const p = normalizePath(pathname);
+  return GOAL_DETAIL_API_RE.test(p) || GOAL_LINKS_API_RE.test(p) || GOAL_LINK_DETAIL_API_RE.test(p);
+}
+
 /** Segmento exacto `/api/v1/widgets/:id` o `/api/v1/widgets/:id/reset` (sin traversal, F2-04). */
 export function isWidgetDetailApiPath(pathname: string): boolean {
   return WIDGET_DETAIL_API_RE.test(normalizePath(pathname));
@@ -159,7 +169,8 @@ export function isPrivateApiPath(pathname: string): boolean {
     isTaskDetailApiPath(path) ||
     isReminderDetailApiPath(path) ||
     isCalendarEventDetailApiPath(path) ||
-    isHabitDetailApiPath(path)
+    isHabitDetailApiPath(path) ||
+    isGoalDetailApiPath(path)
   );
 }
 
