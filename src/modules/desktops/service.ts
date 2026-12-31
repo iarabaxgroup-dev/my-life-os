@@ -1,3 +1,4 @@
+import { captureDesktopSnapshotTx } from "./snapshots";
 import {
   DEFAULT_DESKTOP_BACKGROUND,
   normalizeDesktopBackground,
@@ -381,6 +382,8 @@ export async function deleteDesktop(
     if (active.length <= 1) {
       throw new ConflictError("No puedes eliminar tu último escritorio");
     }
+
+    await captureDesktopSnapshotTx(tx, target.id, "pre_delete");
 
     const now = new Date();
     await tx.desktop.update({

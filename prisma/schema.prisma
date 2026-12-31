@@ -60,20 +60,20 @@ enum FileKind {
 }
 
 model User {
-  id           String       @id @default(uuid(7)) @db.Uuid
-  email        String       @unique @db.Citext
-  passwordHash String
+  id                    String                @id @default(uuid(7)) @db.Uuid
+  email                 String                @unique @db.Citext
+  passwordHash          String
   /// D-033. Default `raw` para no reescribir hashes ya creados. El registro pone `nfc`.
   passwordNormalization PasswordNormalization @default(raw)
-  displayName  String
-  avatarFileId String?      @db.Uuid
-  instanceRole InstanceRole @default(user)
+  displayName           String
+  avatarFileId          String?               @db.Uuid
+  instanceRole          InstanceRole          @default(user)
   /// D-034. Junto con `deletedAt`: si el valor cambia, el trigger de F1-05 borra las sesiones.
-  status       UserStatus   @default(active)
-  lastLoginAt  DateTime?    @db.Timestamptz(3)
-  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
-  deletedAt    DateTime?    @db.Timestamptz(3)
+  status                UserStatus            @default(active)
+  lastLoginAt           DateTime?             @db.Timestamptz(3)
+  createdAt             DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime              @updatedAt @db.Timestamptz(3)
+  deletedAt             DateTime?             @db.Timestamptz(3)
 
   avatarFile              FileObject?              @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
   sessions                Session[]
@@ -171,22 +171,22 @@ model SpaceMember {
 }
 
 model UserPreference {
-  userId               String   @id @db.Uuid
-  theme                Theme    @default(system)
+  userId               String          @id @db.Uuid
+  theme                Theme           @default(system)
   // Clave de ACCENTS (src/ui/tokens.ts). CHECK en SQL (migración accent_color_key).
-  accentColor          String   @default("indigo")
+  accentColor          String          @default("indigo")
   appearanceStyle      AppearanceStyle @default(standard)
-  locale               String   @default("es-ES")
-  timezone             String   @default("Europe/Madrid")
-  startDesktopId       String?  @db.Uuid
+  locale               String          @default("es-ES")
+  timezone             String          @default("Europe/Madrid")
+  startDesktopId       String?         @db.Uuid
   // CHECK (maxDesktops BETWEEN 1 AND 10) añadido en SQL de la migración.
-  maxDesktops          Int      @default(3)
-  reducedMotion        Boolean  @default(false)
+  maxDesktops          Int             @default(3)
+  reducedMotion        Boolean         @default(false)
   /// D-039: interruptor «Reducir transparencia» (Safari no expone prefers-reduced-transparency).
-  reducedTransparency  Boolean  @default(false)
-  notificationSettings Json     @default("{}")
-  createdAt            DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
+  reducedTransparency  Boolean         @default(false)
+  notificationSettings Json            @default("{}")
+  createdAt            DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @db.Timestamptz(3)
 
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   startDesktop Desktop? @relation("StartDesktop", fields: [startDesktopId], references: [id], onDelete: SetNull)
@@ -295,10 +295,11 @@ model Desktop {
   updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt     DateTime? @db.Timestamptz(3)
 
-  space         Space            @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  startForUsers UserPreference[] @relation("StartDesktop")
+  space         Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startForUsers UserPreference[]  @relation("StartDesktop")
   widgets       WidgetInstance[]
+  snapshots     DesktopSnapshot[]
 
   @@index([userId, deletedAt, position])
   @@index([spaceId, deletedAt])
@@ -315,6 +316,18 @@ model WidgetInstance {
   hidden     Boolean  @default(false)
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  desktop Desktop @relation(fields: [desktopId], references: [id], onDelete: Cascade)
+
+  @@index([desktopId, createdAt])
+}
+
+model DesktopSnapshot {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  desktopId String   @db.Uuid
+  data      Json
+  reason    String   @default("manual")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   desktop Desktop @relation(fields: [desktopId], references: [id], onDelete: Cascade)
 
