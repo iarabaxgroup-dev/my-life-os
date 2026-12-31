@@ -289,3 +289,8 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 - **Qué se entrega:** modelo `Reminder` + migración `20261231173000_reminders_model`, regla `reminders.due` en `src/worker/`, API `/api/v1/reminders{,/:id}` y pestaña Recordatorios en `/organizacion`.
 - **Qué revisar:** idempotencia del worker (`processDueReminders` con `dedupeKey = reminder:<id>` y respeto de `NotificationPreference`), D-022 en referencias cruzadas `entityType=task`, doble capa CSRF D-036 y accesibilidad WCAG 2.1 AA.
 - **Siguiente paso tras F3-03:** F3-04 (Calendario `CalendarEvent` con `rrule` y `exdates`).
+
+## F3-04 · Calendario (`feature/f3-04-calendar`)
+- **Qué se entrega:** modelo `CalendarEvent` + migración `20261231193000_calendar_events_model`, expansión acotada de `rrule` + `exdates`, API `/api/v1/calendar/events{,/:id}`, pestaña Calendario (Mes/Semana/Día) en `/organizacion` y cierre de `CR91-1`/`CR91-2`.
+- **Qué revisar:** acotamiento de expansión `rrule`, validación IANA de `timezone`, D-022 en `categoryId`/`taskId` y en recordatorios `entityType=event`, doble capa CSRF D-036 y accesibilidad WCAG 2.1 AA.
+- **Siguiente paso tras F3-04:** F3-05 (Hábitos y rachas `Habit` + `HabitLog`).

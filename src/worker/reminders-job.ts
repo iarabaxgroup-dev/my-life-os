@@ -9,8 +9,9 @@ export interface ProcessDueRemindersResult {
   skippedByPreference: number;
 }
 
-export function reminderDedupeKey(reminderId: string): string {
-  return `reminder:${reminderId}`;
+export function reminderDedupeKey(reminderId: string, remindAt: Date | string): string {
+  const ms = typeof remindAt === "string" ? new Date(remindAt).getTime() : remindAt.getTime();
+  return `reminder:${reminderId}:${ms}`;
 }
 
 function entityTypeLabel(entityType: string): string {
@@ -116,7 +117,7 @@ export async function processDueReminders(
         return { claimed: true, created: 0, skipped };
       }
 
-      const dedupeKey = reminderDedupeKey(reminder.id);
+      const dedupeKey = reminderDedupeKey(reminder.id, reminder.remindAt);
       const title = reminder.title.trim().slice(0, 200);
       const body = `${entityTypeLabel(reminder.entityType)}: ${title}`.slice(0, 2000);
 

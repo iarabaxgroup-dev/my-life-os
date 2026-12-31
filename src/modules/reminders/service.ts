@@ -88,6 +88,16 @@ async function assertEntityBelongsToSpace(
       throw new NotFoundError("Tarea no encontrada");
     }
   }
+
+  if (entityType === "event" && entityId) {
+    const event = await db.calendarEvent.findFirst({
+      where: { id: entityId, spaceId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!event) {
+      throw new NotFoundError("Evento no encontrado");
+    }
+  }
 }
 
 export async function listReminders(

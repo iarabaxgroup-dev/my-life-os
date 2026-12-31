@@ -157,7 +157,8 @@ model Space {
   tags          Tag[]
   projects      Project[]
   tasks         Task[]
-  reminders     Reminder[]
+  reminders      Reminder[]
+  calendarEvents CalendarEvent[]
 
   // "Un personal por usuario": índice único parcial creado en SQL de la migración
   // (Space_one_personal_per_owner), no expresable en Prisma.
@@ -385,8 +386,9 @@ model Category {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  space Space  @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  tasks Task[]
+  space          Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  tasks          Task[]
+  calendarEvents CalendarEvent[]
 
   @@unique([spaceId, module, name])
   @@index([spaceId, module])
@@ -447,7 +449,8 @@ model Task {
   parent   Task?     @relation("TaskSubtasks", fields: [parentId], references: [id], onDelete: SetNull)
   subtasks Task[]    @relation("TaskSubtasks")
   category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  tags     TaskTag[]
+  tags           TaskTag[]
+  calendarEvents CalendarEvent[]
 
   @@index([spaceId, deletedAt, status])
   @@index([spaceId, projectId])
@@ -483,4 +486,31 @@ model Reminder {
   @@index([sentAt, remindAt])
   @@index([spaceId, remindAt])
   @@index([spaceId, deletedAt, entityType, entityId])
+}
+
+model CalendarEvent {
+  id          String     @id @default(uuid()) @db.Uuid
+  spaceId     String     @db.Uuid
+  title       String     @db.VarChar(160)
+  description String     @default("") @db.VarChar(2000)
+  startAt     DateTime   @db.Timestamptz(3)
+  endAt       DateTime   @db.Timestamptz(3)
+  allDay      Boolean    @default(false)
+  rrule       String?    @db.VarChar(256)
+  exdates     DateTime[] @default([]) @db.Timestamptz(3)
+  timezone    String     @default("UTC") @db.VarChar(64)
+  categoryId  String?    @db.Uuid
+  color       String?    @db.VarChar(16)
+  taskId      String?    @db.Uuid
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+  deletedAt   DateTime?  @db.Timestamptz(3)
+
+  space    Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  task     Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([spaceId, startAt, endAt])
+  @@index([spaceId, deletedAt, startAt])
+  @@index([spaceId, taskId])
 }
