@@ -294,3 +294,8 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 - **Qué se entrega:** modelo `CalendarEvent` + migración `20261231193000_calendar_events_model`, expansión acotada de `rrule` + `exdates`, API `/api/v1/calendar/events{,/:id}`, pestaña Calendario (Mes/Semana/Día) en `/organizacion` y cierre de `CR91-1`/`CR91-2`.
 - **Qué revisar:** acotamiento de expansión `rrule`, validación IANA de `timezone`, D-022 en `categoryId`/`taskId` y en recordatorios `entityType=event`, doble capa CSRF D-036 y accesibilidad WCAG 2.1 AA.
 - **Siguiente paso tras F3-04:** F3-05 (Hábitos y rachas `Habit` + `HabitLog`).
+
+## F3-05 · Hábitos y rachas (`feature/f3-05-habits-streaks`)
+- **Qué se entrega:** modelos `Habit` + `HabitLog` (migración `20261231203000_habits_streaks_models`), motor determinista de rachas (`daily`, `weekly_count`, `specific_days`), API `/api/v1/habits{,/:id,/:id/logs}`, pestaña Hábitos en `/organizacion` y cierre de `CR92-1`.
+- **Qué revisar:** cálculo de `currentStreak`/`bestStreak`/`rate30Days`, idempotencia de `POST /api/v1/habits/:id/logs`, D-022 en `categoryId` y hábitos ajenos, doble capa CSRF D-036 y accesibilidad WCAG 2.1 AA.
+- **Siguiente paso tras F3-05:** F3-06 (Objetivos `Goal` + `GoalLink`).

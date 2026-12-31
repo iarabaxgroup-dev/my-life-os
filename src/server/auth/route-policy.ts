@@ -37,6 +37,7 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
   "/api/v1/tasks",
   "/api/v1/reminders",
   "/api/v1/calendar/events",
+  "/api/v1/habits",
   "/api/v1/files",
   "/api/v1/notifications",
   "/api/v1/notifications/read-all",
@@ -57,6 +58,8 @@ const PROJECT_DETAIL_API_RE = /^\/api\/v1\/projects\/[0-9a-f-]{1,64}$/i;
 const TASK_DETAIL_API_RE = /^\/api\/v1\/tasks\/[0-9a-f-]{1,64}$/i;
 const REMINDER_DETAIL_API_RE = /^\/api\/v1\/reminders\/[0-9a-f-]{1,64}$/i;
 const CALENDAR_EVENT_DETAIL_API_RE = /^\/api\/v1\/calendar\/events\/[0-9a-f-]{1,64}$/i;
+const HABIT_DETAIL_API_RE = /^\/api\/v1\/habits\/[0-9a-f-]{1,64}$/i;
+const HABIT_LOGS_API_RE = /^\/api\/v1\/habits\/[0-9a-f-]{1,64}\/logs$/i;
 const WIDGET_DETAIL_API_RE = /^\/api\/v1\/widgets\/[0-9a-f-]{1,64}(\/reset)?$/i;
 const FILE_DETAIL_API_RE = /^\/api\/v1\/files\/[0-9a-f-]{1,64}$/i;
 const NOTIFICATION_READ_API_RE = /^\/api\/v1\/notifications\/[0-9a-f-]{1,64}\/read$/i;
@@ -117,6 +120,12 @@ export function isCalendarEventDetailApiPath(pathname: string): boolean {
   return CALENDAR_EVENT_DETAIL_API_RE.test(normalizePath(pathname));
 }
 
+/** Segmento exacto `/api/v1/habits/:id` o `/api/v1/habits/:id/logs` (F3-05). */
+export function isHabitDetailApiPath(pathname: string): boolean {
+  const p = normalizePath(pathname);
+  return HABIT_DETAIL_API_RE.test(p) || HABIT_LOGS_API_RE.test(p);
+}
+
 /** Segmento exacto `/api/v1/widgets/:id` o `/api/v1/widgets/:id/reset` (sin traversal, F2-04). */
 export function isWidgetDetailApiPath(pathname: string): boolean {
   return WIDGET_DETAIL_API_RE.test(normalizePath(pathname));
@@ -149,7 +158,8 @@ export function isPrivateApiPath(pathname: string): boolean {
     isProjectDetailApiPath(path) ||
     isTaskDetailApiPath(path) ||
     isReminderDetailApiPath(path) ||
-    isCalendarEventDetailApiPath(path)
+    isCalendarEventDetailApiPath(path) ||
+    isHabitDetailApiPath(path)
   );
 }
 

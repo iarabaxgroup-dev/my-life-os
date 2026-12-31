@@ -131,3 +131,10 @@ F1-04 está fusionado (`8382abf`). F1-05 está en `main` (`862e7e1`, PR #49) y n
 - Motor de recurrencias `src/modules/calendar/rrule.ts`: parser/expansor determinista y acotado (`MAX_RRULE_OCCURRENCES = 200`, `MAX_RRULE_ITERATIONS = 1000`, rango máximo `400` días) para RFC 5545 (`FREQ`, `INTERVAL`, `COUNT`, `UNTIL`, `BYDAY`) con exclusión de `exdates`, sin dependencias externas adicionales.
 - API REST (`/api/v1/calendar/events`, `/api/v1/calendar/events/:id`): CRUD + consulta por rango `[from, to]` con expansión de ocurrencias, validación de `categoryId`/`taskId` en el mismo `spaceId` (D-022 `404`), validación de `entityType=event` en recordatorios, doble capa CSRF D-036, Zod `.strict()` (`400`), `Cache-Control: no-store` y `AuditLog`.
 - UI: pestaña **Calendario** en `/organizacion` (`src/ui/organization/calendar-tab.tsx`) con vistas **Mes, Semana y Día**, navegación de fechas, CRUD de eventos recurrentes y `0` violaciones WCAG 2.0 + 2.1 A/AA.
+
+## F3-05 · Hábitos y rachas (`Habit` + `HabitLog` + cierre `CR92-1`)
+- Cierre de `CR92-1` (`BAJO`): `parseRRule` en `src/modules/calendar/rrule.ts` rechaza `BYDAY` cuando `freq !== "WEEKLY"` (con test unitario).
+- Migración `20261231203000_habits_streaks_models`: tablas `Habit` y `HabitLog` con `TIMESTAMPTZ(3)`, `CHECK ("targetPerPeriod" >= 1)`, `CHECK ("value" >= 0)`, formato `YYYY-MM-DD`, `UNIQUE(habitId, date)`, FK `ON DELETE CASCADE` y privilegios heredados `mylifeos_app`.
+- Motor de rachas (`src/modules/habits/streaks.ts`): cálculo puro y determinista de `currentStreak`, `bestStreak`, `periodCompleted`/`periodTarget` y `rate30Days` para `daily`, `weekly_count` (semanas ISO) y `specific_days`.
+- API REST (`/api/v1/habits`, `/api/v1/habits/:id`, `/api/v1/habits/:id/logs`): CRUD + archivado + upsert idempotente por fecha, doble capa CSRF D-036 (`route-policy.ts` con `[0-9a-f-]{1,64}` + `mutation-guard.ts` + handler), D-022 (`404`), Zod `.strict()` (`400`), `Cache-Control: no-store` y `AuditLog`.
+- UI: pestaña **Hábitos** en `/organizacion` (`src/ui/organization/habits-tab.tsx`) con marcado diario inmediato, rachas en vivo, archivado y `0` violaciones WCAG 2.0 + 2.1 A/AA.

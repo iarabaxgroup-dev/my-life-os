@@ -159,6 +159,7 @@ model Space {
   tasks         Task[]
   reminders      Reminder[]
   calendarEvents CalendarEvent[]
+  habits         Habit[]
 
   // "Un personal por usuario": índice único parcial creado en SQL de la migración
   // (Space_one_personal_per_owner), no expresable en Prisma.
@@ -389,6 +390,7 @@ model Category {
   space          Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   tasks          Task[]
   calendarEvents CalendarEvent[]
+  habits         Habit[]
 
   @@unique([spaceId, module, name])
   @@index([spaceId, module])
@@ -513,4 +515,40 @@ model CalendarEvent {
   @@index([spaceId, startAt, endAt])
   @@index([spaceId, deletedAt, startAt])
   @@index([spaceId, taskId])
+}
+
+model Habit {
+  id              String    @id @default(uuid()) @db.Uuid
+  spaceId         String    @db.Uuid
+  name            String    @db.VarChar(120)
+  description     String    @default("") @db.VarChar(500)
+  frequency       Json
+  targetPerPeriod Int       @default(1)
+  startDate       String    @db.VarChar(10)
+  categoryId      String?   @db.Uuid
+  color           String?   @db.VarChar(16)
+  archivedAt      DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime? @db.Timestamptz(3)
+
+  space    Space      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  category Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  logs     HabitLog[]
+
+  @@index([spaceId, deletedAt, archivedAt])
+}
+
+model HabitLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  habitId   String   @db.Uuid
+  date      String   @db.VarChar(10)
+  value     Int      @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, date])
+  @@index([habitId, date])
 }
