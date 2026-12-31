@@ -40,6 +40,7 @@ const JSON_API_MUTATIONS = new Set([
   "/api/v1/desktops",
   "/api/v1/desktops/reorder",
   "/api/v1/templates",
+  "/api/v1/notes",
   "/api/v1/notifications/read-all",
   "/api/v1/notifications/preferences",
 ]);

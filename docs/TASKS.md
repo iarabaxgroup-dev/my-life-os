@@ -52,7 +52,7 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | F2-08 | Catálogo "Añadir widget" con búsqueda y vista previa | DEV | COMPLETED (PR #84, squash `42f1ddb`) | F2-03 | Añadir cualquier widget del registro a cualquier escritorio. |
 | F2-09 | Instantáneas e historial (restaurar configuración anterior) | DEV | COMPLETED (PR #85, squash `5980730`) | F2-05 | Restaurar devuelve exactamente el estado guardado; se conservan 20. |
 | F2-10 | Plantillas (guardar como, aplicar, desde cero) + plantillas de sistema | DEV | COMPLETED (PR #86, squash `789c476`) | F2-09 | Aplicar plantilla crea instantánea previa. |
-| F2-11 | Widgets base sin módulo: reloj/fecha, notas rápidas (provisional en `Note`), lanzador de accesos rápidos | DEV | PENDING | F2-08 | Validan el sistema antes de los widgets de módulos. |
+| F2-11 | Widgets base sin módulo: reloj/fecha, notas rápidas (provisional en `Note`), lanzador de accesos rápidos | DEV | IN_REVIEW | F2-08 | Validan el sistema antes de los widgets de módulos. |
 | F2-12 | Regresión completa del sistema de escritorios | QA | PENDING | F2-01..11 | Todos los criterios "Escritorios" de §20 superados con evidencias. |
 
 ## FASES 3-9 (se detallan al cerrar la fase anterior)

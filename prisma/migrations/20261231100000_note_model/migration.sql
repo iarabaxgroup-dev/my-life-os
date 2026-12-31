@@ -6,9 +6,9 @@ CREATE TABLE "Note" (
     "title" VARCHAR(120) NOT NULL DEFAULT '',
     "content" TEXT NOT NULL DEFAULT '',
     "pinned" BOOLEAN NOT NULL DEFAULT false,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
-    "deletedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMPTZ(3) NOT NULL,
+    "deletedAt" TIMESTAMPTZ(3),
 
     CONSTRAINT "Note_pkey" PRIMARY KEY ("id")
 );
