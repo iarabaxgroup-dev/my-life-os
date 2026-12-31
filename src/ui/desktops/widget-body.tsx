@@ -298,14 +298,14 @@ function QuickNotesWidgetBody({
         <label className="sr-only" htmlFor={`quick-note-${widgetId}`}>
           {config.title}
         </label>
-        <input
+        <textarea
           id={`quick-note-${widgetId}`}
-          type="text"
+          rows={1}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={config.placeholder}
           data-quick-note-input
-          className="min-w-0 flex-1 rounded-md border border-border/60 bg-surface px-2.5 py-1.5 text-xs text-fg placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent"
+          className="min-h-[2rem] min-w-0 flex-1 resize-none rounded-md border border-border/60 bg-surface px-2.5 py-1.5 text-xs text-fg placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent"
         />
         <button
           type="submit"
