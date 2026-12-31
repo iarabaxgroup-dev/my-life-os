@@ -72,12 +72,14 @@ describe("F3-03 · esquemas Zod y guardas de /api/v1/reminders", () => {
     expect(isPrivateApiPath(`/api/v1/reminders/${SAMPLE_UUID}`)).toBe(true);
     expect(isReminderDetailApiPath(`/api/v1/reminders/${SAMPLE_UUID}`)).toBe(true);
     expect(isReminderDetailApiPath(`/api/v1/reminders/${SAMPLE_UUID}/extra`)).toBe(false);
+    expect(isReminderDetailApiPath("/api/v1/reminders/not_hex_id!")).toBe(false);
 
     expect(isGuardedApiMutation("/api/v1/reminders", "POST")).toBe(true);
     expect(isGuardedApiMutation(`/api/v1/reminders/${SAMPLE_UUID}`, "PATCH")).toBe(true);
     expect(isGuardedApiMutation(`/api/v1/reminders/${SAMPLE_UUID}`, "DELETE")).toBe(true);
     expect(isGuardedApiMutation("/api/v1/reminders", "GET")).toBe(false);
 
-    expect(reminderDedupeKey(SAMPLE_UUID)).toBe(`reminder:${SAMPLE_UUID}`);
+    const ts = new Date("2027-08-01T09:00:00.000Z");
+    expect(reminderDedupeKey(SAMPLE_UUID, ts)).toBe(`reminder:${SAMPLE_UUID}:${ts.getTime()}`);
   });
 });

@@ -192,16 +192,18 @@ describe("F3-03 · integración Reminder + worker node-cron bajo mylifeos_app", 
 
     // User A tiene exactamente 1 notificación con dedupeKey = reminder:<id>
     const inboxA = await listNotifications(db, userAId);
-    const matched = inboxA.notifications.filter((n) => n.dedupeKey === reminderDedupeKey(dueA.id));
+    const matched = inboxA.notifications.filter(
+      (n) => n.dedupeKey === reminderDedupeKey(dueA.id, pastIso),
+    );
     expect(matched).toHaveLength(1);
     expect(matched[0]?.type).toBe("reminder.due");
     expect(matched[0]?.title).toBe("Aviso vencido A");
 
     // User B tiene 0 notificaciones (preferencia desactivada), pero su recordatorio quedó marcado sentAt
     const inboxB = await listNotifications(db, userBId);
-    expect(inboxB.notifications.filter((n) => n.dedupeKey === reminderDedupeKey(dueB.id))).toEqual(
-      [],
-    );
+    expect(
+      inboxB.notifications.filter((n) => n.dedupeKey === reminderDedupeKey(dueB.id, pastIso)),
+    ).toEqual([]);
 
     // Filtros pending / sent
     const sentA = await listReminders(db, { userId: userAId }, { status: "sent" });
@@ -219,5 +221,15 @@ describe("F3-03 · integración Reminder + worker node-cron bajo mylifeos_app", 
       now,
     );
     expect(rescheduled.sentAt).toBeNull();
+
+    // CR91-2: cuando llega la nueva fecha, el worker vuelve a notificar con nuevo dedupeKey
+    const laterNow = new Date("2028-05-01T12:05:00.000Z");
+    const passRescheduled = await processDueReminders(db, laterNow);
+    expect(passRescheduled.notificationsCreated).toBeGreaterThanOrEqual(1);
+    const inboxA2 = await listNotifications(db, userAId);
+    const matched2 = inboxA2.notifications.filter(
+      (n) => n.dedupeKey === reminderDedupeKey(dueA.id, "2028-05-01T12:00:00.000Z"),
+    );
+    expect(matched2).toHaveLength(1);
   });
 });
