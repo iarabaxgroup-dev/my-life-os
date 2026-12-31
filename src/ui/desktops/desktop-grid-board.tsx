@@ -93,11 +93,17 @@ function hasAnyLayoutDelta(
   return false;
 }
 
+const AUTOSAVE_DEBOUNCE_MS = 450;
+
+type AutosaveState = "idle" | "pending" | "saving" | "saved" | "conflict" | "error";
+
 export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardProps) {
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
   const [editMode, setEditMode] = useState(false);
   const [widgets, setWidgets] = useState<WidgetInstanceDto[]>(initialWidgets);
   const [layoutVersion, setLayoutVersion] = useState<number>(desktop.layoutVersion);
+  const [autosaveState, setAutosaveState] = useState<AutosaveState>("idle");
+  const [reloadingFromServer, setReloadingFromServer] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [configuringId, setConfiguringId] = useState<string | null>(null);
@@ -108,6 +114,10 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
   widgetsRef.current = widgets;
   const layoutVersionRef = useRef<number>(layoutVersion);
   layoutVersionRef.current = layoutVersion;
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingWidgetsRef = useRef<WidgetInstanceDto[] | null>(null);
+  const inFlightSaveRef = useRef<Promise<void> | null>(null);
+  const isMountedRef = useRef(true);
 
   const activeBreakpoint = resolveBreakpoint(width);
   const activeCols = colsForBreakpoint(activeBreakpoint);
@@ -140,20 +150,28 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
     [configuringId, widgets],
   );
 
-  useEffect(() => {
-    if (!editMode) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && !configuringId) {
-        setEditMode(false);
-      }
+  const cancelPendingTimer = useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
     }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [editMode, configuringId]);
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      cancelPendingTimer();
+      pendingWidgetsRef.current = null;
+    };
+  }, [cancelPendingTimer]);
 
   const persistLayouts = useCallback(
     async (nextWidgets: WidgetInstanceDto[]) => {
+      if (!isMountedRef.current) return;
+      setAutosaveState("saving");
       setErrorMessage(null);
+      setStatusMessage("Guardando cambios…");
       try {
         const res = await fetch(`/api/v1/desktops/${desktop.id}/layout`, {
           method: "PATCH",
@@ -163,28 +181,140 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
             widgets: nextWidgets.map((w) => ({ id: w.id, layouts: w.layouts })),
           }),
         });
+        if (!isMountedRef.current) return;
         const data = (await res.json().catch(() => null)) as {
           layoutVersion?: number;
           widgets?: WidgetInstanceDto[];
           error?: { message?: string };
         } | null;
+        if (res.status === 409) {
+          pendingWidgetsRef.current = null;
+          setAutosaveState("conflict");
+          setStatusMessage(null);
+          setErrorMessage(
+            "Este escritorio se modificó en otra pestaña o dispositivo. Recarga el diseño para evitar sobrescribir cambios.",
+          );
+          return;
+        }
         if (!res.ok) {
+          setAutosaveState("error");
+          setStatusMessage(null);
           setErrorMessage(data?.error?.message ?? "No se pudo guardar el diseño del escritorio");
           return;
         }
         if (typeof data?.layoutVersion === "number") {
+          layoutVersionRef.current = data.layoutVersion;
           setLayoutVersion(data.layoutVersion);
         }
-        if (Array.isArray(data?.widgets)) {
+        if (Array.isArray(data?.widgets) && pendingWidgetsRef.current === null) {
+          widgetsRef.current = data.widgets;
           setWidgets(data.widgets);
         }
-        setStatusMessage("Diseño guardado");
+        setAutosaveState("saved");
+        setStatusMessage("Cambios guardados");
       } catch {
+        if (!isMountedRef.current) return;
+        setAutosaveState("error");
+        setStatusMessage(null);
         setErrorMessage("Error de red al guardar el diseño del escritorio");
       }
     },
     [desktop.id],
   );
+
+  const flushPendingSave = useCallback(async () => {
+    cancelPendingTimer();
+    if (inFlightSaveRef.current) {
+      await inFlightSaveRef.current;
+    }
+    const snapshot = pendingWidgetsRef.current;
+    if (!snapshot) return;
+    pendingWidgetsRef.current = null;
+    const task = persistLayouts(snapshot);
+    inFlightSaveRef.current = task;
+    try {
+      await task;
+    } finally {
+      if (inFlightSaveRef.current === task) {
+        inFlightSaveRef.current = null;
+      }
+    }
+    // Si entraron cambios nuevos mientras el guardado anterior estaba en vuelo, los guardamos enseguida.
+    if (pendingWidgetsRef.current && isMountedRef.current) {
+      await flushPendingSave();
+    }
+  }, [cancelPendingTimer, persistLayouts]);
+
+  const scheduleAutosave = useCallback(
+    (nextWidgets: WidgetInstanceDto[]) => {
+      pendingWidgetsRef.current = nextWidgets;
+      cancelPendingTimer();
+      setErrorMessage(null);
+      setAutosaveState("pending");
+      setStatusMessage("Guardando cambios…");
+      debounceTimerRef.current = setTimeout(() => {
+        debounceTimerRef.current = null;
+        void flushPendingSave();
+      }, AUTOSAVE_DEBOUNCE_MS);
+    },
+    [cancelPendingTimer, flushPendingSave],
+  );
+
+  const exitEditMode = useCallback(() => {
+    void flushPendingSave();
+    setEditMode(false);
+  }, [flushPendingSave]);
+
+  useEffect(() => {
+    if (!editMode) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !configuringId) {
+        exitEditMode();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editMode, configuringId, exitEditMode]);
+
+  async function handleReloadFromServer() {
+    cancelPendingTimer();
+    pendingWidgetsRef.current = null;
+    setReloadingFromServer(true);
+    setErrorMessage(null);
+    try {
+      const res = await fetch(`/api/v1/desktops/${desktop.id}/widgets`, {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (!isMountedRef.current) return;
+      const data = (await res.json().catch(() => null)) as {
+        layoutVersion?: number;
+        widgets?: WidgetInstanceDto[];
+        error?: { message?: string };
+      } | null;
+      if (!res.ok || !Array.isArray(data?.widgets)) {
+        setAutosaveState("error");
+        setErrorMessage(data?.error?.message ?? "No se pudo recargar el diseño desde el servidor");
+        return;
+      }
+      if (typeof data.layoutVersion === "number") {
+        layoutVersionRef.current = data.layoutVersion;
+        setLayoutVersion(data.layoutVersion);
+      }
+      widgetsRef.current = data.widgets;
+      setWidgets(data.widgets);
+      setAutosaveState("idle");
+      setStatusMessage("Diseño actualizado desde el servidor");
+    } catch {
+      if (!isMountedRef.current) return;
+      setAutosaveState("error");
+      setErrorMessage("Error de red al recargar el diseño del escritorio");
+    } finally {
+      if (isMountedRef.current) {
+        setReloadingFromServer(false);
+      }
+    }
+  }
 
   function handleLayoutChange(_current: Layout, allLayouts: ResponsiveLayouts<string>) {
     if (!editMode) return;
@@ -209,7 +339,7 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
     });
     widgetsRef.current = updated;
     setWidgets(updated);
-    void persistLayouts(updated);
+    scheduleAutosave(updated);
   }
 
   async function patchWidget(
@@ -226,6 +356,7 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
       });
       const data = (await res.json().catch(() => null)) as {
         widget?: WidgetInstanceDto;
+        layoutVersion?: number;
         error?: { message?: string };
       } | null;
       if (!res.ok || !data?.widget) {
@@ -233,6 +364,10 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
         setErrorMessage(msg);
         setConfigError(msg);
         return false;
+      }
+      if (typeof data.layoutVersion === "number") {
+        layoutVersionRef.current = data.layoutVersion;
+        setLayoutVersion(data.layoutVersion);
       }
       setWidgets((prev) => prev.map((w) => (w.id === widgetId ? data.widget! : w)));
       setStatusMessage(successLabel);
@@ -335,6 +470,7 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
       data-cols={activeCols}
       data-overlaps={overlaps ? "true" : "false"}
       data-layout-version={layoutVersion}
+      data-autosave-state={autosaveState}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -358,8 +494,12 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
             type="button"
             variant={editMode ? "primary" : "secondary"}
             onClick={() => {
-              setEditMode((v) => !v);
-              setStatusMessage(null);
+              if (editMode) {
+                exitEditMode();
+              } else {
+                setEditMode(true);
+                setStatusMessage(null);
+              }
             }}
             data-toggle-edit-mode
           >
@@ -374,9 +514,35 @@ export function DesktopGridBoard({ desktop, initialWidgets }: DesktopGridBoardPr
         </p>
       )}
       {errorMessage && (
-        <p role="alert" className="text-xs text-danger" data-board-error>
-          {errorMessage}
-        </p>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger"
+          data-board-error
+          data-conflict={autosaveState === "conflict" ? "true" : "false"}
+        >
+          <span>{errorMessage}</span>
+          {autosaveState === "conflict" && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={reloadingFromServer}
+              onClick={() => void handleReloadFromServer()}
+              data-reload-layout
+            >
+              {reloadingFromServer ? "Recargando…" : "Recargar diseño"}
+            </Button>
+          )}
+          {autosaveState === "error" && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void persistLayouts(widgetsRef.current)}
+              data-retry-save
+            >
+              Reintentar guardado
+            </Button>
+          )}
+        </div>
       )}
 
       <div ref={containerRef} className="w-full min-w-0 overflow-x-hidden">

@@ -252,3 +252,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-04 (2026-12-31)
 - Rama `feature/f2-04-desktop-grid-edit-mode` desde `main` (`e4a6dac`): modelo/migración `WidgetInstance`, endpoints `/api/v1/desktops/[id]/{widgets,layout}` y `/api/v1/widgets/[id]{,/reset}`, cuadrícula interactiva + modo edición en `/inicio` (mover, redimensionar dentro de límites, ocultar/mostrar, apariencia, configurar, restaurar, eliminar y salir) en los 3 breakpoints por ancho de contenedor, limpieza `CR76-1`/`QA76-1` en `grid-config.ts` y tests unitarios, integración y Playwright E2E bajo `mylifeos_app`.
+
+### F2-05 (2026-12-31)
+- Rama `feature/f2-05-desktop-autosave-version` desde `main` (`94e9485`): autoguardado con debounce (450 ms) y *flush* al salir de edición en `DesktopGridBoard`, resolución de conflictos `409 Conflict` por `layoutVersion` con recarga desde servidor sin sobrescribir cambios de otro dispositivo, cierre de `CR80-1` y `CR80-2`, y pruebas unitarias, integración y Playwright E2E multi-contexto bajo `mylifeos_app`.

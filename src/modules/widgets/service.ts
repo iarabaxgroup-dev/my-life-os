@@ -2,7 +2,7 @@
 import type { Prisma, PrismaClient, WidgetInstance } from "@prisma/client";
 import { z } from "zod";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors";
-import { colsForBreakpoint } from "@/modules/desktops/grid-config";
+import { colsForBreakpoint, hasLayoutOverlaps } from "@/modules/desktops/grid-config";
 import {
   lockUserDesktops,
   type DesktopAuditMeta,
@@ -279,7 +279,7 @@ export async function updateWidgetInstance(
   rawWidgetId: unknown,
   input: unknown,
   meta: DesktopAuditMeta = {},
-): Promise<WidgetInstanceDto> {
+): Promise<{ widget: WidgetInstanceDto; layoutVersion: number }> {
   const widgetId = requirePathWidgetId(rawWidgetId);
   const parsed = updateWidgetBodySchema.safeParse(input);
   if (!parsed.success) {
@@ -294,7 +294,7 @@ export async function updateWidgetInstance(
         id: widgetId,
         desktop: activeDesktopFilter(ctx.userId),
       },
-      include: { desktop: { select: { id: true, spaceId: true } } },
+      include: { desktop: { select: { id: true, spaceId: true, layoutVersion: true } } },
     });
     if (!row) throw new NotFoundError(WIDGET_NOT_FOUND);
 
@@ -333,25 +333,50 @@ export async function updateWidgetInstance(
       nextAppearance = merged.data;
     }
 
+    const layoutChanged =
+      patch.layouts !== undefined || (patch.size !== undefined && patch.size !== current.size);
     let nextLayouts = current.layouts;
-    if (patch.layouts !== undefined) {
-      nextLayouts = validateWidgetLayoutsForDefinition(current.type, nextSize, patch.layouts);
-    } else if (patch.size !== undefined && patch.size !== current.size) {
-      // Al cambiar el preset de tamaño, ajustamos cada breakpoint dentro de sus nuevos límites.
-      const adjust = (bp: "lg" | "md" | "sm") => {
-        const dims = resolveWidgetDimensions(current.type, nextSize, bp);
-        const cols = colsForBreakpoint(bp);
-        const cur = rectForBreakpoint(current.layouts, bp);
-        const w = Math.min(Math.max(dims.w, dims.minW), Math.min(dims.maxW, cols));
-        const h = Math.min(Math.max(dims.h, dims.minH), dims.maxH);
-        const x = Math.min(cur.x, Math.max(0, cols - w));
-        return { x, y: cur.y, w, h };
-      };
-      nextLayouts = {
-        lg: adjust("lg"),
-        md: adjust("md"),
-        sm: adjust("sm"),
-      };
+
+    if (layoutChanged) {
+      const siblingRows = await tx.widgetInstance.findMany({
+        where: { desktopId: row.desktop.id, id: { not: row.id } },
+        select: { id: true, layouts: true },
+      });
+      const siblings = siblingRows.map((s) => ({
+        id: s.id,
+        layouts: widgetLayoutsSchema.parse(s.layouts),
+      }));
+
+      if (patch.layouts !== undefined) {
+        nextLayouts = validateWidgetLayoutsForDefinition(current.type, nextSize, patch.layouts);
+      } else {
+        // Al cambiar el preset de tamaño, ajustamos cada breakpoint dentro de sus límites y, si solapa con hermanos, recolocamos en hueco libre (CR80-1).
+        const adjust = (bp: "lg" | "md" | "sm") => {
+          const dims = resolveWidgetDimensions(current.type, nextSize, bp);
+          const cols = colsForBreakpoint(bp);
+          const cur = rectForBreakpoint(current.layouts, bp);
+          const w = Math.min(Math.max(dims.w, dims.minW), Math.min(dims.maxW, cols));
+          const h = Math.min(Math.max(dims.h, dims.minH), dims.maxH);
+          const x = Math.min(cur.x, Math.max(0, cols - w));
+          const candidate = { x, y: cur.y, w, h };
+          const siblingRects = siblings.map((sib) => rectForBreakpoint(sib.layouts, bp));
+          const items = [
+            { i: row.id, ...candidate },
+            ...siblings.map((sib) => ({ i: sib.id, ...rectForBreakpoint(sib.layouts, bp) })),
+          ];
+          if (hasLayoutOverlaps(items)) {
+            return findNextFreePosition(siblingRects, w, h, cols);
+          }
+          return candidate;
+        };
+        nextLayouts = {
+          lg: adjust("lg"),
+          md: adjust("md"),
+          sm: adjust("sm"),
+        };
+      }
+
+      assertDesktopLayoutsValid([...siblings, { id: row.id, layouts: nextLayouts }]);
     }
 
     const nextHidden = patch.hidden ?? current.hidden;
@@ -367,6 +392,16 @@ export async function updateWidgetInstance(
       },
     });
 
+    let layoutVersion = row.desktop.layoutVersion;
+    if (layoutChanged) {
+      const bumped = await tx.desktop.update({
+        where: { id: row.desktop.id },
+        data: { layoutVersion: { increment: 1 } },
+        select: { layoutVersion: true },
+      });
+      layoutVersion = bumped.layoutVersion;
+    }
+
     await tx.auditLog.create({
       data: {
         userId: ctx.userId,
@@ -375,11 +410,15 @@ export async function updateWidgetInstance(
         entityType: "WidgetInstance",
         entityId: updated.id,
         ip: meta.ip ?? null,
-        metadata: { desktopId: row.desktop.id, fields: Object.keys(patch).sort() },
+        metadata: {
+          desktopId: row.desktop.id,
+          fields: Object.keys(patch).sort(),
+          ...(layoutChanged ? { layoutVersion } : {}),
+        },
       },
     });
 
-    return toWidgetInstanceDto(updated);
+    return { widget: toWidgetInstanceDto(updated), layoutVersion };
   });
 }
 

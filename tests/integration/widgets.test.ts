@@ -93,15 +93,25 @@ describe("F2-04: WidgetInstance CRUD, layout y compatibilidad con mylifeos_app",
     });
     expect(created.layoutVersion).toBe(2);
 
-    // Actualizar visibilidad, apariencia y configuración
-    const updated = await updateWidgetInstance(appPrisma, { userId: user.id }, created.widget.id, {
-      hidden: true,
-      appearance: { variant: "strong", showHeader: false },
-      config: { title: "Notas urgentes", placeholder: "Prioridad" },
+    // Actualizar visibilidad, apariencia y configuración (no cambia layoutVersion)
+    const updatedRes = await updateWidgetInstance(
+      appPrisma,
+      { userId: user.id },
+      created.widget.id,
+      {
+        hidden: true,
+        appearance: { variant: "strong", showHeader: false },
+        config: { title: "Notas urgentes", placeholder: "Prioridad" },
+      },
+    );
+    expect(updatedRes.layoutVersion).toBe(2);
+    expect(updatedRes.widget.hidden).toBe(true);
+    expect(updatedRes.widget.appearance).toEqual({
+      variant: "strong",
+      accent: null,
+      showHeader: false,
     });
-    expect(updated.hidden).toBe(true);
-    expect(updated.appearance).toEqual({ variant: "strong", accent: null, showHeader: false });
-    expect(updated.config).toEqual({ title: "Notas urgentes", placeholder: "Prioridad" });
+    expect(updatedRes.widget.config).toEqual({ title: "Notas urgentes", placeholder: "Prioridad" });
 
     // Restaurar configuración y apariencia por defecto
     const reset = await resetWidgetInstance(appPrisma, { userId: user.id }, created.widget.id);
@@ -170,6 +180,33 @@ describe("F2-04: WidgetInstance CRUD, layout y compatibilidad con mylifeos_app",
     await expect(
       updateWidgetInstance(appPrisma, { userId: a.user.id }, "no-es-uuid", { hidden: true }),
     ).rejects.toThrow(NotFoundError);
+
+    // CR80-1: cambiar tamaño a L/XL con hermanos recoloca sin solapes e incrementa layoutVersion;
+    // enviar layouts que solapan con un hermano responde 400 sin modificar BD ni versión.
+    const aSecond = aList.widgets[1]!;
+    const beforeVersion = aList.layoutVersion;
+    await expect(
+      updateWidgetInstance(appPrisma, { userId: a.user.id }, aWidget.id, {
+        layouts: {
+          lg: { x: aSecond.layouts.lg.x, y: aSecond.layouts.lg.y, w: 3, h: 2 },
+          md: aWidget.layouts.md,
+          sm: aWidget.layouts.sm,
+        },
+      }),
+    ).rejects.toThrow(ValidationError);
+
+    const resized = await updateWidgetInstance(appPrisma, { userId: a.user.id }, aSecond.id, {
+      size: "L",
+    });
+    expect(resized.layoutVersion).toBe(beforeVersion + 1);
+    expect(resized.widget.size).toBe("L");
+    // Un PATCH /layout posterior con la versión previa ahora dispara 409
+    await expect(
+      updateDesktopLayout(appPrisma, { userId: a.user.id }, aDesktop.id, {
+        layoutVersion: beforeVersion,
+        widgets: [{ id: resized.widget.id, layouts: resized.widget.layouts }],
+      }),
+    ).rejects.toThrow(ConflictError);
 
     // Tipo desconocido o config inválida → 400
     await expect(
