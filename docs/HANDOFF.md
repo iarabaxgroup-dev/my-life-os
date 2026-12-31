@@ -261,3 +261,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-07 (2026-12-31)
 - Rama `feature/f2-07-desktop-navigation` desde `main` (`91d0db4`): cierre `CR82-1`/`CR82-2`/`QA82-1`/`QA82-2`, navegación entre escritorios en `/inicio` (`DesktopWorkspace`: barra, indicador activo, swipe móvil, atajos `Alt+1..9`/`Alt+←/→` con protección de inputs y *flush* de autoguardado al cambiar), y tests unitarios, integración y Playwright E2E en escritorio y móvil bajo `mylifeos_app`.
+
+### F2-08 (2026-12-31)
+- Rama `feature/f2-08-widget-catalog` desde `main` (`209994b`): catálogo accesible «Añadir widget» (`WidgetCatalogDialog`) con búsqueda sin tildes, categorías, vista previa real (D-039), selector de tamaño permitido y alta en el escritorio activo o en cualquier otro escritorio del espacio vía `POST /api/v1/desktops/:id/widgets` (D-022/D-036/Zod estricto), con unit, integración bajo `mylifeos_app` y Playwright E2E + axe AA.
