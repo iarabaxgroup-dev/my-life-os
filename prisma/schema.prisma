@@ -157,6 +157,7 @@ model Space {
   tags          Tag[]
   projects      Project[]
   tasks         Task[]
+  reminders     Reminder[]
 
   // "Un personal por usuario": índice único parcial creado en SQL de la migración
   // (Space_one_personal_per_owner), no expresable en Prisma.
@@ -463,4 +464,23 @@ model TaskTag {
 
   @@id([taskId, tagId])
   @@index([tagId])
+}
+
+model Reminder {
+  id         String    @id @default(uuid()) @db.Uuid
+  spaceId    String    @db.Uuid
+  entityType String    @default("custom") @db.VarChar(24)
+  entityId   String?   @db.Uuid
+  title      String    @db.VarChar(160)
+  remindAt   DateTime  @db.Timestamptz(3)
+  sentAt     DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt  DateTime? @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([sentAt, remindAt])
+  @@index([spaceId, remindAt])
+  @@index([spaceId, deletedAt, entityType, entityId])
 }

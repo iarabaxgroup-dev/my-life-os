@@ -284,3 +284,8 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 ## F3-02 — Tareas y subtareas (`Task` + `TaskTag`) (2026-12-31)
 - **Rama:** `feature/f3-02-tasks-subtasks` (base `main` `c8cb14e1f87c6830b77067dad8b4a5b41acba21f`).
 - **Alcance entregado:** migración `20261231160000_tasks_subtasks_models`, servicio `src/modules/tasks/`, API REST `/api/v1/tasks{,/:id}`, pestaña Tareas en `/organizacion` y cobertura unit + integración bajo `mylifeos_app` + Playwright E2E con `axe-core` WCAG 2.0 + 2.1 A/AA.
+
+## F3-03 · Recordatorios (`feature/f3-03-reminders`)
+- **Qué se entrega:** modelo `Reminder` + migración `20261231173000_reminders_model`, regla `reminders.due` en `src/worker/`, API `/api/v1/reminders{,/:id}` y pestaña Recordatorios en `/organizacion`.
+- **Qué revisar:** idempotencia del worker (`processDueReminders` con `dedupeKey = reminder:<id>` y respeto de `NotificationPreference`), D-022 en referencias cruzadas `entityType=task`, doble capa CSRF D-036 y accesibilidad WCAG 2.1 AA.
+- **Siguiente paso tras F3-03:** F3-04 (Calendario `CalendarEvent` con `rrule` y `exdates`).
