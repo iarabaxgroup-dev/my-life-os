@@ -8,7 +8,10 @@ import {
   isDesktopDetailApiPath,
   isNotificationReadApiPath,
   isSessionDetailApiPath,
+  isCategoryDetailApiPath,
   isNoteDetailApiPath,
+  isProjectDetailApiPath,
+  isTagDetailApiPath,
   isTemplateDetailApiPath,
   isWidgetDetailApiPath,
   normalizePath,
@@ -41,6 +44,9 @@ const JSON_API_MUTATIONS = new Set([
   "/api/v1/desktops/reorder",
   "/api/v1/templates",
   "/api/v1/notes",
+  "/api/v1/categories",
+  "/api/v1/tags",
+  "/api/v1/projects",
   "/api/v1/notifications/read-all",
   "/api/v1/notifications/preferences",
 ]);
@@ -60,7 +66,10 @@ export function isGuardedApiMutation(pathname: string, method: string): boolean 
     isNotificationReadApiPath(path) ||
     isWidgetDetailApiPath(path) ||
     isTemplateDetailApiPath(path) ||
-    isNoteDetailApiPath(path)
+    isNoteDetailApiPath(path) ||
+    isCategoryDetailApiPath(path) ||
+    isTagDetailApiPath(path) ||
+    isProjectDetailApiPath(path)
   );
 }
 

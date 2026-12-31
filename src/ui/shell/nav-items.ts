@@ -19,6 +19,7 @@ export const PRIMARY_NAV: readonly ShellLink[] = [
 export const MORE_LINKS: readonly ShellLink[] = [
   { href: "/favoritos", label: "Favoritos" },
   { href: "/configuracion", label: "Configuración" },
+  { href: "/organizacion", label: "Organización" },
 ];
 
 /** Solo la coincidencia exacta lleva `aria-current="page"`. */

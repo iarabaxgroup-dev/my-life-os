@@ -20,6 +20,7 @@ const ROUTES = [
   "/mas",
   "/favoritos",
   "/configuracion",
+  "/organizacion",
 ];
 
 beforeEach(() => {
@@ -158,7 +159,11 @@ describe("navegación del shell (D-037)", () => {
       "Más",
     ]);
     expect(PRIMARY_NAV.map((i) => i.href)).toEqual(ROUTES.slice(0, 5));
-    expect(MORE_LINKS.map((i) => i.href)).toEqual(["/favoritos", "/configuracion"]);
+    expect(MORE_LINKS.map((i) => i.href)).toEqual([
+      "/favoritos",
+      "/configuracion",
+      "/organizacion",
+    ]);
   });
 
   it("aria-current solo con coincidencia exacta", () => {

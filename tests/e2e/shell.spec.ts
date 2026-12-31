@@ -399,6 +399,7 @@ for (const size of BOTTOM_SIZES) {
     await expect(page.getByRole("main").getByRole("link")).toHaveText([
       "Favoritos",
       "Configuración",
+      "Organización",
     ]);
   });
 }

@@ -31,6 +31,9 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
   "/api/v1/desktops/reorder",
   "/api/v1/templates",
   "/api/v1/notes",
+  "/api/v1/categories",
+  "/api/v1/tags",
+  "/api/v1/projects",
   "/api/v1/files",
   "/api/v1/notifications",
   "/api/v1/notifications/read-all",
@@ -45,6 +48,9 @@ const DESKTOP_SNAPSHOT_RESTORE_API_RE =
   /^\/api\/v1\/desktops\/[0-9a-f-]{1,64}\/snapshots\/[0-9a-f-]{1,64}\/restore$/i;
 const TEMPLATE_DETAIL_API_RE = /^\/api\/v1\/templates\/[0-9a-f-]{1,64}(\/apply)?$/i;
 const NOTE_DETAIL_API_RE = /^\/api\/v1\/notes\/[0-9a-f-]{1,64}$/i;
+const CATEGORY_DETAIL_API_RE = /^\/api\/v1\/categories\/[0-9a-f-]{1,64}$/i;
+const TAG_DETAIL_API_RE = /^\/api\/v1\/tags\/[0-9a-f-]{1,64}$/i;
+const PROJECT_DETAIL_API_RE = /^\/api\/v1\/projects\/[0-9a-f-]{1,64}$/i;
 const WIDGET_DETAIL_API_RE = /^\/api\/v1\/widgets\/[0-9a-f-]{1,64}(\/reset)?$/i;
 const FILE_DETAIL_API_RE = /^\/api\/v1\/files\/[0-9a-f-]{1,64}$/i;
 const NOTIFICATION_READ_API_RE = /^\/api\/v1\/notifications\/[0-9a-f-]{1,64}\/read$/i;
@@ -75,6 +81,21 @@ export function isNoteDetailApiPath(pathname: string): boolean {
   return NOTE_DETAIL_API_RE.test(normalizePath(pathname));
 }
 
+/** Segmento exacto `/api/v1/categories/:id` (F3-01). */
+export function isCategoryDetailApiPath(pathname: string): boolean {
+  return CATEGORY_DETAIL_API_RE.test(normalizePath(pathname));
+}
+
+/** Segmento exacto `/api/v1/tags/:id` (F3-01). */
+export function isTagDetailApiPath(pathname: string): boolean {
+  return TAG_DETAIL_API_RE.test(normalizePath(pathname));
+}
+
+/** Segmento exacto `/api/v1/projects/:id` (F3-01). */
+export function isProjectDetailApiPath(pathname: string): boolean {
+  return PROJECT_DETAIL_API_RE.test(normalizePath(pathname));
+}
+
 /** Segmento exacto `/api/v1/widgets/:id` o `/api/v1/widgets/:id/reset` (sin traversal, F2-04). */
 export function isWidgetDetailApiPath(pathname: string): boolean {
   return WIDGET_DETAIL_API_RE.test(normalizePath(pathname));
@@ -101,7 +122,10 @@ export function isPrivateApiPath(pathname: string): boolean {
     isNotificationReadApiPath(path) ||
     isWidgetDetailApiPath(path) ||
     isTemplateDetailApiPath(path) ||
-    isNoteDetailApiPath(path)
+    isNoteDetailApiPath(path) ||
+    isCategoryDetailApiPath(path) ||
+    isTagDetailApiPath(path) ||
+    isProjectDetailApiPath(path)
   );
 }
 
@@ -118,6 +142,7 @@ export const SHELL_PAGES: ReadonlySet<string> = new Set([
   "/mas",
   "/favoritos",
   "/configuracion",
+  "/organizacion",
 ]);
 
 /** Las páginas del shell son personales: ninguna caché compartida las guarda (requisito 3 de CR). */

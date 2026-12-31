@@ -108,3 +108,8 @@ F1-04 está fusionado (`8382abf`). F1-05 está en `main` (`862e7e1`, PR #49) y n
 ### F2-12 — Corrección regresión WCAG 2.1 AA y WebKit touch (`QA-F212-1`, `QA-F212-2`) (2026-12-31)
 - **`QA-F212-1` (WCAG 2.1 SC 2.5.3 *Label in Name*):** alineado `aria-label="Borrar nota"` con el texto visible `Borrar` en `QuickNotesWidgetBody` (`src/ui/desktops/widget-body.tsx`) y ampliado `axe-core` en `tests/e2e/base-widgets.spec.ts` con `wcag21a` y `wcag21aa`.
 - **`QA-F212-2` (WebKit E2E):** sustituido `new Touch(...)` por despacho compatible con WebKit y Chromium en `tests/e2e/desktop-navigation.spec.ts`.
+
+## F3-01 — Categorías, Etiquetas y Proyectos (2026-12-31)
+- **Modelos y migración (`20261231140000_organization_core_models`):** `Category` (`spaceId`, `module`, `name`, `color`, `icon`, `UNIQUE(spaceId, module, name)`), `Tag` (`spaceId`, `name`, `UNIQUE(spaceId, name)`) y `Project` (`spaceId`, `name`, `description`, `status`, `color`, `dueDate?`, `deletedAt?`), todos con `TIMESTAMPTZ(3)` y privilegios heredados por `mylifeos_app`.
+- **Módulo y API (`src/modules/organization/`):** `/api/v1/categories{,/:id}`, `/api/v1/tags{,/:id}` y `/api/v1/projects{,/:id}` con Zod `.strict()` (`400`), conflictos de unicidad (`409`), aislamiento D-022 (`404`), doble capa CSRF D-036 (`403` en `mutation-guard.ts` + `assertApiMutation`), `Cache-Control: no-store` y `AuditLog` append-only.
+- **UI (`/organizacion`):** registrada en `SHELL_PAGES` y enlazada desde `/mas` sin alterar la barra inferior fija de D-037. Pestañas accesibles para gestionar proyectos, categorías y etiquetas con `0` violaciones `axe-core` (WCAG 2.0 + 2.1 A/AA).
