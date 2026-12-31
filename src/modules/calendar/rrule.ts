@@ -152,6 +152,7 @@ export function parseRRule(raw: string): ParsedRRule | null {
   }
 
   if (!freq) return null;
+  if (byDay.length > 0 && freq !== "WEEKLY") return null;
   return { freq, interval, count, until, byDay };
 }
 

@@ -94,6 +94,8 @@ describe("F3-04 · esquemas Zod, rrule, exdates y guardas de /api/v1/calendar/ev
   it("expande rrule (DAILY, WEEKLY BYDAY, MONTHLY) de forma acotada y excluye exdates", () => {
     expect(parseRRule("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH;COUNT=6")).not.toBeNull();
     expect(parseRRule("FREQ=DAILY;UNKNOWN=1")).toBeNull();
+    expect(parseRRule("FREQ=DAILY;BYDAY=MO")).toBeNull();
+    expect(parseRRule("FREQ=MONTHLY;BYDAY=MO")).toBeNull();
 
     // Evento diario con 1 exdate
     const daily = sampleEvent({

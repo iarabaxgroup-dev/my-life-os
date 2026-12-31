@@ -61,8 +61,8 @@ Regla: una tarea pasa a COMPLETED solo con PR fusionado, CI verde, comentario AP
 | F3-01 | Categorías, Etiquetas (`Tag`) y Proyectos (`Project`) — modelos, API y UI base | DEV | COMPLETED (PR #89, squash `c8cb14e`) | F2-12 | CRUD completo filtrado por `spaceId`, Zod `.strict()` (`400`), D-022 (`404`), D-036 (`403`), `Cache-Control: no-store`, `AuditLog` y vista `/organizacion` con WCAG 2.0 + 2.1 A/AA. |
 | F3-02 | Tareas y subtareas (`Task` + `TaskTag`, estados, prioridades 1–4, fechas, filtros y UI) | DEV | COMPLETED (PR #90, squash `cce7a7a`) | F3-01 | CRUD de tareas/subtareas enlazadas a proyecto, categoría y etiquetas. |
 | F3-03 | Recordatorios (`Reminder`) conectados al worker `node-cron` y centro de notificaciones | DEV | COMPLETED (PR #91, squash `64683aa`) | F3-02 | Disparo fiable desde `src/worker/` y avisos en el centro de notificaciones. |
-| F3-04 | Calendario (`CalendarEvent` con `rrule`, `exdates`, zona horaria y enlace con tareas) | DEV | IN_REVIEW | F3-02 | Recurrencias RFC 5545, excepciones y vista de calendario accesible. |
-| F3-05 | Hábitos y rachas (`Habit`, `HabitLog` y cálculo de rachas) | DEV | PENDING | F3-01 | Registro diario y cálculo determinista de racha actual y mejor racha. |
+| F3-04 | Calendario (`CalendarEvent` con `rrule`, `exdates`, zona horaria y enlace con tareas) | DEV | COMPLETED (PR #92, squash `26843ef`) | F3-02 | Recurrencias RFC 5545, excepciones y vista de calendario accesible. |
+| F3-05 | Hábitos y rachas (`Habit`, `HabitLog` y cálculo de rachas) | DEV | IN_REVIEW | F3-01 | Registro diario y cálculo determinista de racha actual y mejor racha. |
 | F3-06 | Objetivos (`Goal`, `GoalLink`, progreso manual y automático por tareas/proyectos) | DEV | PENDING | F3-02 | Progreso manual o calculado automáticamente al completar tareas/proyectos. |
 | F3-07 | Widgets de Organización para el escritorio (tareas, agenda, hábitos y objetivos — DSK-12) | DEV | PENDING | F3-02..06 | Registrados en el catálogo de widgets y funcionales en cualquier escritorio. |
 | F3-08 | Regresión completa de Fase 3 | QA | PENDING | F3-01..07 | Todos los criterios de Organización superados con evidencias. |

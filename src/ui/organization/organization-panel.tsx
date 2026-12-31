@@ -5,7 +5,9 @@ import { Button } from "@/ui/components/button";
 import type { TaskDto } from "@/modules/tasks/schema-types";
 import type { ReminderDto } from "@/modules/reminders/schema-types";
 import type { CalendarEventDto } from "@/modules/calendar/schema-types";
+import type { HabitDto } from "@/modules/habits/schema-types";
 import { CalendarTab } from "./calendar-tab";
+import { HabitsTab } from "./habits-tab";
 import { RemindersTab } from "./reminders-tab";
 import { TasksTab } from "./tasks-tab";
 import {
@@ -50,7 +52,7 @@ function statusLabel(st: ProjectStatus): string {
   }
 }
 
-type ActiveTab = "projects" | "tasks" | "reminders" | "calendar" | "categories" | "tags";
+type ActiveTab = "projects" | "tasks" | "reminders" | "calendar" | "habits" | "categories" | "tags";
 
 export interface OrganizationPanelProps {
   initialProjects: ProjectDto[];
@@ -59,6 +61,7 @@ export interface OrganizationPanelProps {
   initialTasks: TaskDto[];
   initialReminders: ReminderDto[];
   initialEvents: CalendarEventDto[];
+  initialHabits: HabitDto[];
 }
 
 export function OrganizationPanel({
@@ -68,6 +71,7 @@ export function OrganizationPanel({
   initialTasks,
   initialReminders,
   initialEvents,
+  initialHabits,
 }: OrganizationPanelProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("projects");
   const [projects, setProjects] = useState<ProjectDto[]>(initialProjects);
@@ -76,6 +80,7 @@ export function OrganizationPanel({
   const [tasks, setTasks] = useState<TaskDto[]>(initialTasks);
   const [reminders, setReminders] = useState<ReminderDto[]>(initialReminders);
   const [events, setEvents] = useState<CalendarEventDto[]>(initialEvents);
+  const [habits, setHabits] = useState<HabitDto[]>(initialHabits);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -292,6 +297,7 @@ export function OrganizationPanel({
             { id: "tasks", label: `Tareas (${tasks.length})` },
             { id: "reminders", label: `Recordatorios (${reminders.length})` },
             { id: "calendar", label: `Calendario (${events.length})` },
+            { id: "habits", label: `Hábitos (${habits.filter((h) => !h.archivedAt).length})` },
             { id: "categories", label: `Categorías (${categories.length})` },
             { id: "tags", label: `Etiquetas (${tags.length})` },
           ] as const
@@ -502,6 +508,17 @@ export function OrganizationPanel({
           setBusy={setBusy}
           setError={setError}
           onEventsChange={setEvents}
+        />
+      ) : null}
+
+      {activeTab === "habits" ? (
+        <HabitsTab
+          habits={habits}
+          categories={categories}
+          busy={busy}
+          setBusy={setBusy}
+          setError={setError}
+          onHabitsChange={setHabits}
         />
       ) : null}
 
