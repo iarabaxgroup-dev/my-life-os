@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ValidationError } from "@/core/errors";
 import { isCleanDisplayText } from "@/core/validation/text";
 import { MAX_DESKTOPS } from "@/server/preferences/preferences";
+import { desktopBackgroundSchema } from "./background";
 
 export const DESKTOP_NAME_MAX = 60;
 export const DESKTOP_ICON_MAX = 32;
@@ -32,6 +33,7 @@ export const createDesktopSchema = z.strictObject({
   name: desktopNameSchema,
   icon: desktopIconSchema.nullable().optional(),
   isDefault: z.boolean().optional(),
+  background: desktopBackgroundSchema.optional(),
 });
 
 export type CreateDesktopInput = z.infer<typeof createDesktopSchema>;
@@ -41,6 +43,7 @@ export const updateDesktopSchema = z
     name: desktopNameSchema.optional(),
     icon: desktopIconSchema.nullable().optional(),
     isDefault: z.boolean().optional(),
+    background: desktopBackgroundSchema.optional(),
   })
   .refine((v) => Object.keys(v).length > 0, {
     message: "No hay ningún campo que actualizar",

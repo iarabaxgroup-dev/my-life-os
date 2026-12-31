@@ -76,3 +76,8 @@ F1-04 está fusionado (`8382abf`). F1-05 está en `main` (`862e7e1`, PR #49) y n
 - **Concurrencia (`409 Conflict`):** ante una edición previa desde otra pestaña/dispositivo, se muestra aviso + botón «Recargar diseño» (`GET /api/v1/desktops/[id]/widgets`) sin pisar los cambios ajenos.
 - **Cierre `CR80-1` (MEDIO):** `updateWidgetInstance` valida no-solape contra widgets hermanos al cambiar `size`/`layouts` (recolocando en hueco libre al cambiar `size` o rechazando `layouts` solapados con `400`), incrementa `desktop.layoutVersion` en la misma transacción y lo devuelve en `PATCH /api/v1/widgets/[id]` para mantener sincronizado el cliente.
 - **Cierre `CR80-2` (BAJO):** validación cliente `isSafeLauncherHref` en `src/ui/desktops/widget-body.tsx` (solo ruta interna `/…` sin `//` ni `/\` o `http:`/`https:`).
+
+### F2-06 — Fondos por escritorio y tinte Strong obligatorio sobre foto (2026-12-31)
+- **Esquema y helpers (`src/modules/desktops/background.ts`):** unión discriminada Zod `.strict()` para `none`, `preset` (6 presets curados), `solid`, `gradient` y `image` (`fileId` UUID, `fit`, `position`, `dim` 0–0.75). Las imágenes siempre se sirven por `/api/v1/files/:id`.
+- **Aislamiento D-022 y validación:** `updateDesktop` y `createDesktop` comprueban `FileObject` activo en el mismo `spaceId` (`404` indistinguible si es ajeno/borrado/inexistente) y `mimeType.startsWith("image/")` (`400` si no es imagen), con `AuditLog` y compatibilidad `mylifeos_app`.
+- **Contraste D-039:** cuando un escritorio tiene foto de fondo, `DesktopGridBoard` pasa `forceStrong` a `WidgetFrame` (y aplica `.glass-strong` a la cabecera) para mantener WCAG AA ≥ 4,5:1, verificado en `tests/unit/desktop-background.test.ts` con `src/ui/contrast.ts` y en E2E con `@axe-core/playwright`.

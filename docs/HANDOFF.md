@@ -255,3 +255,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-05 (2026-12-31)
 - Rama `feature/f2-05-desktop-autosave-version` desde `main` (`94e9485`): autoguardado con debounce (450 ms) y *flush* al salir de edición en `DesktopGridBoard`, resolución de conflictos `409 Conflict` por `layoutVersion` con recarga desde servidor sin sobrescribir cambios de otro dispositivo, cierre de `CR80-1` y `CR80-2`, y pruebas unitarias, integración y Playwright E2E multi-contexto bajo `mylifeos_app`.
+
+### F2-06 (2026-12-31)
+- Rama `feature/f2-06-desktop-backgrounds` desde `main` (`9fc72e2`): fondos por escritorio (`none`/`preset`/`solid`/`gradient`/`image` vía `/api/v1/files`), validación D-022 (`404` para `fileId` ajeno/inexistente y `400` para no-imagen), tinte Strong automático sobre foto (D-039) con test de contraste WCAG AA (`src/ui/contrast.ts`), selector `DesktopBackgroundDialog` en `/inicio`, y tests unitarios, integración y E2E bajo `mylifeos_app`.

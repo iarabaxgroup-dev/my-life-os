@@ -18,6 +18,8 @@ export interface WidgetFrameProps {
   editMode?: boolean;
   hidden?: boolean;
   appearance?: Partial<WidgetAppearance>;
+  /** D-039: fuerza tinte Strong cuando el widget se pinta sobre un fondo de foto. */
+  forceStrong?: boolean;
   onToggleHidden?: () => void;
   onAppearanceChange?: (next: WidgetAppearance) => void;
   onConfigure?: () => void;
@@ -32,7 +34,7 @@ function variantClasses(variant: WidgetAppearanceVariant): string {
     case "subtle":
       return "bg-surface/45 border-border/40";
     case "strong":
-      return "bg-surface/90 border-border/80 shadow-md";
+      return "glass-strong border-border/80 shadow-md";
     case "solid":
       return "bg-surface border-border backdrop-blur-none";
     case "default":
@@ -59,6 +61,7 @@ export function WidgetFrame({
   editMode = false,
   hidden = false,
   appearance,
+  forceStrong = false,
   onToggleHidden,
   onAppearanceChange,
   onConfigure,
@@ -77,6 +80,9 @@ export function WidgetFrame({
     showHeader: appearance?.showHeader ?? DEFAULT_WIDGET_APPEARANCE.showHeader,
   };
 
+  const effectiveVariant: WidgetAppearanceVariant =
+    forceStrong && resolvedAppearance.variant !== "solid" ? "strong" : resolvedAppearance.variant;
+
   const showHeaderBar = editMode || resolvedAppearance.showHeader;
 
   function handleCycleAppearance() {
@@ -92,12 +98,14 @@ export function WidgetFrame({
       data-widget-frame={id}
       data-widget-size={size}
       data-widget-variant={resolvedAppearance.variant}
+      data-widget-effective-variant={effectiveVariant}
+      data-widget-strong-forced={forceStrong ? "true" : "false"}
       data-widget-accent={resolvedAppearance.accent ?? undefined}
       data-widget-hidden={hidden ? "true" : "false"}
       data-widget-edit={editMode ? "true" : "false"}
       className={cn(
         "flex h-full w-full flex-col overflow-hidden p-4 transition-colors",
-        variantClasses(resolvedAppearance.variant),
+        variantClasses(effectiveVariant),
         hidden && editMode ? "opacity-65 ring-1 ring-dashed ring-border" : "",
         className,
       )}

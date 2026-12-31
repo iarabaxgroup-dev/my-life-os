@@ -1,3 +1,8 @@
+import {
+  DEFAULT_DESKTOP_BACKGROUND,
+  normalizeDesktopBackground,
+  type DesktopBackground,
+} from "./background";
 // Solo servidor (F2-02). Modelo y servicio de escritorios (DSK-1..DSK-3, D-013, D-022).
 import type { Desktop, Prisma, PrismaClient } from "@prisma/client";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors";
@@ -30,7 +35,7 @@ export interface DesktopDto {
   icon: string | null;
   position: number;
   isDefault: boolean;
-  background: Prisma.JsonValue;
+  background: DesktopBackground;
   layoutVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -68,7 +73,7 @@ function toDto(row: Desktop): DesktopDto {
     icon: row.icon,
     position: row.position,
     isDefault: row.isDefault,
-    background: row.background,
+    background: normalizeDesktopBackground(row.background),
     layoutVersion: row.layoutVersion,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -194,6 +199,40 @@ export async function getDesktop(
   return toDto(row);
 }
 
+/**
+ * Valida que el `fileId` de un fondo de imagen pertenezca al mismo Space activo del escritorio
+ * (D-022: ajeno, borrado o inexistente → 404 indistinguible) y sea una imagen válida (400).
+ */
+async function assertBackgroundFileAccessible(
+  tx: Prisma.TransactionClient,
+  spaceId: string,
+  background: DesktopBackground | undefined,
+): Promise<void> {
+  if (!background || background.kind !== "image") return;
+  const file = await tx.fileObject.findFirst({
+    where: {
+      id: background.fileId,
+      spaceId,
+      deletedAt: null,
+    },
+    select: { id: true, mimeType: true },
+  });
+  if (!file) {
+    throw new NotFoundError(DESKTOP_NOT_FOUND);
+  }
+  if (!file.mimeType.startsWith("image/")) {
+    throw new ValidationError("El archivo seleccionado debe ser una imagen válida", {
+      details: [
+        {
+          path: ["background", "fileId"],
+          code: "custom",
+          message: "El archivo seleccionado no es una imagen",
+        },
+      ],
+    });
+  }
+}
+
 export async function createDesktop(
   db: PrismaClient,
   ctx: DesktopContext,
@@ -271,6 +310,8 @@ export async function updateDesktop(
     });
     if (!existing) throw new NotFoundError(DESKTOP_NOT_FOUND);
 
+    await assertBackgroundFileAccessible(tx, existing.spaceId, patch.background);
+
     if (patch.isDefault === false && existing.isDefault) {
       throw new ValidationError(
         "Debe haber siempre un escritorio de inicio. Marca otro escritorio como inicio",
@@ -290,6 +331,9 @@ export async function updateDesktop(
         ...(patch.name !== undefined ? { name: patch.name } : {}),
         ...(patch.icon !== undefined ? { icon: patch.icon } : {}),
         ...(patch.isDefault !== undefined ? { isDefault: patch.isDefault } : {}),
+        ...(patch.background !== undefined
+          ? { background: patch.background as unknown as Prisma.InputJsonValue }
+          : {}),
       },
     });
 

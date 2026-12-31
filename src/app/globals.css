@@ -445,6 +445,12 @@ body {
  * los colores forzados. Mismas formas, superficie opaca y sin desenfoque. No tocan la
  * sombra: con el estilo estándar el aspecto de F1-10 solo pierde la transparencia.
  */
+
+/* D-039: tinte Strong obligatorio sobre foto de fondo, también en modo estándar (96 % claro / 94 % oscuro). */
+.glass-surface.glass-strong {
+  background-color: var(--glass-tint-strong);
+}
+
 [data-reduced-transparency="true"] .glass-surface {
   background-color: var(--surface);
   -webkit-backdrop-filter: none;
