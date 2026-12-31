@@ -264,3 +264,6 @@ Los informes de la parada y de esta reanudación están en el entorno de trabajo
 
 ### F2-08 (2026-12-31)
 - Rama `feature/f2-08-widget-catalog` desde `main` (`209994b`): catálogo accesible «Añadir widget» (`WidgetCatalogDialog`) con búsqueda sin tildes, categorías, vista previa real (D-039), selector de tamaño permitido y alta en el escritorio activo o en cualquier otro escritorio del espacio vía `POST /api/v1/desktops/:id/widgets` (D-022/D-036/Zod estricto), con unit, integración bajo `mylifeos_app` y Playwright E2E + axe AA.
+
+### F2-09 (2026-12-31)
+- Rama `feature/f2-09-desktop-snapshots` desde `main` (`42f1ddb`): modelo y migración `DesktopSnapshot`, poda automática a 20 instantáneas, APIs `GET/POST /api/v1/desktops/:id/snapshots` y `POST /api/v1/desktops/:id/snapshots/:sid/restore`, copia `pre_restore` y `pre_delete`, diálogo accesible `DesktopSnapshotsDialog` en `/inicio`, y tests unitarios, integración bajo `mylifeos_app` y Playwright E2E + axe AA.

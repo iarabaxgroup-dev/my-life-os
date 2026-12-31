@@ -11,6 +11,10 @@ import type { WidgetInstanceDto } from "@/modules/widgets/service";
 import { isPhotoBackground } from "@/modules/desktops/background";
 import { getWidgetDefinition } from "@/modules/widgets";
 import { DesktopGridBoard } from "./desktop-grid-board";
+import {
+  DesktopSnapshotsDialog,
+  type DesktopSnapshotRestoredResult,
+} from "./desktop-snapshots-dialog";
 import { WidgetCatalogDialog, type WidgetCatalogAddedResult } from "./widget-catalog-dialog";
 
 export interface DesktopWorkspaceProps {
@@ -31,6 +35,7 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
   const [editMode, setEditMode] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [boardRevision, setBoardRevision] = useState(0);
   const [catalogFeedback, setCatalogFeedback] = useState<string | null>(null);
 
@@ -57,6 +62,30 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
     }
     setCatalogFeedback(null);
     setCatalogOpen(true);
+  }, []);
+
+  const handleOpenSnapshots = useCallback(async () => {
+    if (flushRef.current) {
+      await flushRef.current();
+    }
+    setCatalogFeedback(null);
+    setSnapshotsOpen(true);
+  }, []);
+
+  const handleSnapshotRestored = useCallback((result: DesktopSnapshotRestoredResult) => {
+    setItems((prev) =>
+      prev.map((entry) =>
+        entry.desktop.id === result.desktop.id
+          ? {
+              desktop: result.desktop,
+              widgets: result.widgets,
+            }
+          : entry,
+      ),
+    );
+    setBoardRevision((n) => n + 1);
+    setCatalogFeedback(`Escritorio «${result.desktop.name}» restaurado desde el historial.`);
+    setSnapshotsOpen(false);
   }, []);
 
   const handleWidgetAdded = useCallback((result: WidgetCatalogAddedResult) => {
@@ -215,6 +244,15 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
           >
             + Añadir widget
           </button>
+          <button
+            type="button"
+            disabled={switching}
+            onClick={() => void handleOpenSnapshots()}
+            data-open-snapshots
+            className="rounded-lg border border-border/60 bg-surface px-3 py-1.5 text-xs font-medium text-fg hover:bg-surface-subtle"
+          >
+            Historial
+          </button>
           <span data-desktop-indicator aria-live="polite">
             {activeIndex + 1} / {items.length} · {activeItem.desktop.name}
           </span>
@@ -271,6 +309,15 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
           onDesktopStateChange={handleDesktopStateChange}
         />
       </div>
+
+      {snapshotsOpen && (
+        <DesktopSnapshotsDialog
+          desktopId={activeItem.desktop.id}
+          desktopName={activeItem.desktop.name}
+          onClose={() => setSnapshotsOpen(false)}
+          onRestored={handleSnapshotRestored}
+        />
+      )}
 
       {catalogOpen && (
         <WidgetCatalogDialog

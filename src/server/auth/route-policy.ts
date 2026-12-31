@@ -38,7 +38,7 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
 const SESSION_DETAIL_API_RE = /^\/api\/v1\/auth\/sessions\/[0-9a-f-]{1,64}$/i;
 const ADMIN_INVITATION_DETAIL_API_RE = /^\/api\/v1\/admin\/invitations\/[0-9a-f-]{1,64}$/i;
 const DESKTOP_DETAIL_API_RE =
-  /^\/api\/v1\/desktops\/[0-9a-f-]{1,64}(\/(duplicate|layout|widgets))?$/i;
+  /^\/api\/v1\/desktops\/[0-9a-f-]{1,64}(\/(duplicate|layout|widgets|snapshots(\/[0-9a-f-]{1,64}\/restore)?))?$/i;
 const WIDGET_DETAIL_API_RE = /^\/api\/v1\/widgets\/[0-9a-f-]{1,64}(\/reset)?$/i;
 const FILE_DETAIL_API_RE = /^\/api\/v1\/files\/[0-9a-f-]{1,64}$/i;
 const NOTIFICATION_READ_API_RE = /^\/api\/v1\/notifications\/[0-9a-f-]{1,64}\/read$/i;

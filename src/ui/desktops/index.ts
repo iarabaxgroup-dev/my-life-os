@@ -6,3 +6,5 @@ export {
 export { DesktopWorkspace, type DesktopWorkspaceProps } from "./desktop-workspace";
 
 export * from "./widget-catalog-dialog";
+
+export * from "./desktop-snapshots-dialog";
