@@ -227,7 +227,9 @@ describe("el diff del shell no abre caminos nuevos (requisitos 1, 4 y 6)", () =>
       "app/api/v1/auth/sessions/[id]/route.ts",
       "app/api/v1/auth/sessions/route.ts",
       "app/api/v1/desktops/[id]/duplicate/route.ts",
+      "app/api/v1/desktops/[id]/layout/route.ts",
       "app/api/v1/desktops/[id]/route.ts",
+      "app/api/v1/desktops/[id]/widgets/route.ts",
       "app/api/v1/desktops/reorder/route.ts",
       "app/api/v1/desktops/route.ts",
       "app/api/v1/files/[id]/route.ts",
@@ -237,6 +239,8 @@ describe("el diff del shell no abre caminos nuevos (requisitos 1, 4 y 6)", () =>
       "app/api/v1/notifications/read-all/route.ts",
       "app/api/v1/notifications/route.ts",
       "app/api/v1/preferences/route.ts",
+      "app/api/v1/widgets/[id]/reset/route.ts",
+      "app/api/v1/widgets/[id]/route.ts",
     ]);
   });
 });

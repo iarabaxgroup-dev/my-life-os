@@ -8,6 +8,7 @@ import {
   isDesktopDetailApiPath,
   isNotificationReadApiPath,
   isSessionDetailApiPath,
+  isWidgetDetailApiPath,
   normalizePath,
 } from "@/server/auth/route-policy";
 
@@ -52,7 +53,8 @@ export function isGuardedApiMutation(pathname: string, method: string): boolean 
     isSessionDetailApiPath(path) ||
     isAdminInvitationDetailApiPath(path) ||
     isDesktopDetailApiPath(path) ||
-    isNotificationReadApiPath(path)
+    isNotificationReadApiPath(path) ||
+    isWidgetDetailApiPath(path)
   );
 }
 

@@ -16,13 +16,13 @@ import {
   DESKTOP_ROW_HEIGHT,
   SPIKE_WIDGETS,
   cloneSpikeLayouts,
+  colsForBreakpoint,
   hasLayoutOverlaps,
+  layoutForBreakpoint,
   resolveBreakpoint,
   type DesktopBreakpoint,
 } from "@/modules/desktops/grid-config";
 import { Button, Card } from "@/ui/components";
-
-const DEFAULT_EMPTY: Layout = [];
 
 export function GridSpike() {
   const { width, containerRef, mounted } = useContainerWidth({ measureBeforeMount: true });
@@ -32,9 +32,9 @@ export function GridSpike() {
   );
 
   const activeBreakpoint = resolveBreakpoint(width);
-  const activeLayout: Layout = layouts[activeBreakpoint] ?? DEFAULT_EMPTY;
+  const activeLayout: Layout = layoutForBreakpoint(layouts, activeBreakpoint);
   const overlaps = hasLayoutOverlaps(activeLayout);
-  const activeCols = DESKTOP_COLS[activeBreakpoint];
+  const activeCols = colsForBreakpoint(activeBreakpoint);
 
   function handleLayoutChange(_current: Layout, allLayouts: ResponsiveLayouts<string>) {
     setLayouts((prev) => ({

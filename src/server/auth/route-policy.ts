@@ -37,7 +37,9 @@ export const PRIVATE_API: ReadonlySet<string> = new Set([
 
 const SESSION_DETAIL_API_RE = /^\/api\/v1\/auth\/sessions\/[0-9a-f-]{1,64}$/i;
 const ADMIN_INVITATION_DETAIL_API_RE = /^\/api\/v1\/admin\/invitations\/[0-9a-f-]{1,64}$/i;
-const DESKTOP_DETAIL_API_RE = /^\/api\/v1\/desktops\/[0-9a-f-]{1,64}(\/duplicate)?$/i;
+const DESKTOP_DETAIL_API_RE =
+  /^\/api\/v1\/desktops\/[0-9a-f-]{1,64}(\/(duplicate|layout|widgets))?$/i;
+const WIDGET_DETAIL_API_RE = /^\/api\/v1\/widgets\/[0-9a-f-]{1,64}(\/reset)?$/i;
 const FILE_DETAIL_API_RE = /^\/api\/v1\/files\/[0-9a-f-]{1,64}$/i;
 const NOTIFICATION_READ_API_RE = /^\/api\/v1\/notifications\/[0-9a-f-]{1,64}\/read$/i;
 
@@ -51,9 +53,14 @@ export function isAdminInvitationDetailApiPath(pathname: string): boolean {
   return ADMIN_INVITATION_DETAIL_API_RE.test(normalizePath(pathname));
 }
 
-/** Segmento exacto `/api/v1/desktops/:id` o `/api/v1/desktops/:id/duplicate` (sin traversal, F2-02). */
+/** Segmento exacto `/api/v1/desktops/:id` y subrutas (`duplicate`, `layout`, `widgets`, F2-02/F2-04). */
 export function isDesktopDetailApiPath(pathname: string): boolean {
   return DESKTOP_DETAIL_API_RE.test(normalizePath(pathname));
+}
+
+/** Segmento exacto `/api/v1/widgets/:id` o `/api/v1/widgets/:id/reset` (sin traversal, F2-04). */
+export function isWidgetDetailApiPath(pathname: string): boolean {
+  return WIDGET_DETAIL_API_RE.test(normalizePath(pathname));
 }
 
 /** Segmento exacto `/api/v1/files/:id` (sin subrutas ni traversal, F1-13). */
@@ -74,7 +81,8 @@ export function isPrivateApiPath(pathname: string): boolean {
     isAdminInvitationDetailApiPath(path) ||
     isDesktopDetailApiPath(path) ||
     isFileDetailApiPath(path) ||
-    isNotificationReadApiPath(path)
+    isNotificationReadApiPath(path) ||
+    isWidgetDetailApiPath(path)
   );
 }
 

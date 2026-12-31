@@ -3,7 +3,7 @@ import { collides, type Layout, type LayoutItem, type ResponsiveLayouts } from "
 export type DesktopBreakpoint = "lg" | "md" | "sm";
 
 /**
- * Breakpoints y columnas definidos en ARCHITECTURE.md §7:
+ * Breakpoints y columnas definidos en ARCHITECTURE.md §7 (medidos por ancho de contenedor, D-040):
  * - `lg ≥ 1200 px`: 12 columnas
  * - `md ≥ 768 px`: 8 columnas
  * - `sm < 768 px`: 4 columnas
@@ -29,13 +29,38 @@ export function resolveBreakpoint(width: number): DesktopBreakpoint {
   return "sm";
 }
 
+export function colsForBreakpoint(bp: DesktopBreakpoint): number {
+  switch (bp) {
+    case "lg":
+      return DESKTOP_COLS.lg;
+    case "md":
+      return DESKTOP_COLS.md;
+    case "sm":
+      return DESKTOP_COLS.sm;
+  }
+}
+
+export function layoutForBreakpoint(
+  layouts: ResponsiveLayouts<DesktopBreakpoint>,
+  bp: DesktopBreakpoint,
+): Layout {
+  switch (bp) {
+    case "lg":
+      return layouts.lg ?? [];
+    case "md":
+      return layouts.md ?? [];
+    case "sm":
+      return layouts.sm ?? [];
+  }
+}
+
 /** Devuelve true si dos widgets del layout se solapan. */
 export function hasLayoutOverlaps(items: Layout): boolean {
   for (let i = 0; i < items.length; i += 1) {
-    const a = items[i];
+    const a = items.at(i);
     if (!a) continue;
     for (let j = i + 1; j < items.length; j += 1) {
-      const b = items[j];
+      const b = items.at(j);
       if (!b) continue;
       if (collides(a, b)) return true;
     }
