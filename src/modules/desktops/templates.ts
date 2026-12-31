@@ -358,26 +358,16 @@ function toTemplateDto(row: {
 export async function ensureSystemTemplates(
   db: PrismaClient | Prisma.TransactionClient,
 ): Promise<void> {
-  const slugs = SYSTEM_DESKTOP_TEMPLATES.map((t) => t.slug);
-  const existing = await db.desktopTemplate.findMany({
-    where: { slug: { in: slugs } },
-    select: { slug: true },
+  await db.desktopTemplate.createMany({
+    data: SYSTEM_DESKTOP_TEMPLATES.map((tpl) => ({
+      ownerId: null,
+      slug: tpl.slug,
+      name: tpl.name,
+      description: tpl.description,
+      data: tpl.data as unknown as Prisma.InputJsonValue,
+    })),
+    skipDuplicates: true,
   });
-  const present = new Set(existing.map((e) => e.slug));
-  for (const tpl of SYSTEM_DESKTOP_TEMPLATES) {
-    if (present.has(tpl.slug)) continue;
-    await db.desktopTemplate.upsert({
-      where: { slug: tpl.slug },
-      create: {
-        ownerId: null,
-        slug: tpl.slug,
-        name: tpl.name,
-        description: tpl.description,
-        data: tpl.data as unknown as Prisma.InputJsonValue,
-      },
-      update: {},
-    });
-  }
 }
 
 function validateTemplateWidgets(rawWidgets: DesktopTemplateData["widgets"]): Array<{
