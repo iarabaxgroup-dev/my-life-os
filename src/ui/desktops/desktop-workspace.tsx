@@ -8,7 +8,10 @@ import {
 } from "@/modules/desktops/navigation";
 import type { DesktopDto, DesktopWithWidgetsDto } from "@/modules/desktops/service";
 import type { WidgetInstanceDto } from "@/modules/widgets/service";
+import { isPhotoBackground } from "@/modules/desktops/background";
+import { getWidgetDefinition } from "@/modules/widgets";
 import { DesktopGridBoard } from "./desktop-grid-board";
+import { WidgetCatalogDialog, type WidgetCatalogAddedResult } from "./widget-catalog-dialog";
 
 export interface DesktopWorkspaceProps {
   initialDesktops: DesktopWithWidgetsDto[];
@@ -27,6 +30,9 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
   const [activeId, setActiveId] = useState<string>(initialDesktopId);
   const [editMode, setEditMode] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [boardRevision, setBoardRevision] = useState(0);
+  const [catalogFeedback, setCatalogFeedback] = useState<string | null>(null);
 
   const flushRef = useRef<(() => Promise<void>) | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -43,6 +49,36 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
 
   const registerFlush = useCallback((fn: (() => Promise<void>) | null) => {
     flushRef.current = fn;
+  }, []);
+
+  const handleOpenCatalog = useCallback(async () => {
+    if (flushRef.current) {
+      await flushRef.current();
+    }
+    setCatalogFeedback(null);
+    setCatalogOpen(true);
+  }, []);
+
+  const handleWidgetAdded = useCallback((result: WidgetCatalogAddedResult) => {
+    setItems((prev) =>
+      prev.map((entry) =>
+        entry.desktop.id === result.targetDesktopId
+          ? {
+              desktop: { ...entry.desktop, layoutVersion: result.layoutVersion },
+              widgets: [...entry.widgets, result.widget],
+            }
+          : entry,
+      ),
+    );
+    if (result.targetDesktopId === activeIdRef.current) {
+      setBoardRevision((n) => n + 1);
+    }
+    const defName = getWidgetDefinition(result.widget.type)?.name ?? result.widget.type;
+    const targetName =
+      itemsRef.current.find((entry) => entry.desktop.id === result.targetDesktopId)?.desktop.name ??
+      "escritorio";
+    setCatalogFeedback(`«${defName}» añadido a «${targetName}».`);
+    setCatalogOpen(false);
   }, []);
 
   const handleDesktopStateChange = useCallback(
@@ -159,8 +195,8 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
                 data-desktop-active={isActive ? "true" : "false"}
                 className={
                   isActive
-                    ? "rounded-lg border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-on-accent transition-colors"
-                    : "rounded-lg border border-border/60 bg-surface px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-subtle transition-colors"
+                    ? "rounded-lg border border-accent bg-accent px-3 py-1.5 text-sm font-medium text-on-accent"
+                    : "rounded-lg border border-border/60 bg-surface px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-subtle"
                 }
               >
                 {item.desktop.name}
@@ -169,7 +205,16 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
           })}
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-muted">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <button
+            type="button"
+            disabled={switching}
+            onClick={() => void handleOpenCatalog()}
+            data-open-widget-catalog
+            className="rounded-lg border border-accent/70 bg-surface px-3 py-1.5 text-xs font-semibold text-fg hover:bg-surface-subtle"
+          >
+            + Añadir widget
+          </button>
           <span data-desktop-indicator aria-live="polite">
             {activeIndex + 1} / {items.length} · {activeItem.desktop.name}
           </span>
@@ -200,6 +245,17 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
         </div>
       </div>
 
+      {catalogFeedback && (
+        <p
+          role="status"
+          aria-live="polite"
+          data-catalog-feedback
+          className="rounded-lg border border-border/60 bg-surface px-3 py-1.5 text-xs text-fg"
+        >
+          {catalogFeedback}
+        </p>
+      )}
+
       <div
         role="tabpanel"
         id={`desktop-panel-${activeItem.desktop.id}`}
@@ -207,7 +263,7 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
         className="min-w-0"
       >
         <DesktopGridBoard
-          key={activeItem.desktop.id}
+          key={`${activeItem.desktop.id}-${boardRevision}`}
           desktop={activeItem.desktop}
           initialWidgets={activeItem.widgets}
           registerFlush={registerFlush}
@@ -215,6 +271,16 @@ export function DesktopWorkspace({ initialDesktops, initialDesktopId }: DesktopW
           onDesktopStateChange={handleDesktopStateChange}
         />
       </div>
+
+      {catalogOpen && (
+        <WidgetCatalogDialog
+          desktops={items.map((entry) => entry.desktop)}
+          activeDesktopId={activeItem.desktop.id}
+          overPhoto={isPhotoBackground(activeItem.desktop.background)}
+          onClose={() => setCatalogOpen(false)}
+          onAdded={handleWidgetAdded}
+        />
+      )}
     </div>
   );
 }

@@ -4,3 +4,5 @@ export {
   type DesktopBackgroundDialogProps,
 } from "./desktop-background-dialog";
 export { DesktopWorkspace, type DesktopWorkspaceProps } from "./desktop-workspace";
+
+export * from "./widget-catalog-dialog";
